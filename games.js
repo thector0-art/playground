@@ -30,5 +30,7 @@ window.GAMES = [
   { id: 'origami',   title: '종이접기 스튜디오',       emoji: '🦢', url: 'https://thector0-art.github.io/Paper_art/',
     desc: '단계별로 따라 접고 자유롭게도 접어요', kids: ['siwoo', 'yeonwoo', 'rinwoo'], cat: 'make', bg: ['#56ccf2', '#2f80ed'] },
   { id: 'unfold',    title: '종이 펼치기 퍼즐',        emoji: '🧩', url: 'https://thector0-art.github.io/paperPuzzle/',
-    desc: '접고 자른 종이를 펼치면 어떤 모양일까?', kids: ['siwoo', 'yeonwoo'], cat: 'think', bg: ['#8e6cf0', '#c29ffa'] }
+    desc: '접고 자른 종이를 펼치면 어떤 모양일까?', kids: ['siwoo', 'yeonwoo'], cat: 'think', bg: ['#8e6cf0', '#c29ffa'] },
+  { id: 'chest',     title: '시우의 보물상자 뽑기',     emoji: '🗝️', url: 'https://thector0-art.github.io/draw/',
+    desc: '전설 장비를 뽑고, 5번마다 문제를 풀어요', kids: ['siwoo'], cat: 'study', bg: ['#3b2a5c', '#f6b52e'] }
 ];
