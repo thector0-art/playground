@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>슈연린팜 playground</title>
+<meta name="description" content="시우·연우·린우가 함께 노는 슈연린팜 게임 놀이터">
+<meta name="theme-color" content="#7bc67e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="슈연린팜">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #3b2f2a;
+    --paper: #fffaf0;
+    --grass: #7bc67e;
+    --sky1: #bfe6ff;
+    --sky2: #fff6dc;
+    --radius: 26px;
+    --font: 'Jua', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; min-height: 100%; }
+  html { background: #e9f7d9; }
+  body {
+    font-family: var(--font);
+    color: var(--ink);
+    background: linear-gradient(180deg, var(--sky1) 0%, var(--sky2) 55%, #e9f7d9 100%) fixed;
+    user-select: none; -webkit-user-select: none;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  button { font-family: inherit; color: inherit; cursor: pointer; }
+  a { color: inherit; text-decoration: none; }
+
+  /* ---------- 머리 ---------- */
+  header {
+    position: relative; text-align: center; padding: 22px 16px 8px;
+  }
+  .logo { display: inline-flex; align-items: center; gap: 12px; }
+  .logo img { width: 64px; height: 64px; filter: drop-shadow(0 4px 0 rgba(0,0,0,.12)); }
+  .logo h1 { margin: 0; font-size: clamp(28px, 6vw, 44px); font-weight: 400; letter-spacing: 1px; line-height: 1.05; text-align: left; }
+  .logo h1 small { display: block; font-size: .48em; color: #6a8f4e; letter-spacing: 3px; }
+  .hello { margin: 8px 0 0; font-size: 18px; color: #6b5a50; min-height: 24px; }
+  .cloud { position: absolute; top: 14px; font-size: 40px; opacity: .85; animation: drift 14s ease-in-out infinite alternate; pointer-events: none; }
+  .cloud.c1 { left: 4%; } .cloud.c2 { right: 6%; top: 40px; animation-duration: 18s; }
+  @keyframes drift { from { transform: translateX(0); } to { transform: translateX(30px); } }
+
+  main { max-width: 1100px; margin: 0 auto; padding: 8px 16px 120px; }
+
+  /* ---------- 아이 고르기 ---------- */
+  .kids { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin: 10px 0 18px; }
+  .kid {
+    border: 0; background: #fff; border-radius: 999px; padding: 10px 22px 10px 12px;
+    font-size: 24px; display: inline-flex; align-items: center; gap: 8px;
+    box-shadow: 0 5px 0 rgba(0,0,0,.12); transition: transform .12s;
+  }
+  .kid .face { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 26px; background: var(--c); }
+  .kid[aria-pressed="true"] { background: var(--c); color: #fff; transform: translateY(-3px); box-shadow: 0 8px 0 rgba(0,0,0,.15); }
+  .kid[aria-pressed="true"] .face { background: #fff; }
+  .kid:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,.12); }
+
+  /* ---------- 게임 카드 ---------- */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 18px; }
+  .card {
+    position: relative; display: flex; flex-direction: column; border-radius: var(--radius); overflow: hidden;
+    background: #fff; box-shadow: 0 7px 0 rgba(0,0,0,.1); transition: transform .15s;
+    animation: pop .35s ease both;
+  }
+  .card:active { transform: scale(.97); }
+  @media (hover: hover) { .card:hover { transform: translateY(-5px) rotate(-.6deg); } }
+  @keyframes pop { from { opacity: 0; transform: translateY(14px) scale(.96); } to { opacity: 1; transform: none; } }
+  .card .art {
+    height: 140px; display: grid; place-items: center; font-size: 76px;
+    background: linear-gradient(135deg, var(--g1), var(--g2));
+    text-shadow: 0 6px 0 rgba(0,0,0,.15);
+  }
+  .card .body { padding: 12px 16px 16px; }
+  .card h3 { margin: 0 0 4px; font-size: 22px; font-weight: 400; line-height: 1.2; }
+  .card p { margin: 0; font-size: 15px; color: #7a6a60; line-height: 1.35; font-family: system-ui, sans-serif; }
+  .tags { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .tag { font-size: 13px; padding: 3px 9px; border-radius: 999px; background: #f3efe6; font-family: system-ui, sans-serif; }
+  .play {
+    position: absolute; top: 12px; right: 12px; background: rgba(255,255,255,.92); border-radius: 999px;
+    padding: 6px 12px; font-size: 16px; box-shadow: 0 3px 0 rgba(0,0,0,.1);
+  }
+  .empty { text-align: center; font-size: 20px; color: #8a7a70; padding: 40px 0; }
+
+  /* ---------- 2. 종류별 선반 ---------- */
+  .shelf { margin-bottom: 26px; }
+  .shelf h2 {
+    display: inline-flex; align-items: center; gap: 8px; margin: 0 0 10px; font-weight: 400; font-size: 24px;
+    background: var(--c); color: #fff; padding: 6px 18px; border-radius: 999px; box-shadow: 0 4px 0 rgba(0,0,0,.12);
+  }
+  .shelf .row { display: flex; gap: 16px; overflow-x: auto; padding: 6px 4px 16px; scroll-snap-type: x mandatory; }
+  .shelf .row .card { flex: 0 0 240px; scroll-snap-align: start; }
+  .shelf .wood { height: 12px; border-radius: 6px; background: linear-gradient(#c8925a, #a8743f); margin-top: -8px; box-shadow: 0 4px 0 rgba(0,0,0,.1); }
+
+  /* ---------- 3. 큰 버튼 나열 ---------- */
+  .bigbtns { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; }
+  .bigbtn {
+    aspect-ratio: 1; border-radius: 32px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    background: linear-gradient(135deg, var(--g1), var(--g2)); color: #fff; text-align: center; padding: 10px;
+    box-shadow: 0 8px 0 rgba(0,0,0,.15); animation: pop .35s ease both; text-shadow: 0 2px 0 rgba(0,0,0,.2);
+  }
+  .bigbtn:active { transform: translateY(4px); box-shadow: 0 4px 0 rgba(0,0,0,.15); }
+  .bigbtn .e { font-size: 64px; }
+  .bigbtn .t { font-size: 18px; line-height: 1.2; }
+
+  /* ---------- 4. 우주 지도 ---------- */
+  .space {
+    position: relative; border-radius: 32px; overflow: hidden; min-height: 560px;
+    background: radial-gradient(ellipse at 30% 20%, #3b4fa0 0%, #1b2050 45%, #0c0f2a 100%);
+    box-shadow: 0 8px 0 rgba(0,0,0,.2);
+  }
+  .space .star { position: absolute; width: 3px; height: 3px; background: #fff; border-radius: 50%; animation: twinkle 3s infinite alternate; }
+  @keyframes twinkle { from { opacity: .2; } to { opacity: 1; } }
+  .space .home {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; color: #fff; font-size: 18px;
+  }
+  .space .home .e { font-size: 70px; display: block; animation: bob 3s ease-in-out infinite; }
+  .planet {
+    position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 6px; color: #fff; text-align: center;
+    width: 150px; animation: bob 4s ease-in-out infinite;
+  }
+  .planet .ball {
+    width: 96px; height: 96px; border-radius: 50%; display: grid; place-items: center; font-size: 48px;
+    background: radial-gradient(circle at 35% 30%, #fff8 0 8%, transparent 9%), linear-gradient(135deg, var(--g1), var(--g2));
+    box-shadow: 0 0 0 6px rgba(255,255,255,.12), 0 0 30px var(--g2);
+  }
+  .planet:active .ball { transform: scale(.92); }
+  .planet .t { font-size: 16px; line-height: 1.2; text-shadow: 0 2px 4px #000; }
+  @keyframes bob { 0%,100% { margin-top: 0; } 50% { margin-top: -8px; } }
+  @media (max-width: 640px) {
+    .space { min-height: 640px; }
+    .planet { width: 100px; }
+    .planet .ball { width: 70px; height: 70px; font-size: 34px; }
+    .planet .t { font-size: 13px; }
+    .space .home .e { font-size: 48px; }
+    .kids { gap: 6px; }
+    .kid { font-size: 17px; padding: 5px 12px 5px 5px; gap: 5px; }
+    .kid .face { width: 32px; height: 32px; font-size: 18px; }
+  }
+
+  /* ---------- 5. 오늘의 추천 ---------- */
+  .hero {
+    display: grid; grid-template-columns: 1.1fr 1fr; border-radius: 32px; overflow: hidden; background: #fff;
+    box-shadow: 0 8px 0 rgba(0,0,0,.12); margin-bottom: 24px; animation: pop .4s ease both;
+  }
+  .hero .art { min-height: 240px; display: grid; place-items: center; font-size: 120px; background: linear-gradient(135deg, var(--g1), var(--g2)); }
+  .hero .info { padding: 24px; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+  .hero .badge { align-self: flex-start; background: #ffe27a; padding: 4px 12px; border-radius: 999px; font-size: 16px; }
+  .hero h2 { margin: 0; font-size: 32px; font-weight: 400; }
+  .hero p { margin: 0; color: #7a6a60; font-family: system-ui, sans-serif; }
+  .hero .go { align-self: flex-start; margin-top: 6px; background: var(--grass); color: #fff; font-size: 24px; padding: 12px 28px; border-radius: 999px; box-shadow: 0 5px 0 #4f9a52; }
+  .sub { font-size: 22px; margin: 6px 4px 12px; font-weight: 400; }
+  .mini { display: flex; gap: 12px; overflow-x: auto; padding: 4px 4px 14px; }
+  .mini a { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 999px; padding: 6px 16px 6px 6px; box-shadow: 0 4px 0 rgba(0,0,0,.1); font-size: 17px; }
+  .mini a span { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; background: linear-gradient(135deg, var(--g1), var(--g2)); }
+  @media (max-width: 640px) { .hero { grid-template-columns: 1fr; } .hero .art { min-height: 160px; font-size: 90px; } }
+
+  /* ---------- 보기 바꾸기 ---------- */
+  .views {
+    position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    display: flex; gap: 6px; background: rgba(255,255,255,.95); padding: 6px; border-radius: 999px;
+    box-shadow: 0 6px 20px rgba(0,0,0,.15); z-index: 10; max-width: calc(100% - 20px); overflow-x: auto;
+  }
+  .views button {
+    border: 0; background: transparent; border-radius: 999px; padding: 8px 14px; font-size: 16px; white-space: nowrap;
+  }
+  .views button[aria-pressed="true"] { background: var(--grass); color: #fff; }
+  .views button .n { display: none; }
+  @media (min-width: 560px) { .views button .n { display: inline; } }
+
+  .hidden { display: none !important; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <span class="cloud c1">☁️</span><span class="cloud c2">☁️</span>
+  <div class="logo">
+    <img src="icon.svg" alt="">
+    <h1>슈연린팜<small>PLAYGROUND</small></h1>
+  </div>
+  <p class="hello" id="hello"></p>
+</header>
+
+<main>
+  <div class="kids" id="kids" role="group" aria-label="누가 놀까요?"></div>
+  <section id="stage"></section>
+</main>
+
+<nav class="views" id="views" aria-label="보기 바꾸기"></nav>
+
+<script src="games.js"></script>
+<script>
+(function () {
+  const $ = (s) => document.querySelector(s);
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('pg.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem('pg.' + k, JSON.stringify(v)); } catch (e) {} }
+  };
+
+  const VIEWS = [
+    { id: 'kid',   icon: '👧', name: '아이별 방' },
+    { id: 'shelf', icon: '🗂️', name: '종류별 선반' },
+    { id: 'big',   icon: '🔲', name: '큰 버튼' },
+    { id: 'space', icon: '🪐', name: '우주 지도' },
+    { id: 'today', icon: '🌟', name: '오늘의 추천' }
+  ];
+
+  let state = { view: store.get('view', 'kid'), kid: store.get('kid', 'all') };
+  if (!VIEWS.some(v => v.id === state.view)) state.view = 'kid';
+
+  const catOf = (id) => CATS.find(c => c.id === id) || CATS[0];
+  const kidOf = (id) => KIDS.find(k => k.id === id) || KIDS[0];
+  const visible = () => GAMES.filter(g => state.kid === 'all' || g.kids.includes(state.kid));
+
+  function el(tag, props, children) {
+    const n = document.createElement(tag);
+    if (props) for (const k in props) {
+      if (k === 'style') for (const s in props.style) n.style.setProperty(s, props.style[s]);
+      else if (k === 'text') n.textContent = props[k];
+      else n.setAttribute(k, props[k]);
+    }
+    (children || []).forEach(c => c && n.appendChild(c));
+    return n;
+  }
+  const grad = (g) => ({ '--g1': g.bg[0], '--g2': g.bg[1] });
+
+  // 게임을 열 때 기록 (최근 놀이)
+  function link(g, cls, children) {
+    const a = el('a', { href: g.url, class: cls, style: grad(g), 'aria-label': g.title }, children);
+    a.addEventListener('click', () => {
+      const recent = store.get('recent', []).filter(id => id !== g.id);
+      recent.unshift(g.id);
+      store.set('recent', recent.slice(0, 6));
+      const cnt = store.get('count', {}); cnt[g.id] = (cnt[g.id] || 0) + 1; store.set('count', cnt);
+    });
+    return a;
+  }
+
+  function card(g, i) {
+    const c = catOf(g.cat);
+    const tags = el('div', { class: 'tags' }, [
+      el('span', { class: 'tag', text: c.emoji + ' ' + c.name }),
+      ...g.kids.map(k => el('span', { class: 'tag', text: kidOf(k).emoji + ' ' + kidOf(k).name }))
+    ]);
+    const a = link(g, 'card', [
+      el('div', { class: 'art', text: g.emoji }),
+      el('span', { class: 'play', text: '▶ 놀기' }),
+      el('div', { class: 'body' }, [el('h3', { text: g.title }), el('p', { text: g.desc }), tags])
+    ]);
+    a.style.animationDelay = (i * 0.05) + 's';
+    return a;
+  }
+
+  function emptyMsg() { return el('div', { class: 'empty', text: '아직 게임이 없어요. 곧 만들어 줄게요! 🛠️' }); }
+
+  // 1. 아이별 방
+  function viewKid(list) {
+    if (!list.length) return emptyMsg();
+    return el('div', { class: 'grid' }, list.map(card));
+  }
+
+  // 2. 종류별 선반
+  function viewShelf(list) {
+    const wrap = el('div');
+    CATS.forEach(c => {
+      const items = list.filter(g => g.cat === c.id);
+      if (!items.length) return;
+      wrap.appendChild(el('div', { class: 'shelf' }, [
+        el('h2', { style: { '--c': c.color }, text: c.emoji + ' ' + c.name }),
+        el('div', { class: 'row' }, items.map(card)),
+        el('div', { class: 'wood' })
+      ]));
+    });
+    return wrap.children.length ? wrap : emptyMsg();
+  }
+
+  // 3. 큰 버튼
+  function viewBig(list) {
+    if (!list.length) return emptyMsg();
+    return el('div', { class: 'bigbtns' }, list.map((g, i) => {
+      const a = link(g, 'bigbtn', [el('span', { class: 'e', text: g.emoji }), el('span', { class: 't', text: g.title })]);
+      a.style.animationDelay = (i * 0.05) + 's';
+      return a;
+    }));
+  }
+
+  // 4. 우주 지도
+  function viewSpace(list) {
+    const box = el('div', { class: 'space' });
+    for (let i = 0; i < 70; i++) {
+      const s = el('span', { class: 'star' });
+      s.style.left = (Math.random() * 100) + '%'; s.style.top = (Math.random() * 100) + '%';
+      s.style.animationDelay = (Math.random() * 3) + 's';
+      box.appendChild(s);
+    }
+    box.appendChild(el('div', { class: 'home' }, [el('span', { class: 'e', text: '🏡' }), el('span', { text: '슈연린팜' })]));
+    const n = list.length;
+    list.forEach((g, i) => {
+      const ang = (i / Math.max(n, 1)) * Math.PI * 2 - Math.PI / 2;
+      const p = link(g, 'planet', [el('span', { class: 'ball', text: g.emoji }), el('span', { class: 't', text: g.title })]);
+      const narrow = window.innerWidth < 640;
+      p.style.left = (50 + Math.cos(ang) * (narrow ? 33 : 36)) + '%';
+      p.style.top = (50 + Math.sin(ang) * (narrow ? 39 : 37)) + '%';
+      p.style.animationDelay = (i * 0.4) + 's';
+      box.appendChild(p);
+    });
+    if (!n) box.appendChild(el('div', { class: 'empty', text: '아직 행성이 없어요!' }));
+    return box;
+  }
+
+  // 5. 오늘의 추천
+  function viewToday(list) {
+    if (!list.length) return emptyMsg();
+    const d = new Date();
+    const seed = d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate() + KIDS.findIndex(k => k.id === state.kid) * 7;
+    const pick = list[seed % list.length];
+    const wrap = el('div');
+    const hero = link(pick, 'hero', [
+      el('div', { class: 'art', text: pick.emoji }),
+      el('div', { class: 'info' }, [
+        el('span', { class: 'badge', text: '🌟 오늘의 추천 놀이' }),
+        el('h2', { text: pick.title }),
+        el('p', { text: pick.desc }),
+        el('span', { class: 'go', text: '▶ 지금 놀기' })
+      ])
+    ]);
+    wrap.appendChild(hero);
+    const recent = store.get('recent', []).map(id => list.find(g => g.id === id)).filter(Boolean);
+    if (recent.length) {
+      wrap.appendChild(el('h2', { class: 'sub', text: '🕒 최근에 놀았어요' }));
+      wrap.appendChild(el('div', { class: 'mini' }, recent.map(g => link(g, '', [el('span', { text: g.emoji }), document.createTextNode(g.title)]))));
+    }
+    wrap.appendChild(el('h2', { class: 'sub', text: '🎮 다른 놀이' }));
+    wrap.appendChild(el('div', { class: 'grid' }, list.filter(g => g !== pick).map(card)));
+    return wrap;
+  }
+
+  const RENDER = { kid: viewKid, shelf: viewShelf, big: viewBig, space: viewSpace, today: viewToday };
+
+  function renderKids() {
+    const box = $('#kids'); box.textContent = '';
+    KIDS.forEach(k => {
+      const b = el('button', { class: 'kid', style: { '--c': k.color }, 'aria-pressed': String(state.kid === k.id) }, [
+        el('span', { class: 'face', text: k.emoji }), document.createTextNode(k.name)
+      ]);
+      b.addEventListener('click', () => { state.kid = k.id; store.set('kid', k.id); render(); });
+      box.appendChild(b);
+    });
+  }
+
+  function renderViews() {
+    const nav = $('#views'); nav.textContent = '';
+    VIEWS.forEach((v, i) => {
+      const b = el('button', { 'aria-pressed': String(state.view === v.id), title: v.name }, [
+        document.createTextNode(v.icon + ' '), el('span', { class: 'n', text: v.name })
+      ]);
+      b.addEventListener('click', () => { state.view = v.id; store.set('view', v.id); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+      nav.appendChild(b);
+    });
+  }
+
+  function render() {
+    const k = kidOf(state.kid);
+    const h = new Date().getHours();
+    const greet = h < 12 ? '좋은 아침!' : h < 18 ? '신나는 오후!' : '즐거운 저녁!';
+    $('#hello').textContent = state.kid === 'all'
+      ? greet + ' 오늘은 뭐 하고 놀까요?'
+      : greet + ' ' + k.name + '야, 오늘은 뭐 하고 놀까? ' + k.emoji;
+    renderKids(); renderViews();
+    const stage = $('#stage'); stage.textContent = '';
+    stage.appendChild(RENDER[state.view](visible()));
+  }
+
+  render();
+
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>
