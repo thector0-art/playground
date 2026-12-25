@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">슈연린팜 놀이터</string>
+    <string name="go_home_title">놀이터 메인 화면으로 갈까요?</string>
+    <string name="exit_title">놀이터를 끝낼까요?</string>
+    <string name="yes">네</string>
+    <string name="no">계속 놀래요</string>
+    <string name="saved_picture">사진첩에 저장했어요</string>
+    <string name="saved_file">다운로드 폴더에 저장했어요</string>
+    <string name="save_failed">저장하지 못했어요</string>
+</resources>

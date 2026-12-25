@@ -1,0 +1,61 @@
+// 가상 기기에 앱을 깔고 게임을 하나씩 열어 오류와 화면을 모아요.
+//   node try-app.mjs <apk> <화면을 저장할 폴더>
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+const [apk, out] = process.argv.slice(2);
+const PKG = 'io.github.thector0art.playground', ORIGIN = 'https://appassets.androidplatform.net';
+const adb = (...a) => execFileSync('adb', a, { maxBuffer: 1 << 28 });
+const wait = ms => new Promise(r => setTimeout(r, ms));
+fs.mkdirSync(out, { recursive: true });
+const shot = n => fs.writeFileSync(`${out}/${n}.png`, adb('exec-out', 'screencap', '-p'));
+
+adb('install', '-r', apk);
+adb('logcat', '-c');
+adb('shell', 'am', 'start', '-n', `${PKG}/.MainActivity`);
+await wait(12000);
+const pid = adb('shell', 'pidof', PKG).toString().trim();
+adb('forward', 'tcp:9222', `localabstract:webview_devtools_remote_${pid}`);
+const page = (await (await fetch('http://127.0.0.1:9222/json')).json()).find(t => t.type === 'page');
+const ws = new WebSocket(page.webSocketDebuggerUrl);
+await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
+let id = 0, errors = [];
+const waiting = new Map();
+ws.onmessage = m => {
+  const d = JSON.parse(m.data);
+  if (d.id) { waiting.get(d.id)?.(d.result); waiting.delete(d.id); }
+  if (d.method === 'Runtime.exceptionThrown') errors.push(d.params.exceptionDetails.exception?.description?.slice(0, 300) || d.params.exceptionDetails.text);
+  if (d.method === 'Log.entryAdded' && d.params.entry.level === 'error') errors.push(d.params.entry.text.slice(0, 200) + ' ' + (d.params.entry.url || ''));
+};
+const send = (method, params = {}) => new Promise(r => { waiting.set(++id, r); ws.send(JSON.stringify({ id, method, params })); });
+const run = async js => (await send('Runtime.evaluate', { expression: js, awaitPromise: true, returnByValue: true })).result?.value;
+await send('Runtime.enable'); await send('Log.enable'); await send('Page.enable');
+
+const report = [];
+const note = s => { console.log(s); report.push(s); };
+shot('00-home');
+note('WebView: ' + await run('navigator.userAgent'));
+note('목소리: ' + await run('JSON.stringify(speechSynthesis.getVoices().map(v=>v.name))'));
+note('읽어 주기: ' + await run(`new Promise(r=>{const ev=[],u=new SpeechSynthesisUtterance('안녕, 같이 놀자');u.lang='ko-KR';for(const t of ['start','boundary','end','error'])u['on'+t]=()=>{ev.push(t);if(t==='end'||t==='error')r(ev.join())};speechSynthesis.speak(u);setTimeout(()=>r(ev.join()+' (시간 넘음)'),15000)})`));
+await run(`(()=>{const c=document.createElement('canvas');c.width=c.height=64;c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='시험.png';a.click()})})()`);
+await wait(2000);
+note('사진 저장: ' + adb('shell', 'ls', '-R', '/sdcard/Pictures').toString().replace(/\s+/g, ' '));
+
+const games = await run('GAMES.map(g=>g.url)');
+let bad = 0;
+for (const [i, g] of games.entries()) {
+  errors = [];
+  await send('Page.navigate', { url: ORIGIN + g });
+  await wait(15000);
+  const name = g.split('/')[1];
+  const ok = await run(`document.readyState==='complete'&&location.pathname===${JSON.stringify(g)}&&document.body.innerText.length>5`);
+  shot(String(i + 1).padStart(2, '0') + '-' + name);
+  if (!ok || errors.length) bad++;
+  note(`${ok ? '열림' : '안 열림'} ${name} ${JSON.stringify([...new Set(errors)])}`);
+}
+await run(`localStorage.setItem('__try','1')`);
+adb('shell', 'input', 'keyevent', 'BACK'); await wait(1500); shot('90-back');
+adb('shell', 'am', 'force-stop', PKG);
+note('앱 멈춤 기록: ' + (adb('logcat', '-d', '-b', 'crash').toString().slice(0, 1500) || '없음'));
+fs.writeFileSync(`${out}/report.txt`, report.join('\n') + '\n');
+ws.close();
+process.exit(bad ? 1 : 0);

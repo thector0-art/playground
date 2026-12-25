@@ -1,0 +1,76 @@
+// 게임 파일을 모아 앱 안에 넣을 폴더(app/src/main/assets/www)를 만들어요.
+//   node android/tools/build-www.mjs [게임 저장소들을 받아 둘 폴더]
+// games.js에 있는 게임을 읽어서, 다른 저장소의 게임은 GitHub에서 받고 주소를 앱 안 경로로 바꿔요.
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const android = path.join(here, '..');
+const root = path.join(android, '..');
+const out = path.join(android, 'app/src/main/assets/www');
+const cache = path.resolve(process.argv[2] || path.join(android, 'build/games'));
+const SITE = 'https://thector0-art.github.io/';
+
+const ctx = { window: {} };
+vm.runInNewContext(fs.readFileSync(path.join(root, 'games.js'), 'utf8'), ctx);
+
+fs.rmSync(out, { recursive: true, force: true });
+fs.mkdirSync(out, { recursive: true });
+fs.mkdirSync(cache, { recursive: true });
+
+const SKIP = new Set(['.git', '.github', '.nojekyll', 'worker', 'test.js', 'sw.js', 'manifest.webmanifest']);
+const copy = (from, to) => fs.cpSync(from, to, { recursive: true, filter: f => f === from || (!SKIP.has(path.basename(f)) && !f.endsWith('.md')) });
+
+for (const f of ['index.html', 'games.js', 'icon.svg', 'icon-192.png']) fs.copyFileSync(path.join(root, f), path.join(out, f));
+fs.cpSync(path.join(android, 'web'), out, { recursive: true });
+
+const versions = [], dirs = [];
+for (const g of ctx.window.GAMES) {
+  if (!g.url.startsWith(SITE)) throw new Error(`${g.title}: 모르는 주소 ${g.url}`);
+  const [repo, sub] = g.url.slice(SITE.length).split('/');
+  if (repo === 'playground') {
+    copy(path.join(root, sub), path.join(out, sub));
+    dirs.push(sub);
+  } else {
+    const dir = path.join(cache, repo);
+    fs.rmSync(dir, { recursive: true, force: true });
+    execFileSync('git', ['clone', '-q', '--depth', '1', `https://github.com/thector0-art/${repo}.git`, dir], { stdio: 'inherit' });
+    versions.push(`${repo} ${execFileSync('git', ['-C', dir, 'log', '-1', '--format=%h %cs %s']).toString().trim()}`);
+    copy(dir, path.join(out, repo));
+    dirs.push(repo);
+  }
+}
+
+const FONT = /<link[^>]*href="https:\/\/fonts\.googleapis\.com\/css2\?family=Jua[^>]*>/g;
+const PRECONNECT = /<link[^>]*href="https:\/\/fonts\.(googleapis|gstatic)\.com"[^>]*>/g;
+const inApp = s => s
+  .replaceAll(SITE + 'playground/', '/')
+  .replaceAll(SITE, '/')
+  .replace(FONT, '<link rel="stylesheet" href="/fonts/jua.css">')
+  .replace(PRECONNECT, '')
+  .replace(/<link[^>]*rel="manifest"[^>]*>/g, '');
+
+const problems = [];
+for (const d of ['', ...dirs]) {
+  for (const f of fs.readdirSync(path.join(out, d))) {
+    if (!/\.(html|js|css)$/.test(f) || f === 'app-bridge.js' || /^three/.test(f)) continue;
+    const file = path.join(out, d, f);
+    let s = inApp(fs.readFileSync(file, 'utf8'));
+    if (f === 'index.html') {
+      if (!/<head[^>]*>/i.test(s) && !/<!doctype html>/i.test(s)) problems.push(`${d}/index.html 앞부분을 못 찾음`);
+      s = /<head[^>]*>/i.test(s)
+        ? s.replace(/<head[^>]*>/i, m => m + '\n<script src="/app-bridge.js"></script>')
+        : s.replace(/<!doctype html>/i, m => m + '\n<script src="/app-bridge.js"></script>');
+      s = s.replace(/href="\/"/g, 'href="/index.html"');
+    }
+    if (f === 'games.js' && d === '') s = s.replace(/url: '([^']*)\/'/g, "url: '$1/index.html'");
+    if (/fonts\.googleapis|thector0-art\.github\.io/.test(s)) problems.push(`${d}/${f}: 바깥 주소가 남음`);
+    fs.writeFileSync(file, s);
+  }
+}
+if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
+fs.writeFileSync(path.join(out, 'versions.txt'), versions.join('\n') + '\n');
+console.log(`게임 ${dirs.length}개를 앱 폴더에 넣었어요.\n` + versions.join('\n'));
