@@ -177,6 +177,6 @@ for (const id of Object.keys(UTIL)) {
 }
 B.push({ id: 'util', name: '', cat: 'help', s: 1, cost: 180, lv: 1, safe: 1, eco: 1, say: '' });
 for (const w of Worlds.W) B.push({ id: 'sp_' + w.id, sp: w.id, name: w.special[0], cat: 'fun', s: 2, cost: 600, lv: 1, fun: 14, eco: 6, say: w.special[1] });
-window.Eras = { theme, SPECIAL, hall, STY };
+window.Eras = { theme, SPECIAL, hall, STY, parts: { beast, ELE, CAM, HORSE, COW, pots, basket, pit } };
 City.theme = theme.green;
 })();

@@ -38,7 +38,7 @@ window.GAMES = [
   { id: 'letters',   title: '반짝섬 글자 모험',         emoji: '🏝️', url: 'https://thector0-art.github.io/playground/letters/',
     desc: '하루 두 쪽씩 한글과 숫자를 쓰는 60일 동화책', kids: ['rinwoo', 'yeonwoo'], cat: 'study', bg: ['#f2688f', '#3d8be8'] },
   { id: 'blockcity', title: '뚝딱 블록섬',              emoji: '🏙️', url: 'https://thector0-art.github.io/playground/blockcity/',
-    desc: '조선시대부터 로마시대까지, 문제를 풀어 도시를 짓고 걸어 다녀요', kids: ['siwoo', 'yeonwoo', 'rinwoo'], cat: 'make', bg: ['#17a398', '#ffcf3f'] },
+    desc: '시대와 환경을 골라 문제를 풀며 도시를 짓고 걸어 다녀요', kids: ['siwoo', 'yeonwoo', 'rinwoo'], cat: 'make', bg: ['#17a398', '#ffcf3f'] },
   { id: 'pipes',     title: '삼남매 토관 대모험',       emoji: '🥕', url: 'https://thector0-art.github.io/playground/pipes/',
     desc: '점프와 불꽃으로 4개 월드 16스테이지를 모험해요', kids: ['siwoo', 'yeonwoo', 'rinwoo'], cat: 'move', bg: ['#5cc3f2', '#5fc748'] },
   { id: 'robot',     title: '연우의 변신 로봇 정비소',   emoji: '🤖', url: 'https://thector0-art.github.io/playground/robot/',
