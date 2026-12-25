@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1d4a5c">
+<title>연우의 변신 로봇 정비소</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="cv" aria-label="3D 로봇 정비소"></canvas>
+<div id="flash"></div>
+<div id="pops" aria-hidden="true"></div>
+
+<div id="top" hidden>
+  <button class="rb" id="b-back" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <button id="talk" aria-label="다시 듣기"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.500 9a4.200 4.200 0 010 6M18 6.500a8 8 0 010 11"/></svg><span id="line"></span></button>
+  <button class="rb" id="b-set" aria-label="설정"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.200"/><path d="M12 2.800v3M12 18.200v3M2.800 12h3M18.200 12h3M5.500 5.500l2.100 2.100M16.400 16.400l2.100 2.100M18.500 5.500l-2.100 2.100M7.600 16.400l-2.100 2.100"/></svg></button>
+</div>
+
+<!-- 처음 화면 -->
+<section id="home">
+  <header><a class="rb" href="https://thector0-art.github.io/playground/" aria-label="메인으로">🏠<i>메인</i></a><h1>연우의 변신 로봇 정비소</h1><div id="medals" aria-label="훈장"></div></header>
+  <div id="cards"></div>
+</section>
+
+<div id="word" hidden></div>
+<div id="count" hidden></div>
+<div id="tray" hidden></div>
+<div id="deco" hidden><div id="tabs"></div><div id="opts"></div></div>
+<div id="hub" hidden>
+  <div class="mini"><button class="sb" id="h-paint"><svg viewBox="0 0 24 24"><path d="M14.500 4.500l5 5L10 19H5v-5zM12 7l5 5"/></svg>꾸미기</button><button class="sb" id="h-again"><svg viewBox="0 0 24 24"><path d="M14.500 6.500a4 4 0 005 5l-8 8a2.500 2.500 0 01-4-4l8-8zM5 5l5 5"/></svg>다시 조립</button></div>
+  <div class="bigs"><button class="bb morph" id="h-morph">변신!</button><button class="bb go" id="h-go">출동!</button></div>
+</div>
+<div id="drive" hidden><div id="prog"><i></i><b></b></div><button class="bb morph" id="d-morph">변신!</button><button class="sb" id="d-siren">삐뽀삐뽀</button></div>
+<div id="stagebtn" hidden><button class="bb morph" id="s-morph">변신!</button></div>
+<div id="win" hidden><div class="panel"><div id="w-medal"></div><h2 id="w-title"></h2><p id="w-sub"></p><div id="w-new"></div><div class="row"><button class="bb morph" id="w-home">정비소로</button><button class="bb go" id="w-again">또 출동!</button></div></div></div>
+<div id="set" hidden><div class="panel"><h2>설정</h2><div id="set-list"></div><button class="bb morph" id="set-ok">닫기</button></div></div>
+<div id="drag" hidden></div>
+
+<script src="three.global.js"></script>
+<script src="models.js"></script>
+<script src="sound.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
