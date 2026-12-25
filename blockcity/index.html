@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#1c2836">
 <title>뚝딱 블록섬</title>
-<meta name="claude:search" content="3D 도시 만들기 놀이. 문제를 풀어 집, 가게, 놀이공원을 짓고, 사람과 자동차와 새가 다니는 섬을 키우고 걸어 다닌다. City-building game for children with quizzes.">
+<meta name="claude:search" content="3D 도시 만들기 놀이. 문제를 풀어 조선시대, 중세, 석기시대, 정글, 사막, 고대 도시, 로마시대에 도시를 짓고, 사람과 자동차와 새가 다니는 섬을 키우고 걸어 다닌다. City-building game for children with quizzes.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -26,6 +26,8 @@
     <button class="chip" id="c-pop" aria-label="주민"><i>🧑‍🤝‍🧑</i><b id="v-pop">0</b></button>
     <button class="chip" id="c-happy" aria-label="행복"><i id="v-face">😊</i><b id="v-happy">0</b></button>
     <button class="chip lv" id="c-lv" aria-label="도시 레벨"><b id="v-lv">1단계</b><span class="bar"><span id="v-xp"></span></span></button>
+    <button class="chip go" id="b-world" aria-label="지형 고르기"><i>🗺️</i><b id="v-world">초록 섬</b></button>
+    <button class="chip go" id="b-step" aria-label="도전 보기"><i>🚩</i><b id="v-step">도전 0/5</b></button>
   </div>
   <div id="side">
     <button class="sq" id="b-set" aria-label="설정">⚙️</button>
@@ -35,7 +37,8 @@
     <button class="sq cam" id="b-zi" aria-label="가까이">＋</button>
     <button class="sq cam" id="b-zo" aria-label="멀리">－</button>
   </div>
-  <button id="mission"><small>주민의 부탁</small><span id="m-text"></span><span class="bar"><span id="m-bar"></span></span></button>
+  <button id="mission"><small id="m-title">주민의 부탁</small><span id="m-text"></span><span class="bar"><span id="m-bar"></span></span></button>
+  <div id="event" hidden><div><b id="ev-t"></b><span id="ev-d"></span></div><button class="btn small" id="ev-go">찾아가기</button></div>
   <div id="card" hidden></div>
   <div id="place" hidden><button class="btn no" id="p-no" aria-label="그만두기">✕</button><button class="btn sub" id="p-rot" aria-label="건물 돌리기"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="transform:scaleX(-1)"><path d="M5 12a7 7 0 1 0 2.3-5.2"/><path d="M4 3.5v4.6h4.6"/></svg> 돌리기</button><button class="btn go" id="p-ok">✔ 여기에 짓기</button></div>
   <div id="hint" hidden></div>
@@ -65,7 +68,9 @@
 <script src="three.global.js"></script>
 <script src="quiz.js"></script>
 <script src="materials.js"></script>
+<script src="worlds.js"></script>
 <script src="models.js"></script>
+<script src="eras.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

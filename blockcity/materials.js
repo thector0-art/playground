@@ -61,7 +61,7 @@ function build(big) {
   const tex = (data, s, srgb) => { const t = new THREE.DataArrayTexture(data, s, s, n); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 6; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
   return { alb: tex(alb, S, true), nrm: tex(nrm, H, false) };
 }
-const U = { uAlb: { value: null }, uNrm: { value: null }, uMetal: { value: NAMES.map(n => METAL[n] || 0) }, uNight: { value: 0 }, uSnow: { value: 0 }, uWet: { value: 0 }, uTime: { value: 0 } };
+const U = { uAlb: { value: null }, uNrm: { value: null }, uMetal: { value: NAMES.map(n => METAL[n] || 0) }, uNight: { value: 0 }, uSnow: { value: 0 }, uWet: { value: 0 }, uTime: { value: 0 }, uShore: { value: null }, uGrass: { value: new THREE.Vector3(1, 1, 1) }, uSand: { value: new THREE.Vector3(.8, .66, .45) }, uRock: { value: new THREE.Vector3(.5, .5, .5) }, uSea1: { value: new THREE.Color(0x1a6e70) }, uSea2: { value: new THREE.Color(0x031d33) }, uLand: { value: new THREE.Vector4(0, 999, 140, 0) } };   // uLand: 줄무늬 바위, 눈 쌓이는 높이, 바다 범위, 풀 없는 화산
 function material(kind = '', opt = {}) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, ...opt });
   m.customProgramCacheKey = () => 'city' + kind;
@@ -78,7 +78,7 @@ cwp = modelMatrix * cwp; vWP = cwp.xyz;
 if (abs(lay - ${L.LEAF}.) < .5) { float sw = sin(uTime * 1.4 + cwp.x * .7 + cwp.z * .9) * .018 * max(0., position.y); transformed.x += sw; transformed.z += sw * .6; }`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 precision highp sampler2DArray;
-uniform sampler2DArray uAlb; uniform sampler2DArray uNrm; uniform float uMetal[${NAMES.length}]; uniform float uNight, uSnow, uWet, uTime;
+uniform sampler2DArray uAlb; uniform sampler2DArray uNrm; uniform float uMetal[${NAMES.length}]; uniform float uNight, uSnow, uWet, uTime; uniform sampler2D uShore; uniform vec3 uGrass, uSand, uRock, uSea1, uSea2; uniform vec4 uLand;
 varying vec2 vAuv; varying vec3 vTint; varying float vLay; varying float vPnt; varying float vSeed; varying float vUp; varying vec3 vWP;
 float ch(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 vec4 cN; float cSnow; float cIs(int a, float b) { return abs(float(a) - b) < .5 ? 1. : 0.; }`)
@@ -90,11 +90,13 @@ tn = mix(tn, vColor.rgb, step(.5, vPnt));
 vec3 cB = cA.rgb * mix(vec3(1.), tn, cA.a);
 float macro = texture(uAlb, vec3(vWP.xz * .021, ${L.GRASS}.)).g, macro2 = texture(uAlb, vec3(vWP.zx * .07 + .3, ${L.GRASS}.)).g;
 #ifdef TERRAIN
-{ vec3 sd = texture(uAlb, vec3(vAuv, ${L.SAND}.)).rgb * vec3(.80, .66, .45); float f = smoothstep(.35, .65, vPnt + (macro2 - .75) * 1.1); vec3 gs = cB * mix(vec3(.62, .74, .5), vec3(1.18, 1.1, .92), smoothstep(.55, 1., macro)) * (.75 + macro2 * .4); cB = mix(gs, sd * mix(1., .55, smoothstep(-.5, -1.7, vWP.y)), f); cN = mix(cN, texture(uNrm, vec3(vAuv, ${L.SAND}.)), f); }
+{ vec3 sd = texture(uAlb, vec3(vAuv, ${L.SAND}.)).rgb * uSand; float f = smoothstep(.35, .65, vPnt + (macro2 - .75) * 1.1); vec3 gs = cB * mix(vec3(.62, .74, .5), vec3(1.18, 1.1, .92), smoothstep(.55, 1., macro)) * (.75 + macro2 * .4) * uGrass; cB = mix(gs, sd * mix(1., .55, smoothstep(-.5, -1.7, vWP.y)), f); cN = mix(cN, texture(uNrm, vec3(vAuv, ${L.SAND}.)), f);
+  float rk = smoothstep(.88, .68, vUp + (macro2 - .75) * .3) * smoothstep(.15, .8, vWP.y); rk = max(rk, uLand.w * smoothstep(9., 14., vWP.y + macro2 * 4.)); vec3 rc = texture(uAlb, vec3(vec2(vWP.x + vWP.z, vWP.y * 1.3) * .16, ${L.ROCK}.)).rgb * uRock * 1.25 * (.7 + macro2 * .4); rc *= mix(1., .72 + .5 * smoothstep(.2, .8, sin(vWP.y * 2.1 + macro2 * 5.) * .5 + .5), uLand.x); cB = mix(cB, rc, rk);
+  cB = mix(cB, vec3(.88, .92, .97), smoothstep(uLand.y - 3., uLand.y + 3., vWP.y + macro2 * 6. - 4.) * smoothstep(.45, .75, vUp)); }
 #elif defined(SEA)
-{ vec2 w = vWP.xz; float dd = length(max(abs(w) - 47., 0.)) + (macro2 - .75) * 7.; vec2 a = texture(uNrm, vec3(w * .045 + uTime * vec2(.012, .008), ${L.WATER}.)).rg, b = texture(uNrm, vec3(w.yx * .11 - uTime * vec2(.016, .011), ${L.WATER}.)).rg; cN = vec4((a + b) * .5 * .34 + .33, .1, 0.); cB = mix(vec3(.10, .43, .44), vec3(.012, .115, .20), smoothstep(6., 34., dd)); float fm = smoothstep(.80, .95, sin(dd * 1.5 - uTime * .9) * .5 + .5) * smoothstep(17., 8., dd) * smoothstep(.55, .95, macro2 + a.x * .3); cB = mix(cB, vec3(.8, .88, .9), fm * .75); }
+{ vec2 w = vWP.xz; float dd = texture(uShore, w / (uLand.z * 2.) + .5).r * 42.5 + 3.5 + (macro2 - .75) * 5.; vec2 a = texture(uNrm, vec3(w * .045 + uTime * vec2(.012, .008), ${L.WATER}.)).rg, b = texture(uNrm, vec3(w.yx * .11 - uTime * vec2(.016, .011), ${L.WATER}.)).rg; cN = vec4((a + b) * .5 * .34 + .33, .1, 0.); cB = mix(uSea1, uSea2, smoothstep(5., 36., dd)); float fm = smoothstep(.80, .95, sin(dd * 1.5 - uTime * .9) * .5 + .5) * smoothstep(13., 6., dd) * smoothstep(.62, 1.05, macro2 + a.x * .3); cB = mix(cB, vec3(.8, .88, .9), fm * .35); }
 #else
-if (cIs(${L.GRASS}, lay) > .5) cB *= mix(vec3(.66, .78, .55), vec3(1.15, 1.08, .92), smoothstep(.55, 1., macro)) * (.75 + macro2 * .4);
+if (cIs(${L.GRASS}, lay) > .5) cB *= mix(vec3(.66, .78, .55), vec3(1.15, 1.08, .92), smoothstep(.55, 1., macro)) * (.75 + macro2 * .4) * uGrass;
 else { cB *= .93 + .14 * vSeed; if (abs(vUp) < .5) cB *= mix(.72, 1., smoothstep(-.05, .8, vWP.y)); }
 #endif
 if (cIs(${L.ASPHALT}, lay) > .5) cB *= .78 + macro2 * .3;

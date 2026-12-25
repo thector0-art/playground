@@ -68,6 +68,7 @@ const icoMemo = []; function ico(det) { if (icoMemo[det]) return icoMemo[det]; c
 // ================= 거리의 소품 =================
 const P = {
   tree(g, x, z, s = 1, kind = 0, det = 1) {
+    if (City.theme && City.theme.trees) { const q = City.theme.trees[kind]; if (typeof q === 'string') return P[q](g, x, z, s); if (q !== undefined) kind = q; }
     const T = [[0x55813a, 0x486f31], [0x3c6340, 0x35583a], [0xeebccb, 0xf6d5dd], [0x7d9a3b, 0x6b8a35], [0xc9793a, 0xb5642f]][kind];
     if (kind === 1) { g.cyl(x, 0, z, .05 * s, .03 * s, .5 * s, 6, MT.bark, { nc: 1 }); for (let i = 0; i < 4; i++) { const r = (.52 - i * .115) * s, y = (.32 + i * .36) * s, s0 = g.p.length / 3, sg = det ? 11 : 8; g.lathe(x, y, z, [[r, 0], [r * .55, .2 * s], [.02, .55 * s]], sg, m(L.LEAF, T[i % 2], .35)); for (let j = s0; j < g.p.length / 3; j += 3) { const q = (((j - s0) / 3) % sg) % 2 ? .82 : 1.08; g.p[j * 3] = (g.p[j * 3] - g.f.x) * 1 + g.f.x; g.p[j * 3 + 1] -= q > 1 ? .07 * s * g.f.k : 0; } } return; }
     const h = (.55 + hash(x, 1, z) * .25) * s; g.cyl(x, 0, z, .06 * s, .04 * s, h + .2 * s, 6, MT.bark, { nc: 1 }); g.q += Math.abs(Math.round(x * 7 + z * 13)); const c = [m(L.LEAF, T[0], .55), m(L.LEAF, T[1], .55)];
@@ -77,7 +78,7 @@ const P = {
   hedge(g, x, z, w, d, h = .22) { g.box(x, 0, z, w, h, d, MT.hedge); },
   flowers(g, x, z, w, d, n, cs) { g.box(x, 0, z, w + .06, .06, d + .06, m(L.STONE, 0xb7ad9c, .6)); g.flat(x, .065, z, w, d, m(L.LEAF, 0x5b7f38, .3)); for (let i = 0; i < n; i++) { const px = x + g.r(-.5, .5) * w * .9, pz = z + g.r(-.5, .5) * d * .9; g.blob(px, .1, pz, .065, m(L.LEAF, i % 3 ? cs[i % cs.length] : 0x4d7a30, .2), 0, .8); } },
   bench(g, x, z, ry = 0) { g.at(x, 0, z, ry, g => { g.box(0, .1, 0, .42, .025, .13, MT.wood, { nc: 1 }).box(0, .15, -.07, .42, .1, .02, MT.wood, { nc: 1 }); for (const s of [-.17, .17]) g.box(s, 0, 0, .025, .1, .12, MT.dark, { nc: 1 }); }); },
-  lamp(g, x, z, h = .95) { g.cyl(x, 0, z, .025, .016, h, 6, MT.dark, { nc: 1 }); g.lathe(x, h, z, [[.02, 0], [.07, .04], [.05, .12], [0, .14]], 8, MT.lamp); },
+  lamp(g, x, z, h = .95) { if (City.theme && City.theme.torch) return P.torch(g, x, z, h * .8); g.cyl(x, 0, z, .025, .016, h, 6, MT.dark, { nc: 1 }); g.lathe(x, h, z, [[.02, 0], [.07, .04], [.05, .12], [0, .14]], 8, MT.lamp); },
   fence(g, x0, z0, x1, z1, h = .22, mt = MT.white) { const l = Math.hypot(x1 - x0, z1 - z0), n = Math.round(l / .16); g.rod([x0, h * .85, z0], [x1, h * .85, z1], .012, mt, 4).rod([x0, h * .4, z0], [x1, h * .4, z1], .012, mt, 4); for (let i = 0; i <= n; i++) g.box(x0 + (x1 - x0) * i / n, 0, z0 + (z1 - z0) * i / n, .022, h, .022, mt, { nc: 1 }); },
   ac(g, x, y, z) { g.box(x, y, z, .34, .24, .26, m(L.METAL, 0xc6cacc, .3), { nc: 1 }); g.cyl(x, y + .24, z, .1, .1, .02, 10, MT.dark, { nc: 1 }); },
   tank(g, x, y, z) { for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) g.box(x + a * .13, y, z + b * .13, .03, .2, .03, MT.steel, { nc: 1 }); g.cyl(x, y + .2, z, .2, .2, .36, 12, m(L.METAL, 0xb8bfc4, .5), { nc: 1 }); g.cyl(x, y + .56, z, .21, .02, .1, 12, MT.steel, { nc: 1 }); },
@@ -295,7 +296,7 @@ const TPL = [
 ];
 function template(i) { const v = new Vox(ED.w, ED.h, ED.d); TPL[i % TPL.length](v); return v; }
 function buildGeo(id, lv, k, design) {
-  const g = new Geo(); if (id === 'my') { g.box(0, 0, 0, 3.96, .05, 3.96, MT.paver, { nc: 1 }); const v = designVox(design); voxGeo(v, g, .05); for (let z = 0; z < v.d; z++) for (let x = 0; x < v.w; x++) for (let y = 0, a = -1; y <= v.h; y++) { const f = v.get(x, y, z) >= 0; if (f && a < 0) a = y; if (!f && a >= 0) { g.col.push([(x - v.w / 2) * VS, a * VS + .05, (z - v.d / 2) * VS, (x + 1 - v.w / 2) * VS, y * VS + .05, (z + 1 - v.d / 2) * VS]); a = -1; } } } else M[id](g, lv, k); return g.build();
+  const g = new Geo(); const era = City.theme && City.theme.build && City.theme.build(id); if (era) { era(g, lv, k); return g.build(); } if (id === 'my') { g.box(0, 0, 0, 3.96, .05, 3.96, MT.paver, { nc: 1 }); const v = designVox(design); voxGeo(v, g, .05); for (let z = 0; z < v.d; z++) for (let x = 0; x < v.w; x++) for (let y = 0, a = -1; y <= v.h; y++) { const f = v.get(x, y, z) >= 0; if (f && a < 0) a = y; if (!f && a >= 0) { g.col.push([(x - v.w / 2) * VS, a * VS + .05, (z - v.d / 2) * VS, (x + 1 - v.w / 2) * VS, y * VS + .05, (z + 1 - v.d / 2) * VS]); a = -1; } } } else M[id](g, lv, k); return g.build();
 }
-window.City = { VS, FH, C, Vox, Geo, m, MT, P, CARS, pm, paint, wheel, voxGeo, buildGeo, template, B, CATS, ED, PAL, PALN, designVox, designStr, hash, rgb };
+window.City = { VS, FH, C, Vox, Geo, m, MT, P, CARS, pm, paint, wheel, voxGeo, buildGeo, template, B, CATS, ED, PAL, PALN, designVox, designStr, hash, rgb, M, lot, theme: null };
 })();
