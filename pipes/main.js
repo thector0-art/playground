@@ -10,11 +10,12 @@ const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } c
 const prog = (k = save.kid) => save.prog[k] || (save.prog[k] = { open: 0, clear: {}, star: {}, coins: 0, best: 0 });
 const diff = () => save.diff[save.kid] || KID[save.kid].diff;
 const G = { w: null, stage: 0, mode: 'title', lives: 3, score: 0, coins: 0, power: 0, cp: 0, paused: false };
-SP.build(); const cv = $('cv'), g = cv.getContext('2d'); let viewW = 400, touch = matchMedia('(pointer: coarse)').matches;
+SP.build(); window.HD.build(); const cv = $('cv'), g = cv.getContext('2d'); let viewW = 400, touch = matchMedia('(pointer: coarse)').matches;
 
+let quality = 4, slow = 0;   // 느린 기기는 화질을 한 단계씩 낮춘다
 function size() {
-  const iw = innerWidth, ih = innerHeight, port = ih > iw; viewW = port ? 288 : Math.max(300, Math.min(560, Math.round(240 * iw / ih / 2) * 2)); cv.width = viewW; cv.height = 240;
-  const s = port ? iw / viewW : Math.min(iw / viewW, ih / 240), W = viewW * s, H = 240 * s; cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv.style.left = (iw - W) / 2 + 'px'; cv.style.top = (port ? Math.max(56, (ih - H) * 0.3) : (ih - H) / 2) + 'px';
+  const iw = innerWidth, ih = innerHeight, port = ih > iw; viewW = port ? 288 : Math.max(300, Math.min(560, Math.round(240 * iw / ih / 2) * 2)); 
+  const s = port ? iw / viewW : Math.min(iw / viewW, ih / 240), W = viewW * s, H = 240 * s; R.scale = Math.max(2, Math.min(quality, Math.round(s * (devicePixelRatio || 1)))); cv.width = viewW * R.scale; cv.height = 240 * R.scale; cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv.style.left = (iw - W) / 2 + 'px'; cv.style.top = (port ? Math.max(56, (ih - H) * 0.3) : (ih - H) / 2) + 'px';
   if (G.w) { G.w.viewW = viewW; E.camera(G.w, true); }
 }
 addEventListener('resize', size);
@@ -41,9 +42,9 @@ function padShow() { $('pad').hidden = !(touch && G.mode === 'play'); }
 const SCR = ['title', 'map', 'card', 'quiz', 'menu', 'end'];
 function show(id) { SCR.forEach(s => { $(s).hidden = s !== id; }); $('hud').hidden = G.mode !== 'play' && G.mode !== 'quiz'; padShow(); }
 let msgT = 0; function msg(t, ms = 1800) { clearTimeout(msgT); $('msg').innerHTML = t; $('msg').hidden = !t; if (t) msgT = setTimeout(() => { $('msg').hidden = true; }, ms); }
-const drawKid = (c, id, pw = 1, pose = 'stand') => { const x = c.getContext('2d'); x.clearRect(0, 0, 24, 32); x.drawImage(SP.S.kids[id][pw][pose].r, 0, 0); };
+const drawKid = (c, id, pw = 1, pose = 'stand') => { const x = c.getContext('2d'); x.clearRect(0, 0, 96, 128); x.drawImage(SP.S.kids[id][pw][pose].r, 0, 0); };
 function radio(box, items, get, set) {
-  box.innerHTML = ''; items.forEach(([id, name, art]) => { const b = document.createElement('button'); b.setAttribute('role', 'radio'); b.dataset.id = id; if (art) { const c = document.createElement('canvas'); c.width = 24; c.height = 32; drawKid(c, id); b.append(c); } b.append(name); b.onclick = () => { set(id); Snd.fx('tap'); sync(); }; box.append(b); });
+  box.innerHTML = ''; items.forEach(([id, name, art]) => { const b = document.createElement('button'); b.setAttribute('role', 'radio'); b.dataset.id = id; if (art) { const c = document.createElement('canvas'); c.width = 96; c.height = 128; drawKid(c, id); b.append(c); } b.append(name); b.onclick = () => { set(id); Snd.fx('tap'); sync(); }; box.append(b); });
 }
 function sync() { document.querySelectorAll('#kids button').forEach(b => b.setAttribute('aria-checked', b.dataset.id === save.kid)); document.querySelectorAll('#diffs button').forEach(b => b.setAttribute('aria-checked', b.dataset.id === diff())); $('diffNote').textContent = NOTE[diff()]; store(); }
 radio($('kids'), Object.keys(KID).map(k => [k, KID[k].name, true]), 0, id => { save.kid = id; if (KID[id].lv !== 'g6') Q.say(KID[id].name + ', 안녕!'); });
@@ -60,11 +61,12 @@ function map() {
 function newRun() { const D = E.DIFF[diff()]; G.lives = D.lives; G.score = 0; G.coins = 0; G.banked = 0; G.power = 0; G.cp = 0; }
 let cardT = 0;
 function begin(i) {
-  G.stage = i; const l = L[i], D = E.DIFF[diff()]; if (!D.lives) G.lives = 0; else if (!G.lives) G.lives = D.lives; G.mode = 'card'; G.paused = false; clearIn(); Snd.play(''); $('cardT').innerHTML = `월드 ${l.world}-${l.sub}<br>${WORLDS[l.world - 1].name} ${SUBS[l.sub]}`; drawKid($('cardC'), save.kid, G.power); $('cardL').textContent = D.lives ? `× ${G.lives}` : '목숨 끝없음'; show('card');
+  G.stage = i; const l = L[i], D = E.DIFF[diff()]; if (!D.lives) G.lives = 0; else if (!G.lives) G.lives = D.lives; G.mode = 'card'; G.paused = false; clearIn(); Snd.play(''); Snd.prep(themeSong(l.theme)); if (l.arena) Snd.prep('boss'); window.Scene.get(l.theme); $('cardT').innerHTML = `월드 ${l.world}-${l.sub}<br>${WORLDS[l.world - 1].name} ${SUBS[l.sub]}`; drawKid($('cardC'), save.kid, G.power); $('cardL').textContent = D.lives ? `× ${G.lives}` : '목숨 끝없음'; show('card');
   clearTimeout(cardT); cardT = setTimeout(() => { if (G.mode !== 'card') return; G.w = E.create(l, { diff: diff(), power: G.power, cp: G.cp, viewW }); G.w.score = G.score; G.w.coins = G.coins; E.camera(G.w, true); R.reset(); G.mode = 'play'; G.last = 0; show(''); song(); hud(true);
     if (i === 0 && !G.cp) msg(touch ? '◀ ▶ 로 걷고, 점프를 길게 누르면 높이 뛰어요!' : '← → 이동, 스페이스 점프(길게 누르면 높이), X 불꽃', 4500); }, 1500);
 }
-function song() { const w = G.w, th = w.zones[w.zone].theme; Snd.speed(w.time && w.time <= 60 ? 1.25 : 1); Snd.play(w.p.star ? 'star' : w.ents.some(e => e.boss && e.awake && !e.dead) ? 'boss' : th === 'icecave' ? 'under' : th); }
+const themeSong = th => th === 'icecave' ? 'under' : th;
+function song() { const w = G.w, th = w.zones[w.zone].theme; Snd.speed(w.time && w.time <= 60 ? 1.25 : 1); Snd.play(w.p.star ? 'star' : w.ents.some(e => e.boss && e.awake && !e.dead) ? 'boss' : themeSong(th)); }
 const hv = {}; function put(id, v) { if (hv[id] !== v) { hv[id] = v; $(id).textContent = v; } }
 function hud() { const w = G.w, l = L[G.stage]; put('hName', KID[save.kid].name); put('hLife', E.DIFF[w.diff].lives ? '♥ ' + G.lives : '♥ ∞'); put('hScore', String(w.score).padStart(6, '0')); put('hCoin', '× ' + w.coins); put('hWorld', l.world + '-' + l.sub); $('hTimeBox').hidden = !w.time && !E.DIFF[w.diff].time; put('hTime', String(w.time)); if (!$('pad').hidden) { $('bFire').classList.toggle('off', w.p.power < 2); const d = !E.pipeUnder(w) ; if ($('bDown').hidden !== (d || !!w.arena)) $('bDown').hidden = d || !!w.arena; } }
 function pause() { if (G.mode !== 'play' || G.paused) return; G.paused = true; clearIn(); Snd.pause(true); menu('잠깐 쉬는 중', '', '계속하기'); }
@@ -110,7 +112,7 @@ function answer(b, c) {
 }
 $('qRead').onclick = () => { if (q) { const d = q.done; q.done = false; Q.read(q); q.done = d; } };
 $('qNext').onclick = () => { Q.stop(); if (G.stage < 15) begin(G.stage + 1); else ending(); };
-function ending() { G.mode = 'end'; Snd.play('title'); const c = $('endC').getContext('2d'); c.clearRect(0, 0, 220, 70); c.fillStyle = '#9fe0f7'; c.fillRect(0, 0, 220, 70); c.fillStyle = '#5fc748'; c.fillRect(0, 56, 220, 14); Object.keys(KID).forEach((k, i) => c.drawImage(SP.S.kids[k][1].cheer.r, 66 + i * 28, 27)); ANIMALS.forEach((a, i) => { const s = SP.S[a][0]; c.drawImage(s, [8, 34, 156, 186][i], 59 - s.height); }); $('endP').textContent = `${KID[save.kid].name}, 대단해요! 점수 ${G.score.toLocaleString()}점, 별 ${Object.keys(prog().star).length}개를 모았어요. 별 16개에 도전해 볼까요?`; show('end'); }
+function ending() { G.mode = 'end'; Snd.play('title'); const c = $('endC').getContext('2d'); c.setTransform(4, 0, 0, 4, 0, 0); c.clearRect(0, 0, 220, 70); window.Scene.draw(c, 'spring', 300, 220, 0); for (let i = 0; i < 14; i++) { const q = window.HD.tiles('spring').top[''][i % 4]; c.drawImage(q, i * 16, 53, 16, 20); } Object.keys(KID).forEach((k, i) => c.drawImage(SP.S.kids[k][1].cheer.r, 66 + i * 28, 27, 24, 32)); ANIMALS.forEach((a, i) => { const s = SP.S[a][0]; c.drawImage(s, [8, 34, 156, 186][i], 59 - s.lh, s.lw, s.lh); }); $('endP').textContent = `${KID[save.kid].name}, 대단해요! 점수 ${G.score.toLocaleString()}점, 별 ${Object.keys(prog().star).length}개를 모았어요. 별 16개에 도전해 볼까요?`; show('end'); }
 
 // ---- 1초 60번 ----
 let acc = 0; const DT = 1000 / 60;
@@ -122,7 +124,8 @@ function tick() {
   R.tick();
 }
 function draw() { if (G.w && G.mode !== 'card') { const w = G.w, d = G.mode === 'title' || G.mode === 'map', s = w.state; if (d) w.state = 'done'; R.draw(g, w, save.kid); w.state = s; } }
-function frame(t) { requestAnimationFrame(frame); if (window.__manual) return; if (!G.last || t - G.last > 250) G.last = t; acc += t - G.last; G.last = t; let n = 0; while (acc >= DT && n++ < 5) { tick(); acc -= DT; } if (acc > DT) acc = 0; if (n) draw(); }
+function frame(t) { requestAnimationFrame(frame); if (window.__manual) return; const t0 = performance.now(); if (!G.last || t - G.last > 250) G.last = t; acc += t - G.last; G.last = t; let n = 0; while (acc >= DT && n++ < 5) { tick(); acc -= DT; } if (acc > DT) acc = 0; if (n) draw();
+  const late = performance.now() - t0, lag = n > 2 || late > 22; slow = Math.max(0, slow + (lag ? 1 : -0.25)); if (slow > 45 && G.mode === 'play') { slow = 0; if (R.scale > 2) { quality = R.scale - 1; size(); } else R.fx = false; } }
 Snd.set(save.sound); Q.sound = save.sound; window.Game = { G, save, tick, draw, begin, map, title, newRun, prog, ask, ending };
 size(); title(); requestAnimationFrame(frame);
 })();
