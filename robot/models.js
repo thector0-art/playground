@@ -46,8 +46,8 @@ class Build {
   }
   to(group, shadow = true) {
     for (const [mat, gs] of this.m) {
-      let n = 0; gs.forEach(g => n += g.attributes.position.count);
-      const g = new T.BufferGeometry();
+      let n = 0; const prims = []; gs.forEach(g => { prims.push([n, g.attributes.position.count]); n += g.attributes.position.count; });
+      const g = new T.BufferGeometry(); g.userData.prims = prims;
       for (const [k, s] of [['position', 3], ['normal', 3], ['uv', 2]]) { const a = new Float32Array(n * s); let o = 0; gs.forEach(q => { a.set(q.attributes[k].array, o); o += q.attributes[k].array.length; }); g.setAttribute(k, new T.BufferAttribute(a, s)); }
       const q = new T.Mesh(g, mat); q.castShadow = shadow; q.receiveShadow = shadow; group.add(q);
     }
@@ -97,6 +97,8 @@ const DEFS = {
   dump:   { name: '듬직이', car: '덤프차',   main: 0x1f9e78, sub: 0xffe9c2, num: '8',   eye: 0xffd66b, siren: [0xffa31a, 0xffa31a], hello: '안녕! 나는 커다란 로봇 듬직이야!', size: 1.2, big: 1.1 },
   dino:   { name: '쿵쿵이', car: '공룡차',   main: 0x5fae2e, sub: 0xf06a3a, num: '6',   eye: 0xffe14d, siren: [0xff7a1f, 0xff7a1f], hello: '크앙! 나는 공룡 로봇 쿵쿵이야!', size: 1.1, big: 1.22 }
 };
+// 다른 파일(forms.js)에서 더하는 머리와 등 장비
+const TOPS = {}, HEADX = {};
 const HEADS = ['round', 'visor', 'horn', 'crown', 'fin', 'tiger', 'hat', 'dino', 'star', 'space', 'ribbon', 'cap', 'flower', 'gecko'];
 const HEAD0 = { yeonwoo: 'star', siwoo: 'space', rinwoo: 'ribbon', papa: 'cap', mama: 'flower', curi: 'gecko', fire: 'round', police: 'visor', ambul: 'round', digger: 'horn', racer: 'fin', tiger: 'tiger', dump: 'hat', dino: 'dino' };
 
@@ -110,7 +112,7 @@ class Robot {
     this.eye = std(0x222831, 0, .25, { emissive: d.eye, emissiveIntensity: 1.6 });
     this.core = std(0xffffff, 0, .3, { emissive: d.eye, emissiveIntensity: 1.3 });
     this.sir = d.siren.map(q => std(q, 0, .25, { emissive: q, emissiveIntensity: .25, transparent: true, opacity: .93 }));
-    this.parts = {}; this.torso(); this.arm(-1); this.arm(1); this.leg(-1); this.leg(1); this.wheels(); this.topper();
+    this.topKind = look.top || d.top || id; this.parts = {}; this.torso(); this.arm(-1); this.arm(1); this.leg(-1); this.leg(1); this.wheels(); this.topper();
     this.setHead(look.head || HEAD0[id]); this.setCore(look.core || 'star'); this.setSticker(look.sticker || null);
     this.update(0);
   }
@@ -119,7 +121,7 @@ class Robot {
 
   torso() {
     const g = this.part('body', 'body', this.hip), b = new Build(), m = this.mats.body, s = this.sub, id = this.id, A = MAT;
-    const pol = id === 'police' || id === 'racer' || id === 'yeonwoo', dig = id === 'digger'; this.pol = pol;
+    const pol = this.def.pol || id === 'police' || id === 'racer' || id === 'yeonwoo', dig = id === 'digger'; this.pol = pol;
     // 운전석 겸 가슴
     if (id === 'racer') b.prism(m, [[-.65, .06], [.6, .06], [.62, .8], [.0, 1.42], [-.65, 1.5]], 0, 1.98, .1);
     else if (pol) b.prism(m, [[-.65, .06], [.6, .06], [.62, .86], [.12, 1.52], [-.65, 1.56]], 0, 1.98, .07);
@@ -226,8 +228,8 @@ class Robot {
   wheels() {
     const big = this.id === 'digger' ? 1.12 : this.def.big || 1;
     ['FL', 'FR', 'RL', 'RR'].forEach((n, i) => {
-      const sd = i % 2 ? 1 : -1, rear = i > 1, g = this.part('wheel' + n, 'wheels', rear ? this.parts['leg' + 'LR'[i % 2]].userData.knee : this.hip), sp = new T.Group(); g.add(sp); const b = new Build(), A = MAT;
-      const tire = new T.LatheGeometry([[.24, -.15], [.36, -.16], [.415, -.12], [.43, -.05], [.43, .05], [.415, .12], [.36, .16], [.24, .15]].map(p => new T.Vector2(p[0], p[1])), 36); tire.rotateZ(PI / 2); b.add(tire, A.rubber);
+      const sd = i % 2 ? 1 : -1, rear = i > 1, g = this.part('wheel' + n, 'wheels', rear && !this.def.form ? this.parts['leg' + 'LR'[i % 2]].userData.knee : this.hip), sp = new T.Group(); g.add(sp); const b = new Build(), A = MAT;
+      for (const h of [0, PI]) { const tire = new T.LatheGeometry([[.24, -.15], [.36, -.16], [.415, -.12], [.43, -.05], [.43, .05], [.415, .12], [.36, .16], [.24, .15]].map(p => new T.Vector2(p[0], p[1])), 18, h, PI); tire.rotateZ(PI / 2); b.add(tire, A.rubber); } // 반쪽 둘: 반으로 접을 수 있게
       for (let k = 0; k < 18; k++) { const a = k * PI / 9; b.box(A.rubber, k % 2 ? .06 : -.06, Math.cos(a) * .428, Math.sin(a) * .428, .16, .035, .06, .01, a); }
       b.cyl(A.dark, 0, 0, 0, .27, .2, 'x').cyl(this.mats.wheels, sd * .1, 0, 0, .25, .08, 'x', .25, 28).cyl(A.dark, sd * .125, 0, 0, .19, .05, 'x');
       for (let k = 0; k < 5; k++) { const a = k * PI * .4; b.box(this.mats.wheels, sd * .14, Math.cos(a) * .11, Math.sin(a) * .11, .05, .22, .075, .02, a); }
@@ -238,7 +240,8 @@ class Robot {
   }
 
   topper() {
-    const g = this.part('top', 'body', this.hip), b = new Build(), A = MAT, s = this.sub, id = this.id;
+    const g = this.part('top', 'body', this.hip), b = new Build(), A = MAT, s = this.sub, id = this.topKind; this.boom1 = null;
+    if (TOPS[id]) { this.topK = TOPS[id].call(this, b, g); b.to(g); return; }
     if (id === 'fire') { // 사다리 (z 방향으로 누움)
       for (const [w, y, z0, z1] of [[.62, 0, -1.25, 1.15], [.46, .1, -.95, 1.55]]) {
         for (const x of [-1, 1]) b.box(A.chrome, x * w / 2, y, (z0 + z1) / 2, .06, .09, z1 - z0, .02);
@@ -321,11 +324,11 @@ class Robot {
     const g = this.part('head', 'head', this.hip), b = new Build(), m = this.mats.head, s = this.sub, A = MAT;
     b.cyl(A.joint, 0, -.02, 0, .17, .24).box(A.metal, 0, .36, .1, .62, .56, .5, .12).box(m, 0, .44, -.06, .78, .66, .6, .16);
     for (const x of [-1, 1]) b.cyl(A.dark, x * .4, .4, -.02, .15, .1, 'x').cyl(A.chrome, x * .45, .4, -.02, .09, .06, 'x');
-    if (kind !== 'gecko') b.box(A.dark, 0, .42, .33, .64, .3, .06, .06);
+    const own = kind === 'gecko' || (HEADX[kind] && HEADX[kind].own); if (!own) b.box(A.dark, 0, .42, .33, .64, .3, .06, .06);
     if (kind === 'visor' || kind === 'star') b.box(this.eye, 0, .43, .37, .5, .13, .05, .05).box(m, 0, .62, .3, .7, .1, .2, .05).box(s, 0, .75, -.04, .1, .16, .5, .04);
-    else if (kind !== 'gecko') for (const x of [-1, 1]) b.sph(this.eye, x * .15, .425, .355, .105, .92, 1.12, .32).sph(A.white, x * .15 + .035, .475, .385, .03, 1, 1, .5);
+    else if (!own) for (const x of [-1, 1]) b.sph(this.eye, x * .15, .425, .355, .105, .92, 1.12, .32).sph(A.white, x * .15 + .035, .475, .385, .03, 1, 1, .5);
     // 웃는 입
-    const sm = new T.TorusGeometry(.12, .022, 8, 20, PI * .8); sm.rotateZ(PI * 1.1); b.add(sm, this.eye, 0, .27, .36);
+    if (kind === 'gecko' || !own) { const sm = new T.TorusGeometry(.12, .022, 8, 20, PI * .8); sm.rotateZ(PI * 1.1); b.add(sm, this.eye, 0, .27, .36); }
     if (kind === 'round') b.box(s, 0, .78, -.02, .16, .12, .52, .05).cyl(A.chrome, -.42, .7, -.05, .02, .44).sph(this.core, -.42, .94, -.05, .055);
     if (kind === 'horn') for (const x of [-1, 1]) b.add(new T.ConeGeometry(.09, .5, 16), A.hazard, x * .27, .9, .05, .1, 0, -x * .5).cyl(A.dark, x * .19, .74, .03, .11, .1);
     if (kind === 'crown') { const gold = std(0xf2b92e, .95, .2); for (let i = 0; i < 7; i++) { const a = i * PI * 2 / 7 + PI / 2; b.add(new T.ConeGeometry(.09, .3, 4), gold, Math.cos(a) * .27, .92, Math.sin(a) * .24 - .04).sph(this.core, Math.cos(a) * .27, 1.08, Math.sin(a) * .24 - .04, .035); } b.cyl(gold, 0, .79, -.04, .33, .12); }
@@ -339,6 +342,7 @@ class Robot {
     if (kind === 'tiger') { for (const x of [-1, 1]) b.sph(m, x * .33, .86, -.02, .18, 1, 1, .6).sph(s, x * .33, .86, .06, .1, 1, 1, .5).box(s, x * .26, .7, .25, .2, .05, .06, .02, 0, 0, x * .5).add(new T.ConeGeometry(.035, .12, 8), A.white, x * .09, .18, .37, PI); b.box(s, 0, .72, .26, .07, .18, .06, .02).box(A.dark, 0, .33, .375, .1, .06, .05, .02); }
     if (kind === 'hat') b.sph(A.hazard, 0, .74, -.05, .47, 1, .62, 1).cyl(A.hazard, 0, .73, .02, .56, .05).box(s, 0, 1.02, -.05, .12, .08, .6, .03).cyl(A.chrome, 0, .84, .4, .11, .08, 'z').cyl(A.lamp, 0, .84, .44, .085, .03, 'z');
     if (kind === 'dino') { b.box(m, 0, .72, .22, .74, .16, .62, .07); for (let i = 0; i < 5; i++) b.add(new T.ConeGeometry(.05, .13, 8), A.white, -.24 + i * .12, .6, .47, PI); for (let i = 0; i < 3; i++) b.add(new T.ConeGeometry(.13, .34 - i * .05, 4), s, 0, .92 - i * .06, .22 - i * .28, -.2 * i); for (const x of [-1, 1]) b.add(new T.ConeGeometry(.06, .22, 10), A.white, x * .24, .88, .42, .5); }
+    if (HEADX[kind]) HEADX[kind].call(this, b, m, s);
     b.to(g); this.update(0);
   }
   setCore(kind) { this.coreKind = kind; const g = this.partCore; g.clear(); const q = new T.Mesh(shapeGeo(kind, .15, .03), this.core); q.position.copy(this.coreAt); g.add(q); }
@@ -379,6 +383,8 @@ class Robot {
   }
   look() { return { colors: { ...this.colors }, head: this.head, core: this.coreKind, sticker: this.sticker }; }
 }
+// 몸 형태에 맞는 로봇을 만든다 (형태는 forms.js가 등록)
+const FORMS = {}; const make = (id, look) => { const f = FORMS[DEFS[id].form], b = f ? new f(id, look) : new Robot(id, look); if (DEFS[id].fx && RM.dress) RM.dress(b, DEFS[id].fx); return b; };
 const V1 = new T.Vector3(), V2 = new T.Vector3(), Q0 = new T.Quaternion();
 
 const STICKERS = ['star', 'bolt', 'heart', 'dino', 'paw', '1', '2', '3', '연', '우'];
@@ -408,7 +414,7 @@ class Giant {
     this.pivot = { body: B, armL: gr(B, -2.5, 3.55, 0), armR: gr(B, 2.5, 3.55, 0), legL: gr(H, -1.22, 0, 0), legR: gr(H, 1.22, 0, 0) };
     this.mount = {}; this.cars = {}; this.armor = [];
     SLOTS.forEach((n, i) => { const m = this.mount[n] = gr(this.pivot[n]), z = n === 'body' ? 1.12 : n[0] === 'a' ? .84 : .98; if (n === 'body') { m.rotation.x = -PI / 2; m.position.set(0, 1.85, 1.05); } else { m.rotation.x = PI / 2; m.position.set(0, n[0] === 'a' ? -1.85 : -1.95, n[0] === 'a' ? -.85 : -1.0); }
-      const c = new Robot(team[i], looks[team[i]] || {}); c.t = 1; c.update(0); this.k = z / (DEFS[team[i]].size || 1); c.root.scale.multiplyScalar(this.k); c.root.userData.slot = n; this.cars[n] = c; });
+      const c = make(team[i], looks[team[i]] || {}); c.t = 1; c.update(0); this.k = z / (DEFS[team[i]].size || 1); c.root.scale.multiplyScalar(this.k); c.root.userData.slot = n; this.cars[n] = c; });
     const arm = (p, b) => { const g = b.to(gr(p)); g.visible = false; this.armor.push(g); return g; };
     // 가슴: 다섯 보석 고리와 방패
     { const b = new Build(); b.prism(main, [[1.0, .7], [1.75, 1.7], [1.8, 3.2], [1.3, 4.0], [.9, 4.0]], 0, 3.1, .16).box(trim, 0, 3.72, 1.35, 3.3, .3, .5, .12, .35).box(deep, 0, .75, 1.05, 1.9, 1.1, .5, .14); for (let i = 0; i < 4; i++) b.box(A.metal, 0, .38 + i * .25, 1.33, 1.5 - i * .1, .1, .08, .03);
@@ -522,5 +528,5 @@ function shop(k) { const g = building(k, 6.4, 6.6, 5, 3, 2), b = new Build(), r 
 function dumpTruck() { const g = new T.Group(), b = new Build(), m = paint(0x35a06a), A = MAT; b.box(m, 0, 1.25, 2.1, 1.9, 1.5, 1.4, .12).box(A.glass, 0, 1.6, 2.78, 1.6, .6, .08, .03).box(A.dark, 0, .6, 0, 1.6, .3, 5, .05).box(A.lamp, -.7, .85, 2.82, .3, .2, .08, .04).box(A.lamp, .7, .85, 2.82, .3, .2, .08, .04).box(A.metal, 0, .95, -.65, 2.2, .14, 3.6, .03).box(m, -1.1, 1.45, -.65, .12, 1.1, 3.6, .04).box(m, 1.1, 1.45, -.65, .12, 1.1, 3.6, .04).box(m, 0, 1.55, 1.15, 2.3, 1.3, .12, .04).box(m, 0, 1.4, -2.45, 2.3, 1, .12, .04); for (const x of [-.95, .95]) for (const z of [2, -.6, -1.7]) b.cyl(A.rubber, x, .45, z, .45, .32, 'x').cyl(A.metal, x * 1.12, .45, z, .22, .14, 'x'); b.to(g); return g; }
 function littleCar(col) { const g = new T.Group(), b = new Build(), m = paint(col), A = MAT; b.box(m, 0, .6, 0, 1.6, .55, 3.1, .2).box(A.glass, 0, 1.05, -.15, 1.4, .55, 1.6, .2).box(m, 0, 1.33, -.15, 1.3, .1, 1.2, .05).box(A.lamp, -.55, .65, 1.54, .3, .17, .06, .04).box(A.lamp, .55, .65, 1.54, .3, .17, .06, .04).box(A.tail, -.55, .65, -1.54, .3, .17, .06, .04).box(A.tail, .55, .65, -1.54, .3, .17, .06, .04); for (const x of [-.75, .75]) for (const z of [-1, 1]) b.cyl(A.rubber, x, .33, z, .33, .24, 'x').cyl(A.chrome, x * 1.12, .33, z, .16, .1, 'x'); b.to(g); return g; }
 
-window.RM = { SLOTS, Giant, T, HEAD0, MAT, Build, Robot, DEFS, HEADS, STICKERS, SHAPES, drawSticker, shapeGeo, shape2d, garage, animal, PETS, duck, tree, building, shop, dumpTruck, littleCar, textPlane, canvasTex, std, paint, winM, clamp, lerp, ease };
+window.RM = { FORMS, TOPS, HEADX, make, SLOTS, Giant, T, HEAD0, MAT, Build, Robot, DEFS, HEADS, STICKERS, SHAPES, stickerMesh, drawSticker, shapeGeo, shape2d, garage, animal, PETS, duck, tree, building, shop, dumpTruck, littleCar, textPlane, canvasTex, std, paint, winM, clamp, lerp, ease };
 })();

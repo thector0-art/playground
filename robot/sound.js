@@ -35,7 +35,7 @@ function noise(at, d, g, f, q = 1, type = 'bandpass', f2) { if (!ac || !Snd.sfx)
 const clank = (at = 0, k = 1) => { noise(at, .05, .5, 2600, .8); [430, 1130, 1890, 2870].forEach((f, i) => tone(f * k, at, .22 - i * .035, 'triangle', .11 - i * .02)); tone(120 * k, at, .12, 'sine', .32, 60); };
 const servo = (at, d, a, b) => { tone(a, at, d, 'sawtooth', .028, b); tone(a * 2.02, at, d, 'square', .01, b * 2.02); };
 Object.assign(Snd, {
-  tap: () => tone(620, 0, .07, 'triangle', .1, 880), grab: () => { servo(0, .12, 300, 520); }, clank, back: () => tone(420, 0, .12, 'triangle', .09, 260),
+  servo: () => { servo(0, .24, 210, 430); tone(1500, .24, .04, 'square', .05); }, unfold: n => { servo(0, .3, 160, 520); clank(.3, .8 + (n || 0) * .15); }, zap: () => { noise(0, .16, .16, 4200, 2, 'bandpass', 1200); tone(1800, 0, .1, 'sawtooth', .04, 300); }, scan: () => tone(1200, 0, .05, 'sine', .05, 1500), tap: () => tone(620, 0, .07, 'triangle', .1, 880), grab: () => { servo(0, .12, 300, 520); }, clank, back: () => tone(420, 0, .12, 'triangle', .09, 260),
   no: () => { tone(300, 0, .16, 'triangle', .11, 240); tone(250, .15, .2, 'triangle', .1, 200); }, good: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .08, .24, 'triangle', .11)),
   count: n => tone(440 * Math.pow(2, [0, 2, 4, 5, 7, 9, 11, 12, 14, 16][Math.min(n - 1, 9)] / 12), 0, .3, 'triangle', .14), paint: () => noise(0, .35, .22, 3000, .6, 'bandpass', 6500), star: () => { tone(988, 0, .1, 'triangle', .1); tone(1319, .07, .2, 'triangle', .1); },
   power: () => { servo(0, .9, 80, 700); tone(110, 0, 1.1, 'sine', .2, 440); [523, 784, 1047, 1568].forEach((f, i) => tone(f, .8 + i * .07, .4, 'triangle', .1)); },

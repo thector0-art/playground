@@ -24,6 +24,19 @@
   <div id="cards"></div>
 </section>
 
+<!-- 변신 조립판: 3D 부품은 캔버스가 그리고, 여기는 테두리와 단추 -->
+<div id="bench" hidden>
+  <div id="b-view" role="img" aria-label="부품 조립판"><span id="b-count"></span><div id="b-info"></div></div>
+  <div id="b-btns">
+    <button class="tb" id="b-turn"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 11-2.200-5.100M19 3v5h-5"/></svg><span>돌리기</span></button>
+    <button class="tb" id="b-open"><svg viewBox="0 0 24 24"><path d="M3 17l5-10 4 10 4-10 5 10"/></svg><span>펴기</span></button>
+    <button class="tb" id="b-less"><svg viewBox="0 0 24 24"><path d="M3 12h6M15 12h6M6 8.500L9.500 12 6 15.500M18 8.500L14.500 12l3.500 3.500"/></svg><span>줄이기</span></button>
+    <button class="tb" id="b-more"><svg viewBox="0 0 24 24"><path d="M3 12h18M6.500 8.500L3 12l3.500 3.500M17.500 8.500L21 12l-3.500 3.500"/></svg><span>늘리기</span></button>
+    <button class="tb go" id="b-lock"><svg viewBox="0 0 24 24"><path d="M4 13l5 5L20 6"/></svg><span>철컥!</span></button>
+  </div>
+  <div id="b-pick" hidden></div>
+</div>
+<div id="fix" hidden></div><div id="mine" hidden></div>
 <div id="word" hidden></div>
 <div id="count" hidden></div>
 <div id="tray" hidden></div>
@@ -42,7 +55,10 @@
 
 <script src="three.global.js"></script>
 <script src="models.js"></script>
+<script src="forms.js"></script>
 <script src="sound.js"></script>
+<script src="bench.js"></script>
+<script src="repair.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

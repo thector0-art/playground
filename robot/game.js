@@ -1,17 +1,17 @@
 // 연우의 변신 로봇 정비소: 놀이 진행
 (() => {
-const { T, MAT, Robot, DEFS, HEADS, STICKERS, SHAPES, clamp, lerp, ease } = RM, PI = Math.PI, $ = id => document.getElementById(id), V3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
+const { T, MAT, DEFS, HEADS, STICKERS, SHAPES, clamp, lerp, ease } = RM, PI = Math.PI, $ = id => document.getElementById(id), V3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 const rnd = (a, b) => a + Math.random() * (b - a), ri = (a, b) => Math.floor(rnd(a, b + 1)), pickOne = a => a[Math.floor(Math.random() * a.length)], shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = ri(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const NUM = ['', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
 const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c % 28 ? a : b); };
 
 // ================= 저장 =================
-const KEY = 'robot-garage-v1', FREE = ['yeonwoo', 'siwoo', 'rinwoo', 'papa', 'mama', 'curi', 'fire'], LOCKED = ['police', 'digger', 'tiger', 'ambul', 'racer', 'dino', 'dump'], ORDER = [...FREE, ...LOCKED];
+const KEY = 'robot-garage-v1', FREE = ['yeonwoo', 'siwoo', 'rinwoo', 'papa', 'mama', 'curi', 'fire', 'haneul', 'degul', 'yeodeol', 'jipge'], LOCKED = ['police', 'digger', 'tiger', 'ambul', 'racer', 'dino', 'dump', 'ppul', 'kkomul'], ORDER = [...FREE, ...LOCKED];
 let save = { medals: 0, bots: {}, runs: {}, last: 'yeonwoo', level: 'hard', sfx: true, music: true, voice: true };
 try { save = { ...save, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) { /* 저장을 못 쓰는 기기 */ }
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* 그대로 진행 */ } };
 Snd.sfx = save.sfx; Snd.music = save.music; Snd.voice = save.voice;
-const isOpen = id => FREE.includes(id) || LOCKED.indexOf(id) < save.medals;
+const isOpen = id => FREE.includes(id) || id === 'mine' || (LOCKED.includes(id) && LOCKED.indexOf(id) < save.medals);
 
 // ================= 문제 (연우: 곱하기·뛰어 세기·비슷한 글자, 쉬움: 숫자·모양·글자 이름) =================
 const hard = () => save.level !== 'easy';
@@ -23,7 +23,7 @@ function mul(max = 5) { const a = ri(2, 5), b = ri(2, max); return { a, b, n: a 
 function calc() { const k = ri(0, 3); if (k < 2) return mul(); if (k === 2) { const a = ri(5, 12), b = ri(3, 8); return { n: a + b, show: `${a} + ${b} = ?`, say: `${a} 더하기 ${eun(b)}?`, hint: '천천히 다시 세어 봐요!', opts: near(a + b) }; } const a = ri(9, 18), b = ri(2, 8); return { n: a - b, show: `${a} - ${b} = ?`, say: `${a} 빼기 ${eun(b)}?`, hint: '천천히 다시 세어 봐요!', opts: near(a - b) }; }
 // 소리가 비슷한 낱말끼리
 const ALIKE = [['달', '탈', '딸'], ['공', '콩', '곰'], ['불', '풀', '뿔'], ['방', '빵', '밤'], ['손', '솜', '솔'], ['발', '팔', '밥'], ['문', '물', '무'], ['눈', '논', '누'], ['사과', '사자', '사탕'], ['나비', '나무', '나팔'], ['기차', '기린', '기타'], ['바지', '바다', '바퀴'], ['고기', '고래', '고리'], ['거미', '거리', '거울'], ['구두', '구름', '구슬'], ['모래', '모자', '모기']];
-const NAMEQ = { 별똥별차: [1, '동', '통'], 로켓차: [1, '캣', '켄'], 얼음과자차: [0, '어', '열'], 캠핑차: [0, '캥', '캔'], 꽃차: [0, '꼭', '곶'], 도마뱀차: [2, '밤', '뺨'], 소방차: [1, '반', '빵'], 경찰차: [0, '겅', '견'], 구급차: [1, '금', '굽'], 포클레인: [2, '래', '렌'], 경주차: [0, '겅', '공'], 호랑이차: [1, '란', '량'], 덤프차: [0, '던', '담'], 공룡차: [1, '용', '론'] };
+const NAMEQ = { 별똥별차: [1, '동', '통'], 로켓차: [1, '캣', '켄'], 얼음과자차: [0, '어', '열'], 캠핑차: [0, '캥', '캔'], 꽃차: [0, '꼭', '곶'], 도마뱀차: [2, '밤', '뺨'], 소방차: [1, '반', '빵'], 경찰차: [0, '겅', '견'], 구급차: [1, '금', '굽'], 포클레인: [2, '래', '렌'], 경주차: [0, '겅', '공'], 호랑이차: [1, '란', '량'], 덤프차: [0, '던', '담'], 공룡차: [1, '용', '론'], 비행기차: [1, '형', '향'], 굴렁쇠차: [1, '랑', '링'], 거미차: [1, '비', '머'], 꽃게차: [0, '꼭', '꿀'], 코뿔소차: [1, '풀', '불'], 문어차: [0, '물', '무'] };
 const CLUE = { tri: '뾰족한 곳이 3개인', square: '뾰족한 곳이 4개인', star: '뾰족한 곳이 5개인', circle: '뾰족한 곳이 없고 둥근', heart: '위가 두 번 볼록한' }, shapeAsk = k => hard() ? CLUE[k] : SHAPES[k];
 function groupsCanvas(a, b) { const c = document.createElement('canvas'), W = 84 * b + 12; c.width = W * 2; c.height = 184; const g = c.getContext('2d'); g.scale(2, 2); for (let i = 0; i < b; i++) { g.fillStyle = '#e2edf0'; g.beginPath(); g.roundRect(10 + i * 84, 6, 74, 80, 18); g.fill(); for (let k = 0; k < a; k++) { const P = [[], [], [[-16, 0], [16, 0]], [[0, -16], [-17, 14], [17, 14]], [[-16, -16], [16, -16], [-16, 16], [16, 16]], [[-19, -19], [19, -19], [0, 0], [-19, 19], [19, 19]]][a][k], x = 47 + i * 84 + P[0], y = 46 + P[1]; g.fillStyle = '#17191d'; g.beginPath(); g.arc(x, y, 12.5, 0, 7); g.fill(); g.fillStyle = '#ffc62b'; g.beginPath(); g.arc(x, y, 5.5, 0, 7); g.fill(); } } c.style.cssText = `width:min(${W}px,86vw);height:auto;border-radius:22px;background:#fffaf0;box-shadow:0 6px 0 #0003`; return c; }
 
@@ -46,11 +46,11 @@ const portrait = () => cam.aspect < 1;
 
 // ================= 작은 도구 =================
 const tweens = []; const tween = (d, fn, end) => tweens.push({ t: 0, d, fn, end }); const wait = (d, fn) => tween(d, null, fn);
-let line = ''; function say(t, show) { line = t; $('line').textContent = show || t; Snd.speak(t); }
+let Bench = null, Repair = null; let line = ''; function say(t, show) { line = t; $('line').textContent = show || t; Snd.speak(t); }
 let cntT; function showCount(n) { const e = $('count'); e.hidden = true; void e.offsetWidth; e.textContent = n; e.hidden = false; clearTimeout(cntT); cntT = setTimeout(() => e.hidden = true, 850); Snd.count(n); }
 const count = (n, unit = '') => { showCount(n); Snd.speak(NUM[n] || String(n)); };
 function flash(k = 'on') { const f = $('flash'); f.className = ''; void f.offsetWidth; f.className = k; }
-const show = (...ids) => ['fuse', 'ghub', 'home', 'top', 'word', 'tray', 'deco', 'hub', 'drive', 'stagebtn', 'win'].forEach(i => $(i).hidden = !ids.includes(i));
+const show = (...ids) => { if (Bench && Bench.open) Bench.close(); if (Repair && !ids.includes('fix')) Repair.leave(); return ['fuse', 'ghub', 'home', 'top', 'word', 'tray', 'deco', 'hub', 'drive', 'stagebtn', 'win', 'fix', 'mine'].forEach(i => $(i).hidden = !ids.includes(i)); };
 const press = (id, fn) => $(id).addEventListener('click', () => { Snd.unlock(); fn(); });
 
 // 반짝이 조각
@@ -71,11 +71,11 @@ const cache = new Map();
 function dropGiant() { if (bot && bot.giant) { if (bot.root.parent) bot.root.parent.remove(bot.root); Object.values(bot.cars).forEach(c => c.root.parent && c.root.parent.remove(c.root)); bot.dispose(); bot = null; } }
 function setBot(id) {
   dropGiant();
-  if (bot) bot.root.parent && bot.root.parent.remove(bot.root); let b = cache.get(id); if (!b) { b = new Robot(id, (save.bots[id] || {}).look); cache.set(id, b); if (cache.size > 3) { const k = [...cache.keys()].find(x => x !== id); const o = cache.get(k); cache.delete(k); o.root.traverse(m => { if (m.geometry) m.geometry.dispose(); }); } }
-  bot = b; bot.t = 0; bot.pose = {}; bot.moving = 0; bot.dig = 0; bot.root.position.set(0, .16, 0); bot.root.rotation.set(0, 0, 0); allParts(true); S1.add(bot.root); bot.update(0); save.last = id; act.k = null; goal = 0;
+  if (bot) bot.root.parent && bot.root.parent.remove(bot.root); let b = cache.get(id); if (!b) { b = RM.make(id, (save.bots[id] || {}).look); cache.set(id, b); if (cache.size > 3) { const k = [...cache.keys()].find(x => x !== id); const o = cache.get(k); cache.delete(k); o.root.traverse(m => { if (m.geometry) m.geometry.dispose(); }); } }
+  bot = b; bot.t = 0; bot.tight = 0; bot.pose = {}; bot.moving = 0; bot.dig = 0; bot.root.position.set(0, .16, 0); bot.root.rotation.set(0, 0, 0); allParts(true); S1.add(bot.root); bot.update(0); save.last = id; act.k = null; goal = 0;
 }
-const NAMES = ['legL', 'legR', 'armL', 'armR', 'head', 'wheelFL', 'wheelFR', 'wheelRL', 'wheelRR', 'core', 'top', 'plate'];
-function allParts(on) { for (const n of NAMES) if (bot.parts[n]) bot.parts[n].visible = on; bot.parts.head.userData.off = !on; bot.power = on ? 1 : 0; bot.lightbar.visible = true; stand.visible = !on; }
+function allParts(on) { for (const n in bot.parts) if (n !== 'body' && n !== 'rear') bot.parts[n].visible = on; bot.parts.head.userData.off = !on; bot.power = on ? 1 : 0; bot.lightbar.visible = true; stand.visible = !on; stand.scale.y = formDef().hip / 2.45; }
+const formDef = () => RM.FORM[RM.formOf(bot.id)] || RM.FORM.biped;
 const setPart = (n, on) => { bot.parts[n].visible = on; if (n === 'head') bot.parts.head.userData.off = !on; };
 const remember = o => { save.bots[bot.id] = { ...(save.bots[bot.id] || {}), look: bot.look(), ...o }; store(); };
 
@@ -104,7 +104,7 @@ function thumb(obj, yaw = .6, pitch = .25, px = 230) {
   const pr = R.getPixelRatio(), sh = R.shadowMap.enabled; R.shadowMap.enabled = false; R.setPixelRatio(1); R.setSize(px, px, false); R.setClearColor(0, 0); R.render(TS, TC); const k = document.createElement('canvas'); k.width = k.height = px; k.getContext('2d').drawImage(cv, 0, 0); TS.remove(w); w.remove(obj); R.shadowMap.enabled = sh; R.setPixelRatio(pr); R.setSize(innerWidth, innerHeight, false); return k;
 }
 // 부품 하나만 복사 (안에 붙은 다른 부품은 뺀다)
-function copyPart(n, mat) { const s = bot.parts[n], c = s.clone(true), rm = []; c.visible = true; c.traverse(o => { if (o !== c && o.userData.part) rm.push(o); if (mat && o.isMesh) { o.material = mat; o.castShadow = false; } }); rm.forEach(o => o.parent.remove(o)); return c; }
+function copyPart(n, mat) { const cp = (o, top) => { if (!top && o.userData.part) return null; const c = o.isMesh ? new T.Mesh(o.geometry, mat || o.material) : new T.Group(); c.position.copy(o.position); c.quaternion.copy(o.quaternion); c.scale.copy(o.scale); c.visible = top || o.visible; if (c.isMesh) c.castShadow = !mat && o.castShadow; o.children.forEach(k => { const q = cp(k); if (q) c.add(q); }); return c; }; return cp(bot.parts[n], 1); }
 const ghostM = new T.MeshBasicMaterial({ color: 0x5fe9ff, transparent: true, opacity: .34, depthWrite: false }); let ghosts = [];
 function ghost(names) { ghosts.forEach(g => g.o.parent && g.o.parent.remove(g.o)); ghosts = names.map(n => { const o = copyPart(n, ghostM); o.userData.part = 'ghost'; bot.parts[n].parent.add(o); return { n, o }; }); }
 function shapeCanvas(kind, col, px = 200, dash) { const c = document.createElement('canvas'); c.width = c.height = px; const g = c.getContext('2d'), p = RM.shape2d(kind, px * .36).getPoints(24); g.translate(px / 2, px / 2 + (kind === 'tri' ? px * .02 : 0)); g.beginPath(); p.forEach((v, i) => g[i ? 'lineTo' : 'moveTo'](v.x, -v.y)); g.closePath(); g.lineJoin = 'round'; if (dash) { g.fillStyle = '#ffffffcc'; g.fill(); g.setLineDash([px * .08, px * .06]); g.lineWidth = px * .05; g.strokeStyle = col; g.stroke(); } else { g.lineWidth = px * .09; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = col; g.fill(); } return c; }
@@ -133,53 +133,67 @@ function fly(name, x, y, tap, done) {
 }
 let kick = 0;
 
+// ================= 다른 파일(bench.js, repair.js)과 나누어 쓰는 것 =================
+const stat = { miss: 0 }; const GX = { T, R, env, cam, tween, wait, later: (d, f) => later(d, f), say, burst, SPARK, CONF, shuf, ri, rnd, pickOne, josa, hard, near, mul, calc, skip, eun, NUM, stat, thumb, showCount, count, flash, show, save, store, orb, setTray, useItem, shake, shapeCanvas, SCOL, toScreen, centerOf, copyPart, setBot, allParts, doAct, remember, isOpen, ORDER, press, home, hub: q => hub(q), formDef: () => formDef(), textIn: null, V3, bump() { run++; }, setPart, kick(v) { kick = v; }, unghost(n) { const g = ghosts.findIndex(k => k.n === n); if (g >= 0) { ghosts[g].o.parent.remove(ghosts[g].o); ghosts.splice(g, 1); } }, ghost, stand,
+  get bot() { return bot; }, get scene() { return scene; }, get mode() { return mode; }, set mode(v) { mode = v; }, S1, get act() { return act; }, dropCache(id) { cache.delete(id); }, build: id => build(id), get JOBS() { return JOBS; }, img: id => pic(id) };
+const pic = id => id === 'mine' ? Repair.minePic() : (window.IMG && window.IMG[id]) || `img/${id}.webp`;
+Bench = BENCH(GX); Repair = REPAIR(GX); RM.dress = Repair.dress; Repair.bind();
+
 // ================= 정비소: 조립 =================
 let run = 0; // 화면이 바뀌면 예전 예약을 무시
 const later = (d, fn) => { const r = run; wait(d, () => { if (r === run) fn(); }); };
+const foldLv = () => { const n = save.fold || 0; return n < 1 ? 0 : n < 3 ? 1 : n < 6 ? 2 : 3; };
+const LVN = ['돌리고 펴기', '돌리고 펴고 늘리기', '가짜 부품 찾기', '비스듬히 돌리기'];
 function build(id) {
-  run++; mode = 'build'; setBot(id); allParts(false); show('top', 'tray'); Snd.song('garage'); orb.dist = 13.5; orb.ty = 2.75; orb.yaw = .42; orb.pitch = .13; orb.low = 1; const d = DEFS[id], steps = [];
-  const shapes = Object.keys(SHAPES), want = pickOne(shapes); bot.setCore(want); bot.parts.core.visible = false;
-  const parts = (names, text, yaw, unit) => ({ parts: names, text, yaw, tray: () => names.map((n, i) => ({ canvas: thumb(copyPart(n), yaw), any: 1 })), unit });
-  steps.push(parts(['legL', 'legR'], '다리 두 개를 끼워 주세요!', .5)); steps.push(parts(['armL', 'armR'], '팔 두 개를 끼워 주세요!', .5)); steps.push(parts(['head'], '머리를 끼워 주세요!', .35));
-  steps.push({ ...parts(['wheelFL', 'wheelFR', 'wheelRL', 'wheelRR'], '바퀴 4개를 끼워 주세요!', 1.1), many: 1, say: '바퀴 네 개를 끼워 주세요!', yaw: .6 });
-  steps.push(parts(['top'], { fire: '사다리를', police: '날개를', ambul: '약상자를', digger: '포클레인 팔을', racer: '날개를', tiger: '꼬리를', dump: '짐칸을', dino: '공룡 꼬리를', yeonwoo: '별 날개를', siwoo: '로켓을', rinwoo: '아이스크림을', papa: '캠핑 짐을', mama: '꽃밭을', curi: '도마뱀 꼬리를' }[id] + ' 끼워 주세요!', 2.7));
-  steps.push({ parts: ['core'], text: `${shapeAsk(want)} 모양 에너지를 찾아 주세요!`, yaw: .12, near: 1, quiz: () => shuf([want, ...shuf(shapes.filter(s => s !== want)).slice(0, 2)]).map(k => ({ canvas: shapeCanvas(k, SCOL[k]), k, ok: k === want, no: `이건 ${SHAPES[k]}예요. ${hard() ? CLUE[want] + ' 모양을' : josa(SHAPES[want], '을', '를')} 찾아볼까요?`.replace('네모예요', '네모예요').replace('별예요', '별이에요') })) });
-  if (hard()) { const m = mul(4), u = UNIT[m.a]; steps.push({ parts: [], text: `${u[0]} ${m.a}${u[1]}씩 ${m.b}${u[2]}, 모두 몇 개?`, say: `문제! ${u[0]} ${m.a}${u[1]}씩 ${m.b}${u[2]}면, 모두 몇 개일까요?`, yaw: .12, near: 1, pic: () => groupsCanvas(m.a, m.b), quiz: () => m.opts.map(k => ({ text: String(k), k, ok: k === m.n, no: m.hint })), yes: `맞았어요! ${m.a} 곱하기 ${eun(m.b)} ${m.n}!` }); }
+  run++; mode = 'build'; setBot(id); allParts(false); show('top', 'tray'); Snd.song('garage'); const F = formDef(), d = DEFS[id], steps = [], easy = !hard(), lv = foldLv(); orb.dist = F.dist; orb.ty = F.ty; orb.yaw = .42; orb.pitch = .13; orb.low = 1; stat.miss = 0;
+  const shapes = Object.keys(SHAPES), want = pickOne(shapes); bot.setCore(want); bot.parts.core.visible = false; let pi2 = 0;
+  // 1. 변신 부품: 형태마다 정해진 차례로
+  F.order.forEach((g, gi) => { const label = g.t || RM.TOPT[bot.topKind] || '등 장비', each = easy || g.all ? [g.n] : g.n.map(n => [n]); each.forEach((ns, k) => steps.push({ parts: ns, group: g.n, label, yaw: g.yaw, i: pi2++, cnt: g.n.length, base: easy || g.all ? 0 : k, last: k === each.length - 1, decoy: !easy && ((lv >= 2 && gi === 1 && k === 0) || (lv >= 3 && gi === 3 && k === 0)) })); });
+  const total1 = steps.length;
+  // 2. 에너지, 문제, 이름표
+  steps.push({ parts: ['core'], text: `${shapeAsk(want)} 모양 에너지를 찾아 주세요!`, yaw: .12, near: 1, quiz: () => shuf([want, ...shuf(shapes.filter(s => s !== want)).slice(0, 2)]).map(k => ({ canvas: shapeCanvas(k, SCOL[k]), k, ok: k === want, no: `이건 ${SHAPES[k]}예요. ${hard() ? CLUE[want] + ' 모양을' : josa(SHAPES[want], '을', '를')} 찾아볼까요?`.replace('별예요', '별이에요') })) });
+  if (hard()) { const fm = F.mul && (save.runs[id] || 0) % 2 === 0, m = fm ? { a: F.mul[0], b: F.mul[1], n: F.mul[0] * F.mul[1], opts: near(F.mul[0] * F.mul[1]), hint: `${F.mul[0]}씩 ${F.mul[1]}번 세어 봐요! ${skip(F.mul[0], F.mul[1])}!` } : mul(4), u = fm ? ['다리', '개', '묶음'] : UNIT[m.a]; steps.push({ parts: [], text: `${u[0]} ${m.a}${u[1]}씩 ${m.b}${u[2]}, 모두 몇 개?`, say: `문제! ${u[0]} ${m.a}${u[1]}씩 ${m.b}${u[2]}이면, 모두 몇 개일까요?`, yaw: .12, near: 1, pic: () => groupsCanvas(m.a, m.b), quiz: () => m.opts.map(k => ({ text: String(k), k, ok: k === m.n, no: m.hint })), yes: `맞았어요! ${m.a} 곱하기 ${eun(m.b)} ${m.n}!` }); }
   const w = d.car, nq = hard() && NAMEQ[w], li = nq ? nq[0] : ri(0, Math.min(w.length, 3) - 1), pool = '가나다라마바사아자차카파하고노도로모보소오조초코포호구두루무수우주'.split('').filter(c => !w.includes(c));
   steps.push({ parts: ['plate'], text: nq ? '이름표에 빠진 글자를 찾아 주세요!' : `이름표를 완성해요. '${w[li]}'를 찾아 주세요!`, say: nq ? `이름표를 완성해요! ${w}! 빠진 글자를 찾아 주세요!` : `이름표를 완성해요! ${w}! ${w[li]}, 글자를 찾아 주세요!`, yaw: .12, near: 1, word: [w, li], quiz: () => shuf([w[li], ...(nq ? nq.slice(1) : shuf(pool).slice(0, 2))]).map(k => ({ text: k, k, ok: k === w[li], no: nq ? `다시 들어 봐요! ${w}!` : `이건 ${k}예요. ${w[li]}, 글자를 찾아볼까요?` })) });
   let si = 0; const first = !(save.bots[id] || {}).built;
   const step = () => {
-    if (si >= steps.length) return finish(first); const s = steps[si]; orb.goYaw = s.yaw; orb.goDist = s.near ? 8.5 : 13.5; orb.goTy = s.near ? 3.0 : 2.75; ghost(s.parts); let n = 0; const items = s.quiz ? s.quiz() : s.tray(); show('top', 'tray', ...(s.word || s.pic ? ['word'] : [])); if (s.pic) { $('word').innerHTML = ''; $('word').append(s.pic()); }
+    if (si >= steps.length) { save.fold = (save.fold || 0) + 1; return finish(first); } const s = steps[si]; orb.goYaw = s.yaw; orb.goDist = s.near ? 8.5 : F.dist; orb.goTy = s.near ? F.near : F.ty; $('b-count').textContent = `${Math.min(si + 1, total1)} / ${total1}`;
+    if (s.label) { // 변신 조립
+      show('top'); ghost(s.parts); Bench.start({ name: s.parts[0], same: s.group, label: s.label, easy, lv, i: s.i, first: si === 0, decoy: s.decoy, done() {
+        const from = Bench.mid(), folds = 1 + (s.i + lv) % 2; let n = 0; const next = () => { const k = s.parts[n]; Bench.dockPart(k, from, () => { n++; const tot = s.base + n; if (s.group.length > 1) count(tot); if (!bot.parts.body.visible) return; if (s.group.some(q => /^leg/.test(q)) || F.name === '바퀴') stand.visible = !s.group.every(q => bot.parts[q].visible) && !steps.slice(0, si).some(q => q.label && (/^leg/.test(q.parts[0]) || /^wheel/.test(q.parts[0]))); if (n < s.parts.length) later(.12, next); else { si++; later(s.group.length > 1 ? .75 : .55, step); } }, folds); }; next(); } });
+      return;
+    }
+    ghost(s.parts); let n = 0; const items = s.quiz(); show('top', 'tray', ...(s.word || s.pic ? ['word'] : [])); if (s.pic) { $('word').innerHTML = ''; $('word').append(s.pic()); }
     if (s.word) { $('word').innerHTML = ''; [...s.word[0]].forEach((c, i) => { const b = document.createElement('b'); b.textContent = c; if (i === s.word[1]) b.className = 'q'; $('word').append(b); }); }
     say(s.say || s.text, s.text); const total = s.parts.length;
     setTray(items, (it, x, y, tap) => {
       if (!total && it.ok) { useItem(it); tray.onDrop = () => {}; Snd.good(); showCount(it.k); burst(V3(0, 3.4, 1.2), 40, CONF, 6, 3, 1.1, 1); say(s.yes); si++; later(2.6, step); return; }
-      if (!s.quiz || it.ok) {
-        const left = ghosts.filter(g => !g.taken); if (!left.length) return; let best = left[0];
-        if (!tap) { let bd = 1e9; for (const g of left) { const p = toScreen(centerOf(g.o)), dd = Math.hypot(p[0] - x, p[1] - y); if (dd < bd) { bd = dd; best = g; } } const mid = toScreen(V3(0, 2.6, 0)); if (bd > Math.min(innerWidth, innerHeight) * .3 && Math.hypot(mid[0] - x, mid[1] - y) > Math.min(innerWidth, innerHeight) * .36) { Snd.back(); return; } }
-        best.taken = 1; useItem(it); if (s.quiz) tray.onDrop = () => {}; fly(best.n, x, y, tap, () => { n++; if (best.n === 'legL' || best.n === 'legR') stand.visible = !(bot.parts.legL.visible && bot.parts.legR.visible); if (total > 1) count(n); if (s.word) { $('word').children[s.word[1]].className = ''; Snd.good(); } if (n === total) { si++; later(total > 1 ? .9 : .7, step); } });
+      if (it.ok) {
+        const left = ghosts.filter(g => !g.taken); if (!left.length) return; const best = left[0];
+        if (!tap) { const p = toScreen(centerOf(best.o)), bd = Math.hypot(p[0] - x, p[1] - y), mid = toScreen(V3(0, F.near, 0)); if (bd > Math.min(innerWidth, innerHeight) * .3 && Math.hypot(mid[0] - x, mid[1] - y) > Math.min(innerWidth, innerHeight) * .36) { Snd.back(); return; } }
+        best.taken = 1; useItem(it); tray.onDrop = () => {}; fly(best.n, x, y, tap, () => { n++; if (s.word) { $('word').children[s.word[1]].className = ''; Snd.good(); } if (n === total) { si++; later(.7, step); } });
       } else { shake(it); Snd.no(); say(it.no); }
-    }, s.many);
+    });
   };
   later(.4, step); camOrbit();
 }
 function finish(first) {
-  show('top'); orb.goYaw = .3; orb.goDist = 14; orb.goTy = 2.7; const d = DEFS[bot.id]; allParts(true); bot.power = 0; Snd.power(); const c = V3(0, 3, 0); say('전원을 켭니다!');
+  show('top'); orb.goYaw = .3; orb.goDist = formDef().dist + .5; orb.goTy = formDef().ty; const d = DEFS[bot.id]; allParts(true); bot.power = 0; Snd.power(); const c = V3(0, 3, 0); say('전원을 켭니다!');
   later(1.1, () => { bot.power = 1; flash(); burst(c, 70, CONF, 8, 4, 1.3, 1.6, 6); doAct('cheer'); say(d.hello); remember({ built: 1 }); later(3.6, () => { hub(); }); });
 }
 
 // ================= 정비소: 놀기 =================
-function toGarage() { if (scene !== S1) { camK = 9; scene = S1; S1.add(pG); S1.add(bot.root); bot.root.position.set(0, .16, 0); bot.root.rotation.set(0, 0, 0); bot.pose = {}; bot.dig = 0; bot.moving = 0; bot.steer = 0; bot.cur.tw = 0; Snd.engine(0); Snd.song('garage'); clearCity(); } }
-function hub(quiet) { if (bot.giant) return ghub(); run++; mode = 'hub'; toGarage(); ghost([]); stand.visible = false; allParts(true); show('top', 'hub'); orb.low = 1; orb.goDist = 14; orb.goTy = 2.7; orb.goYaw = .45; if (!quiet) say(`${josa(DEFS[bot.id].name, '이랑', '랑')} 무엇을 할까요?`); }
+function toGarage() { if (scene !== S1) { camK = 9; scene = S1; S1.add(pG); S1.add(bot.root); bot.root.position.set(0, .16, 0); bot.root.rotation.set(0, 0, 0); bot.pose = {}; bot.dig = 0; bot.moving = 0; bot.steer = 0; bot.cur.tw = 0; bot.tight = 0; Snd.engine(0); Snd.song('garage'); clearCity(); } }
+function hub(quiet) { if (bot.giant) return ghub(); run++; mode = 'hub'; toGarage(); ghost([]); stand.visible = false; allParts(true); show('top', 'hub'); orb.low = 1; orb.goDist = formDef().dist + .5; orb.goTy = formDef().ty; orb.goYaw = .45; if (!quiet) say(`${josa(DEFS[bot.id].name, '이랑', '랑')} 무엇을 할까요?`); }
 // ================= 합체 =================
 const TEAMS = { giant: ['papa', 'yeonwoo', 'rinwoo', 'siwoo', 'mama'], rescue: ['fire', 'police', 'ambul', 'digger', 'dump'], wild: ['dino', 'tiger', 'curi', 'racer', 'dump'] }, TEAMN = { giant: '가족 다섯이 합체!', rescue: '구조대가 합체!', wild: '정글 친구가 합체!', mix: '내 마음대로 합체!' }, SLOTN = ['몸통', '왼팔', '오른팔', '왼다리', '오른다리'], GS = .56;
 function fuseMenu() {
   run++; mode = 'fuse'; show('top', 'fuse'); $('f-pick').hidden = true; const box = $('f-cards'); box.hidden = false; box.innerHTML = ''; say('어떤 로봇으로 합체할까요?');
-  ['giant', 'rescue', 'wild', 'mix'].forEach(id => { const t = TEAMS[id], miss = t ? t.filter(k => !isOpen(k)) : [], b = document.createElement('button'); b.className = 'card big' + (miss.length ? ' lock' : ''); b.style.setProperty('--c', { giant: '#f08a3c', rescue: '#d9202b', wild: '#5fae2e', mix: '#7a3fd1' }[id]); b.innerHTML = `<img src="img/${id}.webp" alt="" draggable="false"><b>${DEFS[id].name}</b><small>${miss.length ? `친구 ${miss.length}대가 더 필요해요` : TEAMN[id]}</small>`; b.onclick = () => { Snd.unlock(); if (miss.length) { Snd.no(); return say(`아직 친구 ${NUM[miss.length].replace('하나', '한').replace(/^둘/, '두').replace(/^셋/, '세').replace(/^넷/, '네')} 대가 더 필요해요! 출동해서 새 로봇을 만나요!`, `친구 ${miss.length}대가 더 필요해요!`); } Snd.clank(); if (t) fuse(id, t); else pickTeam(); }; box.append(b); });
+  ['giant', 'rescue', 'wild', 'mix'].forEach(id => { const t = TEAMS[id], miss = t ? t.filter(k => !isOpen(k)) : [], b = document.createElement('button'); b.className = 'card big' + (miss.length ? ' lock' : ''); b.style.setProperty('--c', { giant: '#f08a3c', rescue: '#d9202b', wild: '#5fae2e', mix: '#7a3fd1' }[id]); b.innerHTML = `<img src="${pic(id)}" alt="" draggable="false"><b>${DEFS[id].name}</b><small>${miss.length ? `친구 ${miss.length}대가 더 필요해요` : TEAMN[id]}</small>`; b.onclick = () => { Snd.unlock(); if (miss.length) { Snd.no(); return say(`아직 친구 ${NUM[miss.length].replace('하나', '한').replace(/^둘/, '두').replace(/^셋/, '세').replace(/^넷/, '네')} 대가 더 필요해요! 출동해서 새 로봇을 만나요!`, `친구 ${miss.length}대가 더 필요해요!`); } Snd.clank(); if (t) fuse(id, t); else pickTeam(); }; box.append(b); });
 }
 function pickTeam() {
-  $('f-cards').hidden = true; $('f-pick').hidden = false; const sel = [], sl = $('f-slots'), li = $('f-list'); const draw = () => { sl.innerHTML = ''; SLOTN.forEach((n, i) => { const b = document.createElement('button'); b.innerHTML = (sel[i] ? `<img src="img/${sel[i]}.webp" alt="">` : '<i>?</i>') + `<small>${n}</small>`; if (i === sel.length) b.className = 'on'; b.onclick = () => { if (!sel[i] || sel.length === 5) return; sel.splice(i); Snd.back(); draw(); ask(); }; sl.append(b); }); [...li.children].forEach(b => b.classList.toggle('used', sel.includes(b.dataset.id))); }, ask = () => say(`${SLOTN[sel.length]}이 될 로봇을 골라요!`.replace('리이', '리가'));
-  li.innerHTML = ''; ORDER.filter(isOpen).forEach(id => { const b = document.createElement('button'); b.dataset.id = id; b.innerHTML = `<img src="img/${id}.webp" alt=""><small>${DEFS[id].name}</small>`; b.setAttribute('aria-label', DEFS[id].name); b.onclick = () => { if (sel.length === 5 || sel.includes(id)) return; sel.push(id); Snd.count(sel.length); draw(); if (sel.length < 5) ask(); else { say('다섯 대가 모였어요!'); later(1.3, () => fuse('mix', sel.slice())); } }; li.append(b); }); draw(); ask();
+  $('f-cards').hidden = true; $('f-pick').hidden = false; const sel = [], sl = $('f-slots'), li = $('f-list'); const draw = () => { sl.innerHTML = ''; SLOTN.forEach((n, i) => { const b = document.createElement('button'); b.innerHTML = (sel[i] ? `<img src="${pic(sel[i])}" alt="">` : '<i>?</i>') + `<small>${n}</small>`; if (i === sel.length) b.className = 'on'; b.onclick = () => { if (!sel[i] || sel.length === 5) return; sel.splice(i); Snd.back(); draw(); ask(); }; sl.append(b); }); [...li.children].forEach(b => b.classList.toggle('used', sel.includes(b.dataset.id))); }, ask = () => say(`${SLOTN[sel.length]}이 될 로봇을 골라요!`.replace('리이', '리가'));
+  li.innerHTML = ''; ORDER.filter(isOpen).forEach(id => { const b = document.createElement('button'); b.dataset.id = id; b.innerHTML = `<img src="${pic(id)}" alt=""><small>${DEFS[id].name}</small>`; b.setAttribute('aria-label', DEFS[id].name); b.onclick = () => { if (sel.length === 5 || sel.includes(id)) return; sel.push(id); Snd.count(sel.length); draw(); if (sel.length < 5) ask(); else { say('다섯 대가 모였어요!'); later(1.3, () => fuse('mix', sel.slice())); } }; li.append(b); }); draw(); ask();
 }
 function fuse(id, team) {
   run++; mode = 'dock'; show('top'); flash(); if (bot && !bot.giant && bot.root.parent) bot.root.parent.remove(bot.root); dropGiant(); ghost([]); stand.visible = false; scene = S1; const g = new RM.Giant(id, team, Object.fromEntries(team.map(k => [k, (save.bots[k] || {}).look]))); bot = g; goal = 0; morphing = false; act.k = null; g.root.position.set(0, .16, 0); g.root.scale.setScalar(GS); S1.add(g.root);
@@ -203,7 +217,7 @@ function poke() { if (morphing) return; if (bot.giant) { doAct(pickOne(['wave', 
 // ================= 꾸미기 =================
 const COLORS = [0xd9202b, 0xff7a1f, 0xffc62b, 0x3fae49, 0x1fa7e0, 0x1f56c9, 0x7a3fd1, 0xff7fb2, 0xf6f8fb, 0x2b313c, 0xe8b030, 0xc9d1da], CNAME = ['빨강', '주황', '노랑', '초록', '하늘색', '파랑', '보라', '분홍', '하양', '검정', '금색', '은색'];
 let color = COLORS[4];
-function decorate() { run++; mode = 'paint'; if (bot.t > .5) morph(0); show('top', 'deco'); orb.low = 1; orb.goDist = 14.5; orb.goTy = 2.5; tab(0); }
+function decorate() { run++; mode = 'paint'; if (bot.t > .5) morph(0); show('top', 'deco'); orb.low = 1; orb.goDist = formDef().dist + 1; orb.goTy = formDef().ty - .2; tab(0); }
 function tab(i) {
   $('tabs').innerHTML = ''; ['색칠', '스티커', '머리'].forEach((n, k) => { const b = document.createElement('button'); b.textContent = n; b.className = k === i ? 'on' : ''; b.onclick = () => { Snd.tap(); tab(k); }; $('tabs').append(b); }); const o = $('opts'); o.innerHTML = ''; o.scrollLeft = 0;
   const add = (cls, fill, on, fn, label) => { const b = document.createElement('button'); b.className = cls + (on ? ' on' : ''); fill(b); b.setAttribute('aria-label', label); b.onclick = () => { [...o.children].forEach(x => x.classList.remove('on')); b.classList.add('on'); fn(); }; o.append(b); };
@@ -235,7 +249,7 @@ let items = []; function clearCity() { if (stage) { S2.remove(stage); stage.trav
 // ================= 출동: 달리기 =================
 const JOBS = {
   yeonwoo: ['hide', 'balloon'], siwoo: ['balloon', 'rocks'], rinwoo: ['snack', 'heal'], papa: ['rocks', 'hide'], mama: ['snack', 'heal'], curi: ['hide', 'balloon'], fire: ['fire'], police: ['hide', 'balloon'],
-  ambul: ['heal', 'snack'], digger: ['rocks'], racer: ['balloon', 'snack'], tiger: ['hide', 'balloon'], dump: ['rocks', 'snack'], dino: ['rocks', 'hide']
+  ambul: ['heal', 'snack'], digger: ['rocks'], racer: ['balloon', 'snack'], tiger: ['hide', 'balloon'], dump: ['rocks', 'snack'], dino: ['rocks', 'hide'], haneul: ['balloon', 'snack'], degul: ['snack', 'balloon'], yeodeol: ['hide', 'heal'], jipge: ['rocks', 'snack'], ppul: ['rocks', 'hide'], kkomul: ['heal', 'balloon']
 };
 const CALL = { fire: '불이 났어요! 불을 끄러 출동!', hide: '아기 오리들이 길을 잃었어요! 찾으러 출동!', heal: '친구가 다쳤어요! 도와주러 출동!', rocks: '바위가 길을 막았어요! 치우러 출동!', balloon: '풍선이 날아가요! 잡으러 출동!', snack: '친구들이 배고파요! 간식 배달 출동!' };
 let mis = null; const drv = {}, END = 430;
@@ -268,11 +282,11 @@ function driveTick(dt) {
 function arrive() { run++; mode = 'arrive'; bot.moving = 0; Snd.engine(0); bot.steer = 0; bot.root.rotation.y = 0; stageCam(); camK = 2.4; Snd.song('garage'); if (bot.t > .5) { show('top', 'stagebtn'); say('도착했어요! 변신 버튼을 눌러요!'); } else { bot.pose = {}; startStage(); } }
 press('s-morph', () => { if (mode !== 'arrive') return; $('stagebtn').hidden = true; say('변신!'); morph(0, startStage); });
 function stageCam() { const p = portrait(), z = drv.z; if (bot.giant) { wantP.set(p ? 0 : 1.5, p ? 14 : 9, z - (p ? 21 : 15)); wantL.set(0, p ? 8.5 : 7.4, z + 9); return; } wantP.set(p ? 0 : 1, p ? 11 : 7.2, z - (p ? 13.5 : 11.5)); wantL.set(0, p ? 3.1 : 3.5, z + 12); }
-function startStage() { mode = 'stage'; show('top'); const x = portrait() ? 0 : bot.giant ? -4.4 : -3; act.k = null; tween(.8, u => { bot.root.position.x = x * ease(u); bot.pose = x ? WALK(u * PI * 3) : {}; }, () => doAct('cheer')); later(1.4, () => mis.start()); }
+function startStage() { mode = 'stage'; bot.tight = 1; show('top'); const x = portrait() ? 0 : bot.giant ? -4.4 : -3; act.k = null; tween(.8, u => { bot.root.position.x = x * ease(u); bot.pose = x ? WALK(u * PI * 3) : {}; }, () => doAct('cheer')); later(1.4, () => mis.start()); }
 function clear(text) {
-  if (mode !== 'stage') return; mode = 'win'; run++; $('tray').hidden = true; tray = null; const id = bot.id, had = ORDER.filter(isOpen); save.medals++; save.runs[id] = (save.runs[id] || 0) + 1; const nw = ORDER.find(k => isOpen(k) && !had.includes(k)); store(); Snd.win(); bot.pose = {}; bot.dig = 0; const x0 = bot.root.position.x; tween(.7, u => { bot.root.rotation.y = PI * ease(u); bot.root.position.x = x0 * (1 - ease(u)); });
+  if (mode !== 'stage') return; mode = 'win'; bot.tight = 0; run++; $('tray').hidden = true; tray = null; const id = bot.id, had = ORDER.filter(isOpen); save.medals++; save.runs[id] = (save.runs[id] || 0) + 1; const nw = ORDER.find(k => isOpen(k) && !had.includes(k)); store(); Snd.win(); bot.pose = {}; bot.dig = 0; const x0 = bot.root.position.x; tween(.7, u => { bot.root.rotation.y = PI * ease(u); bot.root.position.x = x0 * (1 - ease(u)); });
   const z = drv.z, p = portrait(); const sz = bot.giant ? 1.75 : Math.max(1, DEFS[id].size || 1); const bx = 0; wantP.set(bx - (p ? 0 : 2), 4, z - (p ? 19 : 17) * sz); wantL.set(bx, (p ? .4 : 1.05) * sz, z); camK = 3; doAct('dance'); for (let i = 0; i < 5; i++) later(i * .5, () => burst(V3(bx + rnd(-3, 3), 6, z - 1), 40, CONF, 6, 3, 1.4, 1.9, 5));
-  later(1.6, () => { doAct('cheer'); show('top', 'win'); $('w-medal').textContent = save.medals; $('w-title').textContent = '임무 성공!'; $('w-sub').textContent = text; const n = $('w-new'); n.innerHTML = ''; let t = '임무 성공! ' + text; if (nw) { const i = new Image(); i.src = `img/${nw}.webp`; i.alt = ''; const s = document.createElement('span'); s.textContent = `새 로봇 ${josa(DEFS[nw].name, '이', '가')} 왔어요!`; n.append(i, s); t += ` 새 로봇, ${josa(DEFS[nw].name, '이', '가')} 왔어요!`; } say(t, '임무 성공!'); });
+  later(1.6, () => { doAct('cheer'); show('top', 'win'); $('w-medal').textContent = save.medals; $('w-title').textContent = '임무 성공!'; $('w-sub').textContent = text; const n = $('w-new'); n.innerHTML = ''; let t = '임무 성공! ' + text; if (nw) { const i = new Image(); i.src = pic(nw); i.alt = ''; const s = document.createElement('span'); s.textContent = `새 로봇 ${josa(DEFS[nw].name, '이', '가')} 왔어요!`; n.append(i, s); t += ` 새 로봇, ${josa(DEFS[nw].name, '이', '가')} 왔어요!`; } say(t, '임무 성공!'); });
 }
 press('w-home', () => { flash(); if (bot.giant) { ghub(); camOrbit(); cut(); return; } toGarage(); bot.t = 0; goal = 0; hub(); camOrbit(); cut(); }); press('w-again', () => { flash(); $('win').hidden = true; if (bot.giant) { ghub(); camOrbit(); cut(); return gmission(); } toGarage(); bot.t = 0; goal = 0; camOrbit(); cut(); mission(bot.id); });
 
@@ -353,9 +367,9 @@ const MIS = {
 
 // ================= 손가락 =================
 const ptr = new Map(); let pinch = 0, moved = 0;
-cv.addEventListener('pointerdown', e => { Snd.unlock(); try { cv.setPointerCapture(e.pointerId); } catch (x) { /* 괜찮음 */ } ptr.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; if (mode === 'drive') drv.gx = [e.clientX, drv.tx]; if (mode === 'stage' && mis && mis.down) { mis.down(e.clientX, e.clientY); idle = 0; } });
+cv.addEventListener('pointerdown', e => { Snd.unlock(); try { cv.setPointerCapture(e.pointerId); } catch (x) { /* 괜찮음 */ } ptr.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; if (mode === 'fix') Repair.ptr('down', e); if (mode === 'drive') drv.gx = [e.clientX, drv.tx]; if (mode === 'stage' && mis && mis.down) { mis.down(e.clientX, e.clientY); idle = 0; } });
 cv.addEventListener('pointermove', e => {
-  const o = ptr.get(e.pointerId); if (!o) return; const dx = e.clientX - o[0], dy = e.clientY - o[1]; moved += Math.abs(dx) + Math.abs(dy); ptr.set(e.pointerId, [e.clientX, e.clientY]);
+  const o = ptr.get(e.pointerId); if (!o) return; const dx = e.clientX - o[0], dy = e.clientY - o[1]; moved += Math.abs(dx) + Math.abs(dy); ptr.set(e.pointerId, [e.clientX, e.clientY]); if (mode === 'fix') return Repair.ptr('move', e);
   if (mode === 'drive') { drv.tx = clamp(drv.gx[1] - (e.clientX - drv.gx[0]) / Math.min(innerWidth, 700) * 9.5, -3.3, 3.3); return; } if (mode === 'stage') { if (mis && mis.move) mis.move(e.clientX, e.clientY); return; }
   if (scene === S1) { if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) orb.dist = orb.goDist = clamp(orb.dist * pinch / d, 7, 19); pinch = d; } else { orb.yaw -= dx * .008; orb.pitch = clamp(orb.pitch + dy * .005, .02, .8); orb.goYaw = undefined; } }
 });
@@ -364,10 +378,10 @@ cv.addEventListener('wheel', e => { orb.dist = orb.goDist = clamp(orb.dist * (1 
 
 // ================= 처음 화면 =================
 function home() {
-  run++; Snd.hush(); mode = 'home'; const last = isOpen(save.last) ? save.last : 'yeonwoo'; if (bot && scene !== S1) toGarage(); tweens.length = 0; ghost([]); setBot(last); show('home'); orb.low = 0; orb.goDist = 15; orb.goTy = 2.1; orb.goYaw = .45; orb.yaw = orb.goYaw; $('medals').innerHTML = `🏅 ${save.medals}`;
-  const box = $('cards'); box.innerHTML = ''; { const b = document.createElement('button'); b.className = 'card fuse'; b.style.setProperty('--c', '#b93412'); b.innerHTML = '<img src="img/giant.webp" alt="" draggable="false"><b>합체!</b><small>다섯 대가 하나로</small>'; b.onclick = () => { Snd.unlock(); Snd.clank(); fuseMenu(); }; box.append(b); } ORDER.forEach(id => { const d = DEFS[id], op = isOpen(id), b = document.createElement('button'); b.className = 'card' + (op ? '' : ' lock'); b.style.setProperty('--c', '#' + d.main.toString(16).padStart(6, '0').replace('f3f5fa', '3a5bd9').replace('f4f6f9', 'e8432e')); b.innerHTML = `<img src="img/${id}.webp" alt="" draggable="false"><b>${op ? d.name : '?'}</b><small>${op ? d.car : '출동하면 와요'}</small>${op && (save.bots[id] || {}).built ? '<span class="ok">✔</span>' : ''}`; b.setAttribute('aria-label', op ? d.name : '아직 잠긴 로봇'); b.onclick = () => { Snd.unlock(); if (!op) { Snd.no(); Snd.speak('출동해서 임무를 끝내면 새 로봇이 와요!'); return; } Snd.clank(); if ((save.bots[id] || {}).built) { setBot(id); hub(); doAct('wave'); } else { build(id); } }; box.append(b); }); doAct('wave');
+  run++; Snd.hush(); mode = 'home'; const last = isOpen(save.last) ? save.last : 'yeonwoo'; if (bot && scene !== S1) toGarage(); tweens.length = 0; ghost([]); setBot(last); show('home'); orb.low = 0; orb.goDist = 15; orb.goTy = 2.1; orb.goYaw = .45; orb.yaw = orb.goYaw; $('medals').innerHTML = `<span>🏅 ${save.medals}</span><span>⭐ ${Repair.F.stars}</span>`;
+  const box = $('cards'); box.innerHTML = ''; { const b = document.createElement('button'); b.className = 'card fuse'; b.style.setProperty('--c', '#b93412'); b.innerHTML = `<img src="${pic('giant')}" alt="" draggable="false"><b>합체!</b><small>다섯 대가 하나로</small>`; b.onclick = () => { Snd.unlock(); Snd.clank(); fuseMenu(); }; box.append(b); } [['fix', '고장 수리', '엑스레이로 찾아 고쳐요', '#1d6fb8', () => Repair.start()], ['make', '내 로봇', Repair.F.got ? `희귀 부품 ${Repair.F.got}개` : '별 3개를 모아요', '#7a3fd1', () => { if (!Repair.F.got) { Snd.no(); return say('고장 난 로봇을 고치고 별 3개를 모으면, 나만의 로봇을 만들 수 있어요!', '별 3개를 모으면 열려요!'); } Repair.mine(); }]].forEach(([id, n, d, c, fn]) => { const b = document.createElement('button'); b.className = 'card ' + id + (id === 'make' && !Repair.F.got ? ' lock' : ''); b.style.setProperty('--c', c); b.innerHTML = `<img src="${pic(id)}" alt="" draggable="false"><b>${n}</b><small>${d}</small>`; b.setAttribute('aria-label', n); b.onclick = () => { Snd.unlock(); Snd.clank(); fn(); }; box.append(b); }); ORDER.forEach(id => { const d = DEFS[id], op = isOpen(id), b = document.createElement('button'); b.className = 'card' + (op ? '' : ' lock'); b.style.setProperty('--c', '#' + d.main.toString(16).padStart(6, '0').replace('f3f5fa', '3a5bd9').replace('f4f6f9', 'e8432e')); b.innerHTML = `<img src="${pic(id)}" alt="" draggable="false"><b>${op ? d.name : '?'}</b><small>${op ? d.car : '출동하면 와요'}</small>${op && (save.bots[id] || {}).built ? '<span class="ok">✔</span>' : ''}`; b.setAttribute('aria-label', op ? d.name : '아직 잠긴 로봇'); b.onclick = () => { Snd.unlock(); if (!op) { Snd.no(); Snd.speak('출동해서 임무를 끝내면 새 로봇이 와요!'); return; } Snd.clank(); if ((save.bots[id] || {}).built) { setBot(id); hub(); doAct('wave'); } else { build(id); } }; box.append(b); }); doAct('wave');
 }
-press('b-back', () => { Snd.tap(); if (mode === 'paint') return hub(); if (mode === 'home') return; if (scene !== S1 && bot.giant) { flash(); tweens.length = 0; act.k = null; ghub(); camOrbit(); cut(); return; } if (scene !== S1) { flash(); toGarage(); bot.t = 0; goal = 0; morphing = false; tweens.length = 0; hub(); camOrbit(); cut(); return; } morphing = false; tweens.length = 0; home(); });
+press('b-back', () => { Snd.tap(); if (mode === 'paint') return hub(); if (mode === 'fix' || mode === 'mine') { flash(); tweens.length = 0; return home(); } if (mode === 'home') return; if (scene !== S1 && bot.giant) { flash(); tweens.length = 0; act.k = null; ghub(); camOrbit(); cut(); return; } if (scene !== S1) { flash(); toGarage(); bot.t = 0; goal = 0; morphing = false; tweens.length = 0; hub(); camOrbit(); cut(); return; } morphing = false; tweens.length = 0; home(); });
 press('talk', () => { if (line) Snd.speak(line); });
 function settings() { const l = $('set-list'); l.innerHTML = ''; [['voice', '목소리'], ['sfx', '효과음'], ['music', '음악']].forEach(([k, n]) => { const b = document.createElement('button'); b.className = save[k] ? 'on' : ''; b.innerHTML = `<span>${n}</span><span>${save[k] ? '켜짐' : '꺼짐'}</span>`; b.onclick = () => { save[k] = Snd[k] = !save[k]; if (k === 'voice' && !save[k]) Snd.hush(); store(); settings(); }; l.append(b); }); { const b = document.createElement('button'); b.className = 'on'; b.innerHTML = `<span>문제</span><span>${hard() ? '연우 (곱하기)' : '쉬움 (린우)'}</span>`; b.onclick = () => { save.level = hard() ? 'easy' : 'hard'; store(); settings(); }; l.append(b); } $('set').hidden = false; }
 press('b-set', settings); press('set-ok', () => { $('set').hidden = true; });
@@ -381,12 +395,12 @@ function frame(dt) {
   if (mode === 'drive' || mode === 'arrive' || mode === 'stage' || mode === 'win') { L2.l.position.set(drv.x - 9, 17, drv.z - 7); L2.l.target.position.set(drv.x, 0, drv.z + 4); }
   if (bot) { bot.snap = act.k ? 16 : mode === 'drive' ? 30 : 10; bot.update(dt); }
   if (ghosts.length) ghostM.opacity = .28 + Math.sin(performance.now() * .005) * .14; room.userData.ring.material.emissiveIntensity = 1.6 + Math.sin(performance.now() * .002) * .5;
-  if (scene === S1) { const f = 1 - Math.exp(-dt * 3); if (orb.goYaw !== undefined) orb.yaw = lerp(orb.yaw, orb.goYaw, f); if (orb.goDist) orb.dist = lerp(orb.dist, orb.goDist, f); if (orb.goTy) orb.ty = lerp(orb.ty, orb.goTy, f); camOrbit(); camK = 9; }
-  const f = 1 - Math.exp(-dt * camK); camP.lerp(wantP, f); camL.lerp(wantL, f); if (mode === 'drive') { camP.z = wantP.z; camL.z = wantL.z; } kick = Math.max(0, kick - dt * .6); cam.position.copy(camP); if (kick) cam.position.add(V3(rnd(-kick, kick), rnd(-kick, kick), 0)); cam.lookAt(camL); partTick(dt); R.render(scene, cam);
+  if (scene === S1) { const f = 1 - Math.exp(-dt * 3); if (orb.goYaw !== undefined) orb.yaw = lerp(orb.yaw, orb.goYaw, f); if (orb.goDist) orb.dist = lerp(orb.dist, orb.goDist, f); if (orb.goTy) orb.ty = lerp(orb.ty, orb.goTy, f); camOrbit(); camK = 9; } Bench.camera(dt); Repair.tick(dt);
+  const f = 1 - Math.exp(-dt * camK); camP.lerp(wantP, f); camL.lerp(wantL, f); if (mode === 'drive') { camP.z = wantP.z; camL.z = wantL.z; } kick = Math.max(0, kick - dt * .6); cam.position.copy(camP); if (kick) cam.position.add(V3(rnd(-kick, kick), rnd(-kick, kick), 0)); cam.lookAt(camL); partTick(dt); R.render(scene, cam); Bench.draw(dt); Repair.draw(dt);
 }
 let auto = true;
 function loop(t) { requestAnimationFrame(loop); if (!auto) return; const raw = (t - prev) / 1000; prev = t; if (document.hidden) return; frame(Math.min(.05, Math.max(0, raw))); if (raw > .034 && raw < .5) slow++; else slow = Math.max(0, slow - .5); if (slow > 50 && q < 2) { q++; slow = 0; resize(); if (q === 2) { L1.l.shadow.mapSize.set(768, 768); if (L2) L2.l.shadow.mapSize.set(768, 768); [L1, L2].forEach(l => { if (l && l.l.shadow.map) { l.l.shadow.map.dispose(); l.l.shadow.map = null; } }); } } }
-window.GAME = { get mode() { return mode; }, get bot() { return bot; }, get yaw() { return orb.yaw; }, save, drv, frame, get mis() { return mis; }, toScreen, manual() { auto = false; }, home, hub, build, drive, setBot, thumb, R, MIS, fuse, fuseMenu, ghub };
+window.GAME = { Bench, Repair, GX, get ghosts() { return ghosts; }, copyPart, isOpen, get mode() { return mode; }, get bot() { return bot; }, get yaw() { return orb.yaw; }, save, drv, frame, get mis() { return mis; }, toScreen, manual() { auto = false; }, home, hub, build, drive, setBot, thumb, R, MIS, fuse, fuseMenu, ghub };
 const boot = () => { home(); camOrbit(); cut(); requestAnimationFrame(loop); };
 if (document.fonts && document.fonts.load) Promise.race([document.fonts.load('40px RobotDo', '가'), new Promise(r => setTimeout(r, 1500))]).then(boot, boot); else boot();
 })();
