@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#6cc6f2">
+<title>뚝딱 블록섬</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="cv" aria-label="3D 블록 도시"></canvas>
+<div id="bubbles"></div>
+
+<!-- 처음 화면 -->
+<section id="home">
+  <a class="btn small main" href="https://thector0-art.github.io/playground/">🏠 메인</a>
+  <div class="title"><h1><span>뚝딱</span> <span>블록섬</span></h1><p>문제를 풀고 건물을 지으면, 사람과 자동차와 새가 찾아와요</p></div>
+  <div class="kids" id="kids"></div>
+</section>
+
+<!-- 놀이 화면 -->
+<div id="hud" hidden>
+  <div id="top">
+    <button class="chip" id="c-coin" aria-label="코인"><i>🪙</i><b id="v-coin">0</b></button>
+    <button class="chip" id="c-pop" aria-label="주민"><i>🧑‍🤝‍🧑</i><b id="v-pop">0</b></button>
+    <button class="chip" id="c-happy" aria-label="행복"><i id="v-face">😊</i><b id="v-happy">0</b></button>
+    <button class="chip lv" id="c-lv" aria-label="도시 레벨"><b id="v-lv">1단계</b><span class="bar"><span id="v-xp"></span></span></button>
+  </div>
+  <div id="side">
+    <button class="sq" id="b-set" aria-label="설정">⚙️</button>
+    <button class="sq" id="b-sky" aria-label="날씨와 시간 바꾸기">🌤️</button>
+    <button class="sq cam" id="b-rl" aria-label="왼쪽으로 돌리기"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12a7 7 0 1 0 2.3-5.2"/><path d="M4 3.5v4.6h4.6"/></svg></button>
+    <button class="sq cam" id="b-rr" aria-label="오른쪽으로 돌리기"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="transform:scaleX(-1)"><path d="M5 12a7 7 0 1 0 2.3-5.2"/><path d="M4 3.5v4.6h4.6"/></svg></button>
+    <button class="sq cam" id="b-zi" aria-label="가까이">＋</button>
+    <button class="sq cam" id="b-zo" aria-label="멀리">－</button>
+  </div>
+  <button id="mission"><small>주민의 부탁</small><span id="m-text"></span><span class="bar"><span id="m-bar"></span></span></button>
+  <div id="card" hidden></div>
+  <div id="place" hidden><button class="btn no" id="p-no" aria-label="그만두기">✕</button><button class="btn sub" id="p-rot" aria-label="건물 돌리기"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="transform:scaleX(-1)"><path d="M5 12a7 7 0 1 0 2.3-5.2"/><path d="M4 3.5v4.6h4.6"/></svg> 돌리기</button><button class="btn go" id="p-ok">✔ 여기에 짓기</button></div>
+  <div id="hint" hidden></div>
+  <div id="dock">
+    <div id="tray" hidden></div>
+    <div id="tabs"></div>
+  </div>
+</div>
+
+<!-- 걸어 다니기 -->
+<div id="walk" hidden>
+  <button class="btn sub" id="w-exit">⬆ 하늘에서 보기</button>
+  <div id="stick"><span></span></div>
+  <div id="w-act"><button class="round" id="w-car" aria-label="자동차 타기">🚗</button><button class="round big" id="w-jump">점프</button></div>
+</div>
+
+<!-- 내 건물 만들기 -->
+<div id="edit" hidden>
+  <div class="ed-top"><button class="btn no" id="e-no">✕ 나가기</button><button class="btn sub" id="e-undo">되돌리기</button><button class="btn sub" id="e-mir">🦋 거울</button><button class="btn sub" id="e-tpl">🏠 본보기</button><button class="btn go" id="e-ok">✔ 완성</button></div>
+  <div class="ed-bot"><div id="e-tools"><button data-t="add" class="on">🧱 쌓기</button><button data-t="paint">🎨 칠하기</button><button data-t="del">🧽 지우기</button></div><div id="e-pal"></div></div>
+</div>
+
+<!-- 문제·알림 창 -->
+<div id="modal" hidden><div id="box" role="dialog" aria-modal="true"></div></div>
+<div id="toast" role="status"></div>
+
+<script src="three.global.js"></script>
+<script src="quiz.js"></script>
+<script src="models.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
