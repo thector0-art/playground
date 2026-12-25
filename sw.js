@@ -11,7 +11,7 @@ self.addEventListener('activate', e => {
 // 같은 주소(메인 화면) 파일만: 인터넷이 되면 새 파일, 안 되면 저장본
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.origin !== location.origin || !url.pathname.startsWith(new URL('./', self.registration.scope).pathname)) return;
+  if (e.request.method !== 'GET' || url.pathname.endsWith('.apk') || url.origin !== location.origin || !url.pathname.startsWith(new URL('./', self.registration.scope).pathname)) return;
   e.respondWith(
     fetch(e.request).then(res => {
       const copy = res.clone();
