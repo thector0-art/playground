@@ -39,6 +39,8 @@ window.GAMES = [
     desc: '하루 두 쪽씩 한글과 숫자를 쓰는 60일 동화책', kids: ['rinwoo', 'yeonwoo'], cat: 'study', bg: ['#f2688f', '#3d8be8'] },
   { id: 'drawing',   title: '린우의 그림 꽃밭',         emoji: '🖍️', url: 'https://thector0-art.github.io/playground/drawing/',
     desc: '따라 그리고 색칠하면 그림이 살아나 꽃밭에서 놀아요', kids: ['rinwoo'], cat: 'make', bg: ['#ff8fbf', '#8edb8a'] },
+  { id: 'tidy',      title: '우리집 정리 대작전',        emoji: '🧺', url: 'https://thector0-art.github.io/playground/tidy/',
+    desc: '물건을 제자리에 쏙! 수납 퍼즐과 방 배치도 해요', kids: ['siwoo', 'yeonwoo', 'rinwoo'], cat: 'think', bg: ['#8fd8c6', '#ffb36b'] },
   { id: 'blockcity', title: '뚝딱 블록섬',              emoji: '🏙️', url: 'https://thector0-art.github.io/playground/blockcity/',
     desc: '시대와 환경을 골라 문제를 풀며 도시를 짓고 걸어 다녀요', kids: ['siwoo', 'yeonwoo', 'rinwoo'], cat: 'make', bg: ['#17a398', '#ffcf3f'] },
   { id: 'pipes',     title: '삼남매 토관 대모험',       emoji: '🥕', url: 'https://thector0-art.github.io/playground/pipes/',
