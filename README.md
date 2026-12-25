@@ -22,3 +22,4 @@
 
 ## 파일
 - `index.html` 화면 · `games.js` 게임 목록 · `manifest.webmanifest`, `sw.js`, `icon*` 앱(홈 화면 설치) 준비 파일
+- `gecko/` 게코와 불씨: 시우의 리듬 모험 · `letters/` 반짝섬 글자 모험 (이 저장소 안에 들어 있는 게임)

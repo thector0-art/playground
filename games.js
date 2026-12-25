@@ -32,5 +32,9 @@ window.GAMES = [
   { id: 'unfold',    title: '종이 펼치기 퍼즐',        emoji: '🧩', url: 'https://thector0-art.github.io/paperPuzzle/',
     desc: '접고 자른 종이를 펼치면 어떤 모양일까?', kids: ['siwoo', 'yeonwoo'], cat: 'think', bg: ['#8e6cf0', '#c29ffa'] },
   { id: 'chest',     title: '시우의 보물상자 뽑기',     emoji: '🗝️', url: 'https://thector0-art.github.io/draw/',
-    desc: '전설 장비를 뽑고, 5번마다 문제를 풀어요', kids: ['siwoo'], cat: 'study', bg: ['#3b2a5c', '#f6b52e'] }
+    desc: '전설 장비를 뽑고, 5번마다 문제를 풀어요', kids: ['siwoo'], cat: 'study', bg: ['#3b2a5c', '#f6b52e'] },
+  { id: 'gecko',     title: '게코와 불씨: 시우의 리듬 모험', emoji: '🦎', url: 'https://thector0-art.github.io/playground/gecko/',
+    desc: '박자에 맞춰 톡! 음표와 음악을 배워요', kids: ['siwoo'], cat: 'move', bg: ['#3fb36b', '#ff9d57'] },
+  { id: 'letters',   title: '반짝섬 글자 모험',         emoji: '🏝️', url: 'https://thector0-art.github.io/playground/letters/',
+    desc: '하루 두 쪽씩 한글과 숫자를 쓰는 60일 동화책', kids: ['rinwoo', 'yeonwoo'], cat: 'study', bg: ['#f2688f', '#3d8be8'] }
 ];
