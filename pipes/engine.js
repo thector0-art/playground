@@ -33,15 +33,17 @@ function spawn(w, t, cx, feetY, o) {   // cx: 가운데 x, feetY: 발 y
 
 function create(lv, o = {}) {
   const w = { W: lv.W, map: Uint8Array.from(lv.map), theme: lv.theme, world: lv.world, sub: lv.sub, contents: Object.assign({}, lv.contents), pipes: lv.pipes, zones: lv.zones, goal: lv.goal, arena: lv.arena,
-    ice: !!lv.ice, checks: lv.checks, nid: 0, ents: [], plats: [], ev: [], bumps: [], t: 0, diff: o.diff || 'classic', coins: 0, score: 0, time: DIFF[o.diff || 'classic'].time, tc: 0,
+    ice: !!lv.ice, checks: lv.checks, nid: 0, ents: [], plats: [], ev: [], bumps: [], t: 0, diff: o.diff || 'classic', coins: 0, score: 0, safe: !!o.safe || DIFF[o.diff || 'classic'].rescue, time: o.safe ? 0 : DIFF[o.diff || 'classic'].time, tc: 0,
     state: 'play', st: 0, zone: 0, cp: o.cp || 0, camX: 0, viewW: o.viewW || 400, bossDead: false, chain: 0 };
   for (const e of lv.ents) spawn(w, e.t, e.x, e.y, Object.assign({}, e.o));
   w.plats = lv.plats.map((p, i) => Object.assign({ id: i, dx0: 0, px: p.x, py: p.y, fall: 0 }, p));
   const sx = w.cp || lv.start;
   w.p = { x: sx * T + 2, y: 0, w: 12, h: 15, vx: 0, vy: 0, dir: 1, power: 0, ground: true, coyote: 0, buf: 0, inv: 0, star: 0, held: false, fheld: false, fire: 0, plat: -1, run: 0, crouch: 0, safeX: sx * T, safeY: 0, warp: null };
   setPower(w, o.power || 0);
-  let gy = lv.startY || 13; while (gy < H && !solid(tile(w, sx, gy)) && tile(w, sx, gy) !== SEMI) gy++;
-  w.p.y = gy * T - w.p.h; w.p.safeY = gy * T;
+  // 서 있을 수 있는 가장 낮은 자리를 찾는다 (하늘 스테이지의 중간 지점은 구름 위)
+  const stand = (x, y) => { const t = tile(w, x, y); return ((solid(t) && t !== BRIDGE) || t === SEMI) && !solid(tile(w, x, y - 1)) && !solid(tile(w, x, y - 2)); };
+  let gx = sx, gy = 13; if (o.at && o.at[0] < lv.main && stand(o.at[0], o.at[1])) [gx, gy] = o.at; else while (gy > 3 && !stand(gx, gy)) gy--;
+  w.p.x = gx * T + 2; w.p.y = gy * T - w.p.h; w.p.safeX = w.p.x; w.p.safeY = gy * T; if (o.at) w.p.inv = 120;
   return w;
 }
 function setPower(w, n) { const p = w.p, f = p.y + p.h; p.power = n; p.h = n ? 26 : 15; p.y = f - p.h; }
@@ -114,13 +116,13 @@ function hurtBoss(w, b, n) {
 function hurt(w) {
   const p = w.p; if (p.inv || p.star || w.state !== 'play') return;
   if (p.power) { setPower(w, p.power - 1); p.inv = 110; emit(w, 'shrink', p.x + 6, p.y); return; }
-  if (DIFF[w.diff].rescue) { p.inv = 130; p.vy = -2.6; emit(w, 'ouch', p.x + 6, p.y); return; }
+  if (w.safe) { p.inv = 130; p.vy = -2.6; emit(w, 'ouch', p.x + 6, p.y); return; }
   die(w);
 }
 function die(w) { const p = w.p; w.state = 'die'; w.st = 0; p.vx = 0; p.vy = -5; emit(w, 'die', p.x + 6, p.y); }
 function fell(w) {
   const p = w.p;
-  if (DIFF[w.diff].rescue) { w.state = 'bubble'; w.st = 0; p.fx = p.x; p.fy = Math.min(p.y, H * T); p.vx = p.vy = 0; helpAcross(w); emit(w, 'bubble', p.x, p.fy); }
+  if (w.safe) { w.state = 'bubble'; w.st = 0; p.fx = p.x; p.fy = Math.min(p.y, H * T); p.vx = p.vy = 0; helpAcross(w); emit(w, 'bubble', p.x, p.fy); }
   else { die(w); p.vy = -6; }
 }
 
