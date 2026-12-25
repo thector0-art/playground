@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#151c19">
-<title>다트 크리켓</title>
+<title>다트 게임</title>
 <meta name="claude:search" content="3D 다트 게임. 컷스로 크리켓 규칙으로 1~4명이 사람이나 컴퓨터와 겨룬다. 마우스나 손가락으로 조준하고 당겼다 밀어 다트를 던지며, 어깨 뒤 시점에서 던지는 사람과 다트보드가 보인다. Dart cricket cut-throat throwing simulator game.">
 <style>
 :root {
@@ -1105,6 +1105,17 @@ html, body { overscroll-behavior: none; touch-action: manipulation; -webkit-touc
 
 /* 놀이터용: 메인 버튼 */
 .pg-home { text-decoration: none; display: inline-flex; align-items: center; }
+
+/* 카운트업 */
+[hidden] { display: none !important; }
+.game-row { flex-wrap: wrap; }
+.menu-section.assist-group { margin-top: 14px; }
+.popup-points { white-space: nowrap; }
+.game-note { margin: 7px 0 0; font-size: 13px; color: var(--chalk-dim); }
+.solo-name { width: 100%; box-sizing: border-box; }
+.sb-round-now { color: var(--amber); }
+.sb-round-row td { height: 22px; font-size: 13px; }
+@media (max-height: 520px) and (orientation: landscape) { .game-note { display: none; } .menu-section.assist-group { margin-top: 6px; } }
 </style>
 </head>
 <body>
@@ -1116,7 +1127,7 @@ html, body { overscroll-behavior: none; touch-action: manipulation; -webkit-touc
     <!-- 오른쪽: 칠판 크리켓 점수판 -->
     <section id="scoreboard" class="scoreboard chalk-panel" aria-label="크리켓 점수판">
       <div class="sb-head">
-        <span class="sb-title">컷스로 크리켓</span>
+        <span id="sb-title" class="sb-title">컷스로 크리켓</span>
         <button id="btn-toggle-sb" type="button" class="btn-tiny" aria-expanded="true" aria-controls="scoreboard-body">접기</button>
       </div>
       <div id="scoreboard-body" class="sb-body"></div>
@@ -1189,11 +1200,26 @@ html, body { overscroll-behavior: none; touch-action: manipulation; -webkit-touc
     <div class="menu-card chalk-panel">
       <header class="menu-header">
         <a class="btn-util pg-home" href="https://thector0-art.github.io/playground/" aria-label="놀이터 메인 화면으로">🏠 메인</a>
-        <h1 class="menu-title">다트 크리켓</h1>
+        <h1 class="menu-title">다트 게임</h1>
         <button id="btn-menu-help" type="button" class="btn-util">도움말</button>
       </header>
 
-      <div class="menu-section">
+      <fieldset class="assist-group menu-section">
+        <legend class="section-label">게임 종류</legend>
+        <div class="radio-row game-row">
+          <label class="radio-chip"><input type="radio" name="game" value="cricket" checked><span>크리켓</span></label>
+          <label class="radio-chip"><input type="radio" name="game" value="countup"><span>카운트업</span></label>
+          <label class="radio-chip"><input type="radio" name="game" value="solo"><span>카운트업 혼자 연습</span></label>
+        </div>
+        <p id="game-note" class="game-note"></p>
+      </fieldset>
+
+      <div id="solo-section" class="menu-section" hidden>
+        <label class="section-label" for="solo-name">연습하는 사람</label>
+        <input id="solo-name" class="slot-input solo-name" type="text" maxlength="12">
+      </div>
+
+      <div id="slots-section" class="menu-section">
         <h2 class="section-label">참가자 (1~4명)</h2>
         <div id="player-slots" class="player-slots"></div>
         <p id="menu-error" class="menu-error" role="alert" hidden></p>
@@ -1209,7 +1235,7 @@ html, body { overscroll-behavior: none; touch-action: manipulation; -webkit-touc
           </div>
         </fieldset>
 
-        <label class="check-row">
+        <label id="fast-row" class="check-row">
           <input id="chk-fast-ai" type="checkbox">
           <span>컴퓨터 차례 빨리 보기</span>
         </label>
@@ -1229,8 +1255,8 @@ html, body { overscroll-behavior: none; touch-action: manipulation; -webkit-touc
           <tr>
             <th>이름</th>
             <th>점수</th>
-            <th>마크 합</th>
-            <th>유효 명중률</th>
+            <th id="over-h3">마크 합</th>
+            <th id="over-h4">유효 명중률</th>
           </tr>
         </thead>
         <tbody id="over-tbody"></tbody>
@@ -1253,12 +1279,20 @@ html, body { overscroll-behavior: none; touch-action: manipulation; -webkit-touc
   <!-- 도움말 대화상자 -->
   <dialog id="help-dialog" class="help-dialog chalk-panel" aria-labelledby="help-title">
     <div class="help-head">
-      <h2 id="help-title">컷스로 크리켓 도움말</h2>
+      <h2 id="help-title">다트 게임 도움말</h2>
       <button id="btn-help-close" type="button" class="btn-util">닫기</button>
     </div>
     <div class="help-content">
       <div class="help-block">
-        <h3>규칙</h3>
+        <h3>카운트업 규칙</h3>
+        <ul>
+          <li>한 라운드에 3발씩 8라운드를 던지고, 맞힌 점수를 모두 더합니다. 점수가 가장 높은 사람이 이깁니다.</li>
+          <li>바깥쪽 얇은 띠(더블)는 2배, 안쪽 얇은 띠(트리플)는 3배입니다. 가운데 불은 바깥 25점, 안쪽 50점입니다.</li>
+          <li>혼자 연습은 상대 없이 던지고, 이름마다 최고 기록을 이 기기에 남깁니다.</li>
+        </ul>
+      </div>
+      <div class="help-block">
+        <h3>크리켓 규칙</h3>
         <ul>
           <li>유효 칸은 20, 19, 18, 17, 16, 15, 불(25)입니다.</li>
           <li>싱글 1마크, 더블 2마크, 트리플 3마크로 3마크를 채우면 해당 숫자가 닫힙니다.</li>
@@ -5700,6 +5734,21 @@ void main() {
     };
   }
 
+  // 카운트업: 라운드마다 3발, 맞힌 점수를 모두 더해 가장 높은 사람이 이긴다. log는 라운드별 점수
+  function newCountUp(players, opts) {
+    const s = newGame(players, { rounds: (opts && opts.rounds) || 8 });
+    s.game = 'countup';
+    s.players.forEach(function(p) { p.log = []; });
+    return s;
+  }
+
+  function finishCountUp(state) {
+    const top = Math.max.apply(null, state.players.map(function(p) { return p.score; }));
+    state.over = true;
+    state.winners = state.players.map(function(p, i) { return p.score === top ? i : -1; }).filter(function(i) { return i >= 0; });
+    state.reason = state.winners.length > 1 ? '가장 높은 점수가 같습니다' : '점수를 가장 많이 모았습니다';
+  }
+
   // 다트 1발 반영(state를 직접 변경)
   function applyDart(state, x, y) {
     const hit = hitAt(x, y);
@@ -5718,6 +5767,14 @@ void main() {
     const p = state.players[state.turn];
     p.darts += 1;
     state.dart += 1;
+
+    if (state.game === 'countup') {
+      const pts = hit.n * hit.mult;
+      p.score += pts;
+      p.log[state.round - 1] = (p.log[state.round - 1] || 0) + pts;
+      if (pts > 0) p.hits += 1;
+      return { hit: hit, marksAdded: 0, pointsTo: [], points: pts, counted: pts > 0, closedNow: false, turnEnd: state.dart >= 3, over: false };
+    }
 
     let marksAdded = 0;
     const pointsTo = [];
@@ -5808,7 +5865,7 @@ void main() {
       state.round += 1;
       if (state.round > state.rounds) {
         state.round = state.rounds;
-        finishByRounds(state);
+        if (state.game === 'countup') finishCountUp(state); else finishByRounds(state);
       }
     }
   }
@@ -5855,6 +5912,11 @@ void main() {
     const r = typeof rng === 'function' ? rng : defaultRng;
     const me = state.players[i];
     const level = (me && AI_SIGMA[me.level]) ? me.level : 'mid';
+
+    if (state.game === 'countup') { // 초급은 넓은 20점 칸이나 불, 중급·고급은 트리플 20
+      const bull = level === 'easy' && r() < 0.4, cn = bull ? 25 : 20, cm = bull ? 2 : level === 'easy' ? 1 : 3, cp = targetPoint(cn, cm);
+      return { n: cn, mult: cm, x: cp.x, y: cp.y };
+    }
 
     const openMine = [];
     const attackable = [];
@@ -5983,6 +6045,7 @@ void main() {
     hitAt: hitAt,
     targetPoint: targetPoint,
     newGame: newGame,
+    newCountUp: newCountUp,
     applyDart: applyDart,
     nextTurn: nextTurn,
     aiTarget: aiTarget,
@@ -6388,12 +6451,19 @@ var DART_BODY={"yaw":0.98,"scale":0.0000625,"joints":{"pelvis":[0,0.94,0],"chest
   let scene = null, state = null, mode = 'menu', token = 0, thrown = 0, onSwipe = null, passing = null, pending = null;
 
   // ───── 설정 ─────
-  const set = { slots: [['human', '나'], ['ai-mid', '컴퓨터1'], ['ai-easy', '컴퓨터2'], ['empty', '']], assist: 'easy', fast: false, mute: false };
-  try { const s = JSON.parse(localStorage.getItem(KEY)) || {}; if (Array.isArray(s.slots) && s.slots.length === 4) set.slots = s.slots.map((q, i) => (Array.isArray(q) && ROLES.some((r) => r[0] === q[0]) ? [q[0], String(q[1] || '').slice(0, 12)] : set.slots[i])); if (SWAY[s.assist]) set.assist = s.assist; set.fast = !!s.fast; set.mute = !!s.mute; } catch (e) { /* 저장소가 막혀도 진행 */ }
+  const set = { slots: [['human', '나'], ['ai-mid', '컴퓨터1'], ['ai-easy', '컴퓨터2'], ['empty', '']], assist: 'easy', fast: false, mute: false, game: 'cricket', me: '' };
+  try { const s = JSON.parse(localStorage.getItem(KEY)) || {}; if (Array.isArray(s.slots) && s.slots.length === 4) set.slots = s.slots.map((q, i) => (Array.isArray(q) && ROLES.some((r) => r[0] === q[0]) ? [q[0], String(q[1] || '').slice(0, 12)] : set.slots[i])); if (SWAY[s.assist]) set.assist = s.assist; if (['cricket', 'countup', 'solo'].includes(s.game)) set.game = s.game; set.me = String(s.me || '').slice(0, 12); set.fast = !!s.fast; set.mute = !!s.mute; } catch (e) { /* 저장소가 막혀도 진행 */ }
   const query = new URLSearchParams(location.search), given = (query.get('players') || '').split(',').map((s) => s.trim().slice(0, 12)).filter(Boolean).slice(0, 4);
   const savedSlots = set.slots; if (given.length) set.slots = [0, 1, 2, 3].map((i) => (given[i] ? ['human', given[i]] : ['empty', '']));
   let parentOrigin = null; try { const u = new URL(query.get('parentOrigin') || ''); if (/^https?:$/.test(u.protocol)) parentOrigin = u.origin; } catch (e) { /* 지정 없음 */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(Object.assign({}, set, { slots: given.length ? savedSlots : set.slots }))); } catch (e) { /* 무시 */ } };
+
+  // ───── 카운트업 혼자 연습 기록(이름마다) ─────
+  const BEST = 'dart_countup_v1', up = () => !!state && state.game === 'countup', solo = () => up() && state.solo;
+  const myName = () => set.me.trim() || '나';
+  function records() { try { const o = JSON.parse(localStorage.getItem(BEST)); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
+  function record(name) { const o = records(), q = Object.prototype.hasOwnProperty.call(o, name) ? o[name] : null; return q && Number.isFinite(q.best) && Number.isFinite(q.last) ? q : null; }
+  function keep(name, score) { const old = record(name), all = Object.entries(records()).filter((q) => q[0] !== name); all.push([name, { best: Math.max(score, old ? old.best : 0), last: score }]); try { localStorage.setItem(BEST, JSON.stringify(Object.fromEntries(all))); } catch (e) { /* 저장소가 막혀도 진행 */ } return old; }
 
   // ───── 소리(합성) ─────
   let ac = null, noise = null;
@@ -6411,10 +6481,23 @@ var DART_BODY={"yaw":0.98,"scale":0.0000625,"joints":{"pelvis":[0,0.94,0],"chest
     const NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'sb-mark-svg' + (n >= 3 ? ' is-closed' : '')); s.setAttribute('role', 'img'); s.setAttribute('aria-label', n >= 3 ? '닫음' : n + '마크');
     const p = document.createElementNS(NS, 'path'); p.setAttribute('d', (n > 0 ? 'M6 18.4 Q12.5 11.5 18.2 5.6' : '') + (n > 1 ? 'M5.8 5.9 Q12 12.6 18.3 18.2' : '') + (n > 2 ? 'M12.6 1.9 C5.6 1.6 1.6 6.6 2 12.3 C2.4 18.4 7 22.2 12.4 21.9 C18.4 21.6 22.3 17 21.9 11.6 C21.5 6 17.4 2 11.4 2.1' : '')); p.setAttribute('fill', 'none'); p.setAttribute('stroke', 'currentColor'); p.setAttribute('stroke-width', '2.1'); p.setAttribute('stroke-linecap', 'round'); s.append(p); return s;
   }
+  function upTable(ps, tb, turn) { // 카운트업 점수표: 라운드별 점수와 합계
+    const rs = Array.from({ length: state.rounds }, (_, k) => k), cell = (p, k) => (p.log[k] == null ? '' : p.log[k]), live = (k) => k === state.round - 1 && mode !== 'over';
+    if (narrow.matches) {
+      const h = el('tr'); h.append(el('th', 'sb-mobile-name', '이름'), ...rs.map((k) => el('th', live(k) ? 'sb-round-now' : '', k + 1)), el('th', '', '합계')); tb.append(h);
+      ps.forEach((p, i) => { const r = el('tr', turn(i) ? 'sb-row-turn' : ''), nm = el('th', 'sb-mobile-name', p.name); nm.style.borderLeft = '3px solid ' + COLORS[i]; r.append(nm, ...rs.map((k) => el('td', '', cell(p, k))), el('td', 'sb-num', p.score)); tb.append(r); });
+      return;
+    }
+    const row = (cls, head, f) => { const r = el('tr', cls); r.append(head, ...ps.map(f)); tb.append(r); };
+    row('sb-names', el('th', 'sb-target-col'), (p, i) => { const h = el('th', turn(i) ? 'sb-col-turn' : ''), b = el('span', 'sb-player-bar'); b.style.background = COLORS[i]; h.append(b, el('span', 'sb-player-name', p.name)); return h; });
+    rs.forEach((k) => row('sb-round-row', el('th', 'sb-target-col' + (live(k) ? ' sb-round-now' : ''), k + 1), (p, i) => el('td', turn(i) ? 'sb-col-turn' : '', cell(p, k))));
+    row('sb-score-row', el('th', 'sb-target-col sb-score-label', '합계'), (p, i) => el('td', turn(i) ? 'sb-col-turn' : '', p.score));
+  }
   const tName = (n) => (n === 25 ? '불' : String(n));
   function board() {
     if (!state) return; $('throw-pad').hidden = state.players[state.turn].type === 'ai' || mode === 'over'; const ps = state.players, tb = el('table', 'sb-table' + (narrow.matches ? ' sb-mobile-table' : '')), turn = (i) => i === state.turn && mode !== 'over', closed = (n) => ps.every((p) => p.marks[n] >= 3);
-    if (narrow.matches) {
+    if (up()) upTable(ps, tb, turn);
+    else if (narrow.matches) {
       const h = el('tr'); h.append(el('th', 'sb-mobile-name', '이름'), ...C.TARGETS.map((n) => el('th', '', tName(n))), el('th', '', '점수')); tb.append(h);
       ps.forEach((p, i) => { const r = el('tr', turn(i) ? 'sb-row-turn' : ''), nm = el('th', 'sb-mobile-name', p.name); nm.style.borderLeft = '3px solid ' + COLORS[i]; r.append(nm); C.TARGETS.forEach((n) => { const c = el('td'); if (p.marks[n]) c.append(markSvg(p.marks[n])); if (closed(n)) c.style.opacity = 0.35; r.append(c); }); r.append(el('td', 'sb-num', p.score)); tb.append(r); });
     } else {
@@ -6423,7 +6506,7 @@ var DART_BODY={"yaw":0.98,"scale":0.0000625,"joints":{"pelvis":[0,0.94,0],"chest
       C.TARGETS.forEach((n) => row(closed(n) ? 'sb-row-closed' : '', (i) => { if (i < 0) return el('th', 'sb-target-col', tName(n)); const c = el('td', turn(i) ? 'sb-col-turn' : ''); if (ps[i].marks[n]) c.append(markSvg(ps[i].marks[n])); return c; }));
       row('sb-score-row', (i) => (i < 0 ? el('th', 'sb-target-col sb-score-label', '점수') : el('td', turn(i) ? 'sb-col-turn' : '', ps[i].score)));
     }
-    $('scoreboard-body').replaceChildren(tb, el('span', 'sb-score-hint', '점수는 낮을수록 좋습니다'));
+    $('scoreboard-body').replaceChildren(tb, el('span', 'sb-score-hint', solo() ? (state.old ? '최고 기록 ' + state.old.best + '점' : '첫 연습이에요') : up() ? '점수는 높을수록 좋습니다' : '점수는 낮을수록 좋습니다'));
     const left = 3 - state.dart; $('status-text').textContent = state.round + ' / ' + state.rounds + ' 라운드 · ' + ps[state.turn].name + ' 차례'; document.querySelectorAll('.pip').forEach((p, i) => p.classList.toggle('is-used', i >= left)); $('dart-pips').setAttribute('aria-label', '남은 다트 ' + left + '개');
   }
   let popT = 0, hintT = 0;
@@ -6438,14 +6521,14 @@ var DART_BODY={"yaw":0.98,"scale":0.0000625,"joints":{"pelvis":[0,0.94,0],"chest
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   function land(info) { // 꽂히는 순간 한 번만
     if (!info || info.res) return; const r = info.res = C.applyDart(state, info.x, info.y), h = r.hit, wall = Math.hypot(info.x, info.y) > 339; sfx.thud(wall); if (r.counted && (h.mult === 3 || h.n === 25)) sfx.good(h.n === 25);
-    let t = h.n ? h.label.replace('D-BULL', '안쪽 불').replace('BULL', '불') : '빗나감'; if (r.marksAdded) t += ' · ' + r.marksAdded + '마크' + (r.closedNow ? ' 닫음' : ''); else if (r.pointsTo.length) t += ' · 점수'; else if (h.n) t += ' · 무효';
-    popup(t, r.pointsTo.map((p) => state.players[p.player].name + ' +' + p.points).join('  '), info.note || ''); board(); if (state.players[state.turn].type === 'human') scene.setHighlight(open()); scene.setSpare(2 - state.dart);
+    let t = h.n ? h.label.replace('D-BULL', '안쪽 불').replace('BULL', '불') : '빗나감'; if (r.marksAdded) t += ' · ' + r.marksAdded + '마크' + (r.closedNow ? ' 닫음' : ''); else if (r.pointsTo.length) t += ' · 점수'; else if (up()) t += h.n ? ' · ' + r.points + '점' : ' · 0점'; else if (h.n) t += ' · 무효';
+    const me = state.players[state.turn]; popup(t, up() ? (r.turnEnd ? '이번 라운드 ' + me.log[state.round - 1] + '점 · 합계 ' + me.score + '점' : '') : r.pointsTo.map((p) => state.players[p.player].name + ' +' + p.points).join('  '), info.note || ''); board(); if (state.players[state.turn].type === 'human') scene.setHighlight(open()); scene.setSpare(2 - state.dart);
   }
-  const open = () => C.TARGETS.filter((n) => state.players[state.turn].marks[n] < 3);
+  const open = () => up() ? [] : C.TARGETS.filter((n) => state.players[state.turn].marks[n] < 3);
   async function toss(my, x, y, speed, note, fast) { const info = pending = { x, y, note }; sfx.whoosh(); await scene.throwDart({ x, y }, { speed, color: COLORS[state.turn], fast }); if (my !== token) return false; land(info); pending = null; return true; }
 
   async function play() {
-    const my = ++token, on = () => my === token; audio(); state = C.newGame(set.slots.map((s, i) => (s[0] === 'empty' ? null : { name: s[1].trim() || (s[0] === 'human' ? '사람' : '컴퓨터') + (i + 1), type: s[0] === 'human' ? 'human' : 'ai', level: s[0].slice(3) || 'mid' })).filter(Boolean), { rounds: ROUNDS });
+    const my = ++token, on = () => my === token; audio(); const alone = set.game === 'solo', count = set.game !== 'cricket', seats = alone ? [['human', myName()]] : set.slots; $('sb-title').textContent = alone ? '카운트업 연습' : count ? '카운트업' : '컷스로 크리켓'; state = (count ? C.newCountUp : C.newGame)(seats.map((s, i) => (s[0] === 'empty' ? null : { name: s[1].trim() || (s[0] === 'human' ? '사람' : '컴퓨터') + (i + 1), type: s[0] === 'human' ? 'human' : 'ai', level: s[0].slice(3) || 'mid' })).filter(Boolean), { rounds: count ? 8 : ROUNDS }); if (alone) { state.solo = true; state.old = record(state.players[0].name); }
     const humans = state.players.filter((p) => p.type === 'human').length; let lastHuman = -1; thrown = 0; reset(); mode = 'between'; $('menu-overlay').hidden = $('over-overlay').hidden = true; $('hud').hidden = false; power(0); board(); inset();
     while (!state.over) {
       const i = state.turn, p = state.players[i], ai = p.type === 'ai', watch = ai && !set.fast; scene.clearDarts(); scene.setThrower({ shirt: COLORS[i], hair: HAIR[i], dart: COLORS[i] }); scene.setSpare(2); scene.setAim(null); scene.setHighlight(ai ? [] : open()); scene.setView(watch ? 'watch' : 'aim'); board();
@@ -6468,7 +6551,9 @@ var DART_BODY={"yaw":0.98,"scale":0.0000625,"joints":{"pelvis":[0,0.94,0],"chest
   function finish() {
     mode = 'over'; const w = state.winners, names = w.map((i) => state.players[i].name); scene.clearDarts(); scene.setAim(null); scene.setHighlight([]); scene.setSpare(0); scene.setThrower({ shirt: COLORS[w[0]], hair: HAIR[w[0]], dart: COLORS[w[0]] }); scene.setView('watch'); scene.celebrate(); inset(); board(); sfx.win(); $('hint-line').hidden = true;
     $('over-title').textContent = w.length > 1 ? '공동 승리: ' + names.join(', ') : names[0] + ' 승리'; $('over-reason').textContent = state.reason;
-    $('over-tbody').replaceChildren(...state.players.map((p, i) => { const r = el('tr', w.includes(i) ? 'is-winner' : ''), n = el('td'), d = el('span', 'over-name-dot'); d.style.background = COLORS[i]; n.append(d, p.name); r.append(n, el('td', '', p.score), el('td', '', marks(p)), el('td', '', (p.darts ? Math.round(p.hits / p.darts * 100) : 0) + '%')); return r; })); $('over-overlay').hidden = false; $('btn-replay').focus();
+    if (solo()) { const p = state.players[0], old = keep(p.name, p.score), d = old ? p.score - old.last : 0; $('over-title').textContent = p.name + ' ' + p.score + '점'; $('over-reason').textContent = !old ? '첫 기록이에요. 다음에는 이 점수를 넘어 보세요' : (p.score > old.best ? '최고 기록을 새로 세웠어요! 전에는 ' + old.best + '점' : '최고 기록은 ' + old.best + '점') + ' · 지난번' + (d ? '보다 ' + Math.abs(d) + '점 ' + (d > 0 ? '올랐어요' : '낮아요') : '과 같아요'); }
+    $('over-h3').textContent = up() ? '라운드 평균' : '마크 합'; $('over-h4').textContent = up() ? '최고 라운드' : '유효 명중률';
+    $('over-tbody').replaceChildren(...state.players.map((p, i) => { const r = el('tr', w.includes(i) ? 'is-winner' : ''), n = el('td'), d = el('span', 'over-name-dot'); d.style.background = COLORS[i]; n.append(d, p.name); r.append(n, el('td', '', p.score), el('td', '', up() ? (p.score / state.rounds).toFixed(1) : marks(p)), el('td', '', up() ? Math.max(...p.log) : (p.darts ? Math.round(p.hits / p.darts * 100) : 0) + '%')); return r; })); $('over-overlay').hidden = false; $('btn-replay').focus();
     if (parentOrigin && window.parent !== window) try { window.parent.postMessage({ type: 'dart-practice-result', winners: names, players: state.players.map((p) => ({ name: p.name, score: p.score, marks: marks(p), darts: p.darts })) }, parentOrigin); } catch (e) { /* 받는 쪽 없음 */ }
   }
 
@@ -6507,7 +6592,11 @@ var DART_BODY={"yaw":0.98,"scale":0.0000625,"joints":{"pelvis":[0,0.94,0],"chest
   function slots() {
     $('player-slots').replaceChildren(...set.slots.map((s, i) => { const r = el('div', 'slot-row'), d = el('span', 'slot-dot'), sel = el('select', 'slot-select'), inp = el('input', 'slot-input'); d.style.background = COLORS[i]; sel.setAttribute('aria-label', i + 1 + '번 자리'); ROLES.forEach(([v, t]) => { const o = el('option', '', t); o.value = v; sel.append(o); }); sel.value = s[0]; inp.type = 'text'; inp.maxLength = 12; inp.value = s[1]; inp.disabled = s[0] === 'empty'; inp.setAttribute('aria-label', i + 1 + '번 이름');
       sel.onchange = () => { const was = s[0]; s[0] = sel.value; inp.disabled = s[0] === 'empty'; const auto = !s[1] || NAMES.includes(s[1]) || s[1] === '컴퓨터' || /^사람\d$/.test(s[1]); if (s[0] !== 'empty' && (auto || was === 'empty')) inp.value = s[1] = s[0] === 'human' ? (i ? '사람' + (i + 1) : '나') : i ? NAMES[i] : '컴퓨터'; check(); save(); }; inp.oninput = () => { s[1] = inp.value; save(); }; r.append(d, sel, inp); return r; })); check(); }
-  function check() { const n = set.slots.filter((s) => s[0] !== 'empty').length; $('btn-start').disabled = !n; $('menu-error').hidden = n > 1; $('menu-error').textContent = n ? '혼자면 상대 없이 일곱 칸을 닫는 연습입니다' : '한 자리 이상 채워 주세요'; }
+  const NOTES = { cricket: '15~20과 불을 세 번씩 맞혀 닫는 게임. 점수가 낮을수록 좋아요', countup: '3발씩 8라운드, 맞힌 점수를 모두 더해 가장 높은 사람이 이겨요' };
+  function kind() { const s = set.game === 'solo', q = s && record(myName()); $('solo-section').hidden = !s; $('fast-row').hidden = $('slots-section').hidden = s; $('game-note').textContent = s ? (q ? myName() + '의 최고 기록 ' + q.best + '점 · 지난번 ' + q.last + '점' : '3발씩 8라운드를 혼자 던지고 최고 기록에 도전해요') : NOTES[set.game]; }
+  document.querySelectorAll('input[name=game]').forEach((r) => { r.checked = r.value === set.game; r.onchange = () => { set.game = r.value; check(); save(); }; });
+  if (!set.me && set.slots[0][0] === 'human') set.me = set.slots[0][1]; $('solo-name').value = set.me; $('solo-name').placeholder = '나'; $('solo-name').oninput = (e) => { set.me = e.target.value; kind(); save(); };
+  function check() { kind(); if (set.game === 'solo') { $('btn-start').disabled = false; return; } const n = set.slots.filter((s) => s[0] !== 'empty').length; $('btn-start').disabled = !n; $('menu-error').hidden = n > 1; $('menu-error').textContent = n ? (set.game === 'countup' ? '혼자면 상대 없이 점수를 모으는 연습입니다' : '혼자면 상대 없이 일곱 칸을 닫는 연습입니다') : '한 자리 이상 채워 주세요'; }
   const mute = () => { $('btn-sound').textContent = set.mute ? '소리 끔' : '소리 켬'; $('btn-sound').setAttribute('aria-pressed', String(!set.mute)); }, flip = () => { set.mute = !set.mute; mute(); save(); };
   $('btn-start').onclick = $('btn-replay').onclick = () => play(); $('btn-home').onclick = $('btn-over-home').onclick = menu; $('btn-sound').onclick = flip; $('btn-pass-start').onclick = () => { audio(); if (passing) passing(); };
   $('btn-toggle-sb').onclick = () => { const c = $('scoreboard').classList.toggle('is-collapsed'); $('btn-toggle-sb').textContent = c ? '펼치기' : '접기'; $('btn-toggle-sb').setAttribute('aria-expanded', String(!c)); };

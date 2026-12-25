@@ -43,6 +43,6 @@ window.GAMES = [
     desc: '점프와 불꽃으로 4개 월드 16스테이지를 모험해요', kids: ['siwoo', 'yeonwoo', 'rinwoo'], cat: 'move', bg: ['#5cc3f2', '#5fc748'] },
   { id: 'robot',     title: '연우의 변신 로봇 정비소',   emoji: '🤖', url: 'https://thector0-art.github.io/playground/robot/',
     desc: '로봇을 조립하고 변신하고, 다섯 대를 합체해 출동해요', kids: ['yeonwoo', 'siwoo', 'rinwoo'], cat: 'make', bg: ['#1d6f8c', '#ffc62b'] },
-  { id: 'darts',     title: '다트 크리켓',              emoji: '🎯', url: 'https://thector0-art.github.io/playground/darts/',
-    desc: '조준하고 위로 휙! 컴퓨터나 가족과 겨루는 3D 다트', kids: ['siwoo'], cat: 'move', bg: ['#1f6b4a', '#e0593f'] }
+  { id: 'darts',     title: '다트 게임',                emoji: '🎯', url: 'https://thector0-art.github.io/playground/darts/',
+    desc: '조준하고 위로 휙! 카운트업·크리켓 대결과 혼자 연습까지', kids: ['siwoo'], cat: 'move', bg: ['#1f6b4a', '#e0593f'] }
 ];
