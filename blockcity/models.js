@@ -1,189 +1,243 @@
-// 블록 건물 모양과 건물 목록. 한 칸 = 블록 8×8, 블록 한 개 = 0.5
+// 건물·자동차·사람·나무 모양과 건물 목록. 한 칸 = 4 × 4 (1 = 약 3.5m), 한 층 = 0.85
 (() => {
 'use strict';
-const VS = 0.5;
+const VS = 0.5, FH = 0.85, { L } = CityMat;
 const C = {
   white: 0xfdfaf3, cream: 0xffeccb, gray: 0xb9c0c9, dgray: 0x6b7480, black: 0x2c3240, red: 0xef5148, dred: 0xb93a3a, orange: 0xff9838, yellow: 0xffcf3f,
-  lime: 0x9bd84f, green: 0x4fb153, dgreen: 0x35853f, teal: 0x21b5a8, sky: 0x74cdf5, blue: 0x3f82e6, navy: 0x2f4a86, purple: 0x9068e0, pink: 0xff94bb, brown: 0xa5693d, dbrown: 0x74472b, wood: 0xd59d60,
-  brick: 0xd77553, stone: 0x9aa4ae, sand: 0xf0d79a, water: 0x4fbdf0, choco: 0x5f3b28, mint: 0xa5ead0,
-  win: 0xbfe8ff, lamp: 0xfff0ad   // win, lamp: 밤에 불이 켜지는 블록
+  lime: 0x9bd84f, green: 0x4fb153, dgreen: 0x35853f, teal: 0x21b5a8, sky: 0x74cdf5, blue: 0x3f82e6, navy: 0x2f4a86, purple: 0x9068e0, pink: 0xff94bb, brown: 0xa5693d, dbrown: 0x74472b, wood: 0xd59d60, water: 0x4fbdf0,
+  win: 0xbfe8ff, lamp: 0xfff0ad
 };
-const GLOW = new Set([C.win, C.lamp]);
-
-class Vox {
-  constructor(w, h, d) { this.w = w; this.h = h; this.d = d; this.a = new Int32Array(w * h * d).fill(-1); }
-  i(x, y, z) { return x + this.w * (z + this.d * y); }
-  in(x, y, z) { return x >= 0 && y >= 0 && z >= 0 && x < this.w && y < this.h && z < this.d; }
-  get(x, y, z) { return this.in(x, y, z) ? this.a[this.i(x, y, z)] : -1; }
-  set(x, y, z, c) { if (this.in(x, y, z)) this.a[this.i(x, y, z)] = c; return this; }
-  box(x0, y0, z0, x1, y1, z1, c) { for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) this.set(x, y, z, c); return this; }
-  // 네 면에 창문을 줄지어 넣기
-  windows(x0, z0, x1, z1, ys, c = C.win, step = 2) {
-    for (const y of ys) { for (let x = x0 + 1; x < x1; x += step) { this.set(x, y, z0, c); this.set(x, y, z1, c); } for (let z = z0 + 1; z < z1; z += step) { this.set(x0, y, z, c); this.set(x1, y, z, c); } }
-    return this;
-  }
-  // 앞에서 보면 세모인 지붕
-  gable(x0, y, z0, x1, z1, c, c2) { for (let k = 0; x0 + k <= x1 - k; k++) { this.box(x0 + k, y + k, z0, x1 - k, y + k, z1, c2 ?? c); this.box(x0 + k, y + k, z0, x0 + k, y + k, z1, c); this.box(x1 - k, y + k, z0, x1 - k, y + k, z1, c); } return this; }
-  pyramid(x0, y, z0, x1, z1, c) { for (let k = 0; x0 + k <= x1 - k && z0 + k <= z1 - k; k++) this.box(x0 + k, y + k, z0 + k, x1 - k, y + k, z1 - k, c); return this; }
-  ball(cx, cy, cz, r, c, c2) { for (let y = 0; y < this.h; y++) for (let z = 0; z < this.d; z++) for (let x = 0; x < this.w; x++) if ((x - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2 <= r * r) this.set(x, y, z, c2 && (x * 7 + y * 5 + z * 3) % 5 === 0 ? c2 : c); return this; }
-  tree(x, z, h = 2, c = C.green, c2 = C.dgreen, y = 0) { this.box(x, y, z, x, y + h - 1, z, C.dbrown); this.box(x - 1, y + h, z - 1, x + 1, y + h + 1, z + 1, c); this.set(x, y + h + 2, z, c); this.set(x - 1, y + h, z + 1, c2); this.set(x + 1, y + h + 1, z - 1, c2); this.set(x + 1, y + h, z + 1, c2); return this; }
-  awning(x0, x1, y, z, a, b) { for (let x = x0; x <= x1; x++) this.set(x, y, z, x % 2 ? a : b); return this; }
-}
-
-// ---- 도형 모으기: 색(+밤 불빛)을 가진 면들 ----
-class Geo {
-  constructor() { this.p = []; this.n = []; this.c = []; this.g = []; this.ix = []; }
-  quad(a, b, c, d, n, cols, glow, flip) {
-    const k = this.p.length / 3; for (const v of [a, b, c, d]) { this.p.push(v[0], v[1], v[2]); this.n.push(n[0], n[1], n[2]); this.g.push(glow); }
-    for (const q of cols) this.c.push(q[0], q[1], q[2]);
-    if (flip) this.ix.push(k + 1, k + 2, k + 3, k + 1, k + 3, k); else this.ix.push(k, k + 1, k + 2, k, k + 2, k + 3);
-  }
-  // 가운데 바닥 (x,y,z)에 놓이는 상자
-  box(x, y, z, w, h, d, col, glow = 0, bottom = false) {
-    const c = rgb(col), x0 = x - w / 2, x1 = x + w / 2, y1 = y + h, z0 = z - d / 2, z1 = z + d / 2, cc = [c, c, c, c];
-    this.quad([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], [0, 1, 0], cc, glow);
-    this.quad([x0, y, z1], [x1, y, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1], cc, glow);
-    this.quad([x1, y, z0], [x0, y, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1], cc, glow);
-    this.quad([x1, y, z1], [x1, y, z0], [x1, y1, z0], [x1, y1, z1], [1, 0, 0], cc, glow);
-    this.quad([x0, y, z0], [x0, y, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0], cc, glow);
-    if (bottom) this.quad([x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1], [0, -1, 0], cc, glow);
-    return this;
-  }
-  build() {
-    const g = new THREE.BufferGeometry(), f = (a, n) => new THREE.Float32BufferAttribute(a, n);
-    g.setAttribute('position', f(this.p, 3)); g.setAttribute('normal', f(this.n, 3)); g.setAttribute('color', f(this.c, 3)); g.setAttribute('glow', f(this.g, 1)); g.setIndex(this.ix); return g;
-  }
-}
 const _c = new THREE.Color(), rgbMemo = new Map();
 function rgb(hex) { let r = rgbMemo.get(hex); if (!r) { _c.setHex(hex); r = [_c.r, _c.g, _c.b]; rgbMemo.set(hex, r); } return r; }
 const hash = (x, y, z) => { const n = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453; return n - Math.floor(n); };
-
-const DIRS = [[0, 1], [0, -1], [1, 1], [1, -1], [2, 1], [2, -1]];
-// 블록 → 겉면만 (블록마다 조금씩 다른 색, 구석은 살짝 어둡게)
-function voxGeo(v, geo = new Geo(), oy = 0, size = VS) {
-  const dims = [v.w, v.h, v.d], solid = (x, y, z) => v.get(x, y, z) >= 0 || y < 0 ? 1 : 0;
-  for (let y = 0; y < v.h; y++) for (let z = 0; z < v.d; z++) for (let x = 0; x < v.w; x++) {
-    const col = v.get(x, y, z); if (col < 0) continue;
-    const base = rgb(col), glow = GLOW.has(col) ? 1 : 0, j = glow ? 1 : 0.93 + hash(x, y, z) * 0.12, P = [x, y, z];
-    for (const [ax, s] of DIRS) {
-      const q = P.slice(); q[ax] += s; if (q[1] < 0 || v.get(...q) >= 0) continue;
-      const u = (ax + 1) % 3, w = (ax + 2) % 3, corners = s > 0 ? [[0, 0], [1, 0], [1, 1], [0, 1]] : [[0, 0], [0, 1], [1, 1], [1, 0]];
-      const n = [0, 0, 0]; n[ax] = s; const pts = [], cols = [], aos = [];
-      for (const [a, b] of corners) {
-        const c = P.slice(); c[ax] += s > 0 ? 1 : 0; c[u] += a; c[w] += b;
-        pts.push([(c[0] - dims[0] / 2) * size, c[1] * size + oy, (c[2] - dims[2] / 2) * size]);
-        const s1 = q.slice(), s2 = q.slice(), s3 = q.slice(), du = a ? 1 : -1, dw = b ? 1 : -1; s1[u] += du; s2[w] += dw; s3[u] += du; s3[w] += dw;
-        const A = solid(...s1), B = solid(...s2), D = solid(...s3), ao = A && B ? 3 : A + B + D, k = j * (1 - ao * 0.11); aos.push(ao); cols.push([base[0] * k, base[1] * k, base[2] * k]);
-      }
-      geo.quad(...pts, n, cols, glow, aos[0] + aos[2] > aos[1] + aos[3]);
-    }
-  }
-  return geo;
+// 내 건물용 블록 공간
+class Vox {
+  constructor(w, h, d) { this.w = w; this.h = h; this.d = d; this.a = new Int32Array(w * h * d).fill(-1); }
+  i(x, y, z) { return x + this.w * (z + this.d * y); } in(x, y, z) { return x >= 0 && y >= 0 && z >= 0 && x < this.w && y < this.h && z < this.d; }
+  get(x, y, z) { return this.in(x, y, z) ? this.a[this.i(x, y, z)] : -1; } set(x, y, z, c) { if (this.in(x, y, z)) this.a[this.i(x, y, z)] = c; return this; }
+  box(x0, y0, z0, x1, y1, z1, c) { for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) this.set(x, y, z, c); return this; }
 }
+// 재질 고르기: 무늬 층, 색, 무늬 한 장의 크기
+const m = (l, t = 0xffffff, su = 1.6, sv = su, o = {}) => ({ l, t, su, sv, ...o }), wm = (l, t, cw, ch = FH, o = {}) => ({ l, t, su: cw, sv: ch, fit: 1, top: MT.roof, ...o });
+const MT = { roof: m(L.ROOF, 0x9a9a96, 2), conc: m(L.CONC, 0xc9c6bf, 1.7), dark: m(L.PLAIN, 0x33373c), black: m(L.PLAIN, 0x17191c), white: m(L.PLAIN, 0xf2f2ee), metal: m(L.CHROME, 0xb9c0c6), steel: m(L.METAL, 0x9aa3aa, .6), grass: m(L.GRASS, 0x6f9a45, 2.2), paver: m(L.PAVER, 0xc3b9a8, 1), asph: m(L.ASPHALT, 0x62656a, 1.8), wood: m(L.WOOD, 0xa87a4d, .8), glass: m(L.GLASS, 0x4b6a7c), lamp: m(L.LAMP, 0xffd9a0), water: m(L.WATER, 0x3f8fa8, 1.4), leaf: m(L.LEAF, 0x4d7a30, .9), hedge: m(L.LEAF, 0x3f6a2b, .5), bark: m(L.BARK, 0x6b4e35, .5), rail: m(L.CHROME, 0x8d959b), sand: m(L.SAND, 0xe2c792, 1.4), rock: m(L.ROCK, 0x8b8a86, 1.2) };
 
-// ---- 건물 모양 ----
-const HOUSE = [[C.cream, C.red], [C.white, C.blue], [0xffd9e4, C.purple], [0xdff3d8, C.dgreen], [0xffe7a8, C.orange]];
-const M = {
-  house(lv, k) {
-    const [wall, roof] = HOUSE[k % 5], H = 3 + (lv - 1) * 3, v = new Vox(8, H + 6, 8);
-    v.box(1, 0, 1, 6, H - 1, 5, wall); for (let f = 0; f < lv; f++) v.windows(1, 1, 6, 5, [1 + f * 3], C.win, 2);
-    for (let f = 1; f < lv; f++) v.box(1, f * 3 - 1 + 0, 1, 6, f * 3 - 1, 5, 0xe8d5b5);
-    v.gable(0, H, 0, 7, 6, roof, wall); v.box(5, H + 1, 1, 5, H + 4, 1, C.brick);
-    v.box(3, 0, 5, 4, 1, 5, C.dbrown).set(4, 1, 5, C.brown); v.box(2, 2, 6, 5, 2, 6, roof);
-    v.set(0, 0, 7, C.green).set(1, 0, 7, C.pink).set(6, 0, 7, C.yellow).set(7, 0, 7, C.green); return v;
+class Geo {
+  constructor() { this.p = []; this.n = []; this.u = []; this.t = []; this.l = []; this.k = []; this.ix = []; this.col = []; this.st = [{ x: 0, y: 0, z: 0, c: 1, s: 0, k: 1 }]; this.q = 0; }
+  get f() { return this.st[this.st.length - 1]; }
+  r(a = 0, b = 1) { return a + hash(this.q++, 7.3, 2.1) * (b - a); }
+  at(x, y, z, ry, fn, k = 1) { const f = this.f, c = Math.cos(ry), s = Math.sin(ry); this.st.push({ x: f.x + (x * f.c + z * f.s) * f.k, y: f.y + y * f.k, z: f.z + (-x * f.s + z * f.c) * f.k, c: f.c * c - f.s * s, s: f.s * c + f.c * s, k: f.k * k }); fn(this); this.st.pop(); return this; }
+  v(p, n, u, v, mt) { const f = this.f, t = rgb(mt.t); this.p.push(f.x + (p[0] * f.c + p[2] * f.s) * f.k, f.y + p[1] * f.k, f.z + (-p[0] * f.s + p[2] * f.c) * f.k); this.n.push(n[0] * f.c + n[2] * f.s, n[1], -n[0] * f.s + n[2] * f.c); this.u.push(u, v); this.t.push(t[0], t[1], t[2]); this.l.push(mt.l); this.k.push(mt.paint ? 1 : mt.k || 0); return this.p.length / 3 - 1; }
+  face(a, b, c, d, n, uv, mt) { const i = this.v(a, n, uv[0], uv[1], mt); this.v(b, n, uv[2], uv[1], mt); this.v(c, n, uv[2], uv[3], mt); this.v(d, n, uv[0], uv[3], mt); this.ix.push(i, i + 1, i + 2, i, i + 2, i + 3); return this; }
+  hitbox(x, y, z, w, h, d) { const f = this.f, a = Math.abs(f.c) * w + Math.abs(f.s) * d, b = Math.abs(f.s) * w + Math.abs(f.c) * d, cx = f.x + (x * f.c + z * f.s) * f.k, cz = f.z + (-x * f.s + z * f.c) * f.k; this.col.push([cx - a * f.k / 2, f.y + y * f.k, cz - b * f.k / 2, cx + a * f.k / 2, f.y + (y + h) * f.k, cz + b * f.k / 2]); }
+  // 가운데 바닥 (x,y,z)에 놓이는 상자
+  box(x, y, z, w, h, d, mt, o = {}) {
+    const x0 = x - w / 2, x1 = x + w / 2, y1 = y + h, z0 = z - d / 2, z1 = z + d / 2, U = e => mt.fit ? Math.max(1, Math.round(e / mt.su)) : e / mt.su, V1 = mt.fit ? Math.max(1, Math.round(h / mt.sv)) : h / mt.sv, top = mt.top || mt, ou = mt.fit ? 0 : (x + z) * .37, a = [ou, 0, ou + U(w), V1], b = [ou, 0, ou + U(d), V1];
+    if (!o.notop) this.face([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], [0, 1, 0], [x0 / top.su, -z1 / top.sv, x1 / top.su, -z0 / top.sv], top);
+    if (!o.top) { this.face([x0, y, z1], [x1, y, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1], a, mt).face([x1, y, z0], [x0, y, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1], a, mt).face([x1, y, z1], [x1, y, z0], [x1, y1, z0], [x1, y1, z1], [1, 0, 0], b, mt).face([x0, y, z0], [x0, y, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0], b, mt); if (y > .3 && h < 1.2) this.face([x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1], [0, -1, 0], a, mt); }
+    if (h > .12 && Math.min(w, d) > .12 && !o.nc && !o.top) this.hitbox(x, y, z, w, h, d); return this;
+  }
+  flat(x, y, z, w, d, mt) { return this.box(x, y, z, w, 0, d, mt, { top: 1 }); }
+  // 벽에 붙는 판 (간판, 문). ry 0 = 앞(+z)
+  panel(x, y, z, w, h, mt, uv = [0, 0, 1, 1], ry = 0) { return this.at(x, y, z, ry, g => g.face([-w / 2, 0, 0], [w / 2, 0, 0], [w / 2, h, 0], [-w / 2, h, 0], [0, 0, 1], uv, mt)); }
+  sign(i, x, y, z, w, h, ry = 0) { this.at(x, y, z, ry, g => g.box(0, 0, -.03, w + .04, h + .04, .05, MT.dark, { nc: 1 })); return this.panel(x + Math.sin(ry) * .012, y + .02, z + Math.cos(ry) * .012, w, h, m(L.SIGN), [0.01, 1 - (i + 1) / 12 + .004, .99, 1 - i / 12 - .004], ry); }
+  cyl(x, y, z, r0, r1, h, seg, mt, o = {}) {
+    const s0 = this.p.length / 3, rep = Math.max(1, Math.round(Math.PI * 2 * Math.max(r0, r1) / mt.su)), ny = (r0 - r1) / h, l = Math.hypot(1, ny);
+    for (let i = 0; i <= seg; i++) { const a = i / seg * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), n = [c / l, ny / l, s / l]; this.v([x + c * r0, y, z + s * r0], n, -i / seg * rep, 0, mt); this.v([x + c * r1, y + h, z + s * r1], n, -i / seg * rep, mt.fit ? Math.max(1, Math.round(h / mt.sv)) : h / mt.sv, mt); if (i) { const k = s0 + i * 2; this.ix.push(k - 2, k - 1, k + 1, k - 2, k + 1, k); } }
+    if (r1 > .01 && !o.nocap) this.disc(x, y + h, z, r1, seg, mt.top || mt); if (h > .15 && r0 > .08 && !o.nc) this.hitbox(x, y, z, r0 * 1.7, h, r0 * 1.7); return this;
+  }
+  disc(x, y, z, r, seg, mt, dn) { const c = this.v([x, y, z], [0, dn ? -1 : 1, 0], x / mt.su, z / mt.sv, mt); for (let i = 0; i <= seg; i++) { const a = i / seg * Math.PI * 2, k = this.v([x + Math.cos(a) * r, y, z + Math.sin(a) * r], [0, dn ? -1 : 1, 0], (x + Math.cos(a) * r) / mt.su, (z + Math.sin(a) * r) / mt.sv, mt); if (i) dn ? this.ix.push(c, k - 1, k) : this.ix.push(c, k, k - 1); } return this; }
+  // 회전체: 옆모습 [[반지름, 높이], ...]
+  lathe(x, y, z, pr, seg, mt) { const s0 = this.p.length / 3, W = pr.length; for (let i = 0; i <= seg; i++) { const a = i / seg * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); pr.forEach(([r, h], j) => { const p = pr[Math.max(0, j - 1)], q = pr[Math.min(W - 1, j + 1)], dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy) || 1, mm = typeof mt === 'function' ? mt(i / seg, j) : mt; this.v([x + c * r, y + h, z + s * r], [c * dy / l, -dx / l, s * dy / l], i / seg * 4, h / mm.sv, mm); }); if (i) for (let j = 0; j < W - 1; j++) { const a0 = s0 + (i - 1) * W + j, b0 = s0 + i * W + j; this.ix.push(a0, a0 + 1, b0 + 1, a0, b0 + 1, b0); } } return this; }
+  // 두 점을 잇는 막대
+  rod(a, b, r, mt, seg = 5) { const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), h = d.length(); d.normalize(); const s = Math.abs(d.y) > .9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0), u = new THREE.Vector3().crossVectors(d, s).normalize(), w = new THREE.Vector3().crossVectors(d, u), s0 = this.p.length / 3; for (let i = 0; i <= seg; i++) { const t = i / seg * Math.PI * 2, c = Math.cos(t), q = Math.sin(t), n = [u.x * c + w.x * q, u.y * c + w.y * q, u.z * c + w.z * q]; this.v([a[0] + n[0] * r, a[1] + n[1] * r, a[2] + n[2] * r], n, i / seg, 0, mt); this.v([b[0] + n[0] * r, b[1] + n[1] * r, b[2] + n[2] * r], n, i / seg, h, mt); if (i) { const k = s0 + i * 2; this.ix.push(k - 2, k + 1, k - 1, k - 2, k, k + 1); } } return this; }
+  // 모서리가 둥근 상자. fn으로 모양을 바꾼다
+  rbox(x, y, z, w, h, d, r, mt, fn) {
+    const hx = w / 2, hy = h / 2, hz = d / 2; r = Math.min(r, hx, hy, hz); const T = [-1, -.999, .999, 1];
+    for (const [ax, s] of [[0, 1], [0, -1], [1, 1], [1, -1], [2, 1], [2, -1]]) { const u = (ax + 1) % 3, v = (ax + 2) % 3, H = [hx, hy, hz], s0 = this.p.length / 3; for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const D = [0, 0, 0]; D[ax] = s; D[u] = [-1, -.35, .35, 1][i]; D[v] = [-1, -.35, .35, 1][j]; const e = [0, 0, 0]; e[ax] = s * (H[ax] - r); e[u] = (i < 2 ? -1 : 1) * (H[u] - r); e[v] = (j < 2 ? -1 : 1) * (H[v] - r); const q = [0, 0, 0]; q[ax] = s; q[u] = i === 0 ? -1 : i === 3 ? 1 : 0; q[v] = j === 0 ? -1 : j === 3 ? 1 : 0; const l = Math.hypot(...q); let P = [0, 1, 2].map(k => e[k] + q[k] / l * r); if (fn) P = fn(P); this.v([P[0] + x, P[1] + y + hy, P[2] + z], q.map(k => k / l), P[u] / mt.su, P[v] / mt.sv, mt); if (i && j) { const k = s0 + j * 4 + i; s > 0 ? this.ix.push(k - 5, k - 4, k, k - 5, k, k - 1) : this.ix.push(k - 5, k, k - 4, k - 5, k - 1, k); } } } void T; return this;
+  }
+  // 울퉁불퉁한 덩어리 (나뭇잎, 바위)
+  blob(x, y, z, r, mt, det = 1, sy = .85, amp = .28) { const [vs, ix] = ico(det), s0 = this.p.length / 3, q = this.q++; const P = vs.map(v => { const k = 1 + (hash(v[0] * 9 + q, v[1] * 9, v[2] * 9) - .5) * amp * 2 + Math.sin(v[0] * 5 + q) * Math.sin(v[2] * 5 + q * 2) * amp * .4; return [v[0] * r * k, v[1] * r * k * sy, v[2] * r * k]; }); P.forEach((p, i) => { const n = vs[i], d = .74 + .26 * (n[1] * .5 + .5) + (hash(i, q, 1) - .5) * .16, t = mt.t; void t; this.v([x + p[0], y + p[1], z + p[2]], [n[0], n[1] * .8 + .25, n[2]], (n[0] + n[2] * .6) * r / mt.su * 1.4, (n[1] + n[2] * .5) * r / mt.sv * 1.4, mt); const c = this.t.length; this.t[c - 1] *= d; this.t[c - 2] *= d; this.t[c - 3] *= d; }); for (const i of ix) this.ix.push(s0 + i); return this; }
+  // 박공지붕. ax 'x' = 용마루가 x 방향
+  gable(x, y, z, w, h, d, over, roof, wall, ax = 'x') { return this.at(x, y, z, ax === 'x' ? 0 : Math.PI / 2, g => { if (ax !== 'x') [w, d] = [d, w]; const hw = w / 2 + over, hd = d / 2 + over, k = h / (d / 2), yo = -over * k, l = Math.hypot(hd, h - yo), n = [0, hd / l, (h - yo) / l], th = .07, V = l / roof.sv, Uu = 2 * hw / roof.su; for (const s of [1, -1]) { const N = [0, n[1], n[2] * s], a = [-hw * s, yo, hd * s], b = [hw * s, yo, hd * s], c = [hw * s, h, 0], e = [-hw * s, h, 0], up = p => [p[0], p[1] + th, p[2]]; g.face(up(a), up(b), up(c), up(e), N, [0, 0, Uu, V], roof).face(b, a, e, c, [0, -n[1], -n[2] * s], [0, 0, Uu, V], MT.white).face(a, b, up(b), up(a), [0, 0, s], [0, 0, 1, .1], MT.white); for (const q of [1, -1]) { const A = [hw * q, yo, hd * s], B = [hw * q, h, 0]; (q * s > 0) ? g.face(A, B, up(B), up(A), [q, 0, 0], [0, 0, 1, .1], MT.white) : g.face(B, A, up(A), up(B), [q, 0, 0], [0, 0, 1, .1], MT.white); } } for (const s of [1, -1]) { const i = g.v([s * w / 2, 0, d / 2 * s], [s, 0, 0], 0, 0, wall); g.v([s * w / 2, 0, -d / 2 * s], [s, 0, 0], d / wall.su, 0, wall); g.v([s * w / 2, h, 0], [s, 0, 0], d / 2 / wall.su, h / wall.sv, wall); g.ix.push(i, i + 1, i + 2); } g.hitbox(0, 0, 0, w, h * .5, d); }); }
+  // 모임지붕 / 뾰족지붕
+  hip(x, y, z, w, h, d, over, roof, ridge = 0) { const X = w / 2 + over, Z = d / 2 + over, rx = Math.max(0, ridge); const F = (a, b, c, e, n) => this.face(a.map((q, i) => q + [x, y, z][i]), b.map((q, i) => q + [x, y, z][i]), c.map((q, i) => q + [x, y, z][i]), e.map((q, i) => q + [x, y, z][i]), n, [0, 0, 2 * Math.max(X, Z) / roof.su, Math.hypot(h, Math.min(X, Z)) / roof.sv], roof); const a = Math.hypot(h, Z), b = Math.hypot(h, X - rx); F([-X, 0, Z], [X, 0, Z], [rx, h, 0], [-rx, h, 0], [0, Z / a, h / a]); F([X, 0, -Z], [-X, 0, -Z], [-rx, h, 0], [rx, h, 0], [0, Z / a, -h / a]); F([X, 0, Z], [X, 0, -Z], [rx, h, 0], [rx, h, 0], [h / b, (X - rx) / b, 0]); F([-X, 0, -Z], [-X, 0, Z], [-rx, h, 0], [-rx, h, 0], [-h / b, (X - rx) / b, 0]); this.box(x, y - .05, z, 2 * X, .05, 2 * Z, MT.white, { nc: 1 }); return this; }
+  build() { const g = new THREE.BufferGeometry(), f = (a, n) => new THREE.Float32BufferAttribute(a, n); g.setAttribute('position', f(this.p, 3)); g.setAttribute('normal', f(this.n, 3)); g.setAttribute('auv', f(this.u, 2)); g.setAttribute('tint', f(this.t, 3)); g.setAttribute('lay', f(this.l, 1)); g.setAttribute('pnt', f(this.k, 1)); g.setIndex(this.ix); g.userData.col = this.col; let h = 0; for (let i = 1; i < this.p.length; i += 3) if (this.p[i] > h) h = this.p[i]; g.userData.h = h; return g; }
+}
+const icoMemo = []; function ico(det) { if (icoMemo[det]) return icoMemo[det]; const g = new THREE.IcosahedronGeometry(1, det), p = g.attributes.position, vs = [], ix = [], map = new Map(); for (let i = 0; i < p.count; i++) { const v = [p.getX(i), p.getY(i), p.getZ(i)], k = v.map(q => q.toFixed(3)).join(); if (!map.has(k)) { map.set(k, vs.length); vs.push(v); } ix.push(map.get(k)); } return icoMemo[det] = [vs, ix]; }
+
+// ================= 거리의 소품 =================
+const P = {
+  tree(g, x, z, s = 1, kind = 0, det = 1) {
+    const T = [[0x55813a, 0x486f31], [0x3c6340, 0x35583a], [0xeebccb, 0xf6d5dd], [0x7d9a3b, 0x6b8a35], [0xc9793a, 0xb5642f]][kind];
+    if (kind === 1) { g.cyl(x, 0, z, .05 * s, .03 * s, .5 * s, 6, MT.bark, { nc: 1 }); for (let i = 0; i < 4; i++) { const r = (.52 - i * .115) * s, y = (.32 + i * .36) * s, s0 = g.p.length / 3, sg = det ? 11 : 8; g.lathe(x, y, z, [[r, 0], [r * .55, .2 * s], [.02, .55 * s]], sg, m(L.LEAF, T[i % 2], .35)); for (let j = s0; j < g.p.length / 3; j += 3) { const q = (((j - s0) / 3) % sg) % 2 ? .82 : 1.08; g.p[j * 3] = (g.p[j * 3] - g.f.x) * 1 + g.f.x; g.p[j * 3 + 1] -= q > 1 ? .07 * s * g.f.k : 0; } } return; }
+    const h = (.55 + hash(x, 1, z) * .25) * s; g.cyl(x, 0, z, .06 * s, .04 * s, h + .2 * s, 6, MT.bark, { nc: 1 }); g.q += Math.abs(Math.round(x * 7 + z * 13)); const c = [m(L.LEAF, T[0], .55), m(L.LEAF, T[1], .55)];
+    g.blob(x, h + .42 * s, z, .42 * s, c[0], det, .9); g.blob(x + .24 * s, h + .28 * s, z + .1 * s, .3 * s, c[1], det); g.blob(x - .2 * s, h + .3 * s, z + .17 * s, .3 * s, c[0], det); g.blob(x - .05 * s, h + .3 * s, z - .24 * s, .31 * s, c[1], det);
   },
-  villa(lv, k) {
-    const col = [C.brick, 0x7fb6c9, 0xe9b44c][k % 3], n = 3 + lv, v = new Vox(8, n * 3 + 4, 8);
-    v.box(1, 0, 1, 6, n * 3 - 1, 6, col);
-    for (let f = 0; f < n; f++) { v.windows(1, 1, 6, 6, [f * 3 + 1], C.win, 2); v.box(1, f * 3 + 2, 1, 6, f * 3 + 2, 6, C.white); if (f) v.box(2, f * 3, 7, 5, f * 3, 7, C.white); }
-    v.box(3, 0, 6, 4, 1, 6, C.dbrown); v.box(1, n * 3, 1, 6, n * 3, 6, C.white).box(2, n * 3, 2, 5, n * 3, 5, C.lime); v.tree(3, 3, 1, C.green, C.dgreen, n * 3); return v;
-  },
-  apt(lv, k) {
-    const col = [0x6fb8ea, 0xf29b8b, 0x9bd6b5][k % 3], n = 6 + lv * 2, v = new Vox(16, n * 3 + 7, 16);
-    const T = (x0, z0, x1, z1, m) => { v.box(x0, 0, z0, x1, m * 3 - 1, z1, C.white); for (let f = 0; f < m; f++) { v.windows(x0, z0, x1, z1, [f * 3 + 1], C.win, 2); } for (const x of [x0, x1]) for (const z of [z0, z1]) v.box(x, 0, z, x, m * 3 - 1, z, col); v.box(x0, m * 3, z0, x1, m * 3, z1, col).box(x0 + 1, m * 3 + 1, z0 + 1, x1 - 1, m * 3 + 1, z1 - 1, C.white); };
-    T(1, 1, 7, 7, n); T(9, 3, 14, 8, n - 2); v.box(4, n * 3 + 2, 4, 4, n * 3 + 5, 4, C.dgray).set(4, n * 3 + 6, 4, C.red);
-    v.box(3, 0, 7, 5, 1, 7, C.navy); v.tree(3, 12).tree(12, 12, 2, C.lime, C.green); v.box(7, 0, 9, 8, 0, 15, C.sand); v.box(6, 0, 13, 6, 0, 13, C.red); return v;
-  },
-  bakery(lv) {
-    const v = new Vox(8, 12, 8), H = 3 + lv; v.box(1, 0, 1, 6, H, 5, 0xffdca0).windows(1, 1, 6, 5, [1, 2]); v.box(3, 0, 5, 4, 1, 5, C.brown); v.awning(1, 6, 3, 6, C.red, C.white).awning(1, 6, 3, 7, C.red, C.white);
-    v.box(1, H + 1, 1, 6, H + 1, 5, C.brown); const y = H + 2; v.box(2, y, 3, 5, y + 1, 4, C.wood).box(3, y + 2, 3, 4, y + 2, 4, C.wood).set(2, y + 1, 4, C.orange).set(4, y + 2, 4, C.orange); return v;   // 지붕 위 큰 식빵
-  },
-  ice(lv) {
-    const v = new Vox(8, 14, 8), H = 2 + lv; v.box(1, 0, 1, 6, H, 5, C.mint).windows(1, 1, 6, 5, [1]); v.box(3, 0, 5, 4, 1, 5, C.pink); v.awning(1, 6, 3, 6, C.pink, C.white); v.box(1, H + 1, 1, 6, H + 1, 5, C.white);
-    const y = H + 2; v.set(3, y, 3, C.wood).set(4, y, 3, C.wood).box(2, y + 1, 2, 5, y + 2, 4, C.wood).box(2, y + 3, 2, 5, y + 4, 4, C.pink).box(3, y + 5, 2, 4, y + 6, 4, C.white).set(3, y + 7, 3, C.red); return v;
-  },
-  toy(lv) {
-    const v = new Vox(8, 13, 8), H = 3 + lv; const cs = [C.red, C.yellow, C.blue, C.lime]; v.box(1, 0, 1, 6, H, 5, C.yellow); for (let y = 0; y <= H; y++) for (const x of [1, 6]) for (const z of [1, 5]) v.set(x, y, z, cs[y % 4]);
-    v.windows(1, 1, 6, 5, [1, 2]); v.box(3, 0, 5, 4, 1, 5, C.blue); v.awning(1, 6, 3, 6, C.blue, C.white); const y = H + 1; v.box(1, y, 1, 6, y, 5, C.red);
-    v.box(2, y + 1, 2, 5, y + 3, 4, C.brown).set(2, y + 4, 3, C.brown).set(5, y + 4, 3, C.brown).set(3, y + 3, 5, C.black).set(4, y + 2, 5, C.cream).set(3, y + 2, 5, C.cream).set(4, y + 3, 5, C.black); return v;   // 곰 인형
-  },
-  book(lv) {
-    const v = new Vox(8, 12, 8), H = 3 + lv; v.box(1, 0, 1, 6, H, 5, 0x5a8f7b).windows(1, 1, 6, 5, [1, 2]); v.box(3, 0, 5, 4, 1, 5, C.dbrown); v.awning(1, 6, 3, 6, C.dgreen, C.cream); let y = H + 1;
-    v.box(1, y, 1, 6, y, 5, C.dbrown); [[C.red, 1, 6], [C.blue, 2, 6], [C.yellow, 1, 5]].forEach(([c, a, b], k) => { v.box(a, y + 1 + k, 2, b, y + 1 + k, 4, c); v.box(a + 1, y + 1 + k, 4, b, y + 1 + k, 4, C.white); }); return v;
-  },
-  fire() {
-    const v = new Vox(8, 14, 8); v.box(1, 0, 1, 6, 5, 6, C.red).windows(1, 1, 6, 6, [4]); v.box(2, 0, 6, 5, 2, 6, C.gray).box(2, 1, 6, 5, 1, 6, C.white); v.box(1, 6, 1, 6, 6, 6, C.white);
-    v.box(1, 7, 1, 2, 11, 2, C.red).set(1, 10, 2, C.lamp).set(2, 10, 2, C.lamp).box(1, 12, 1, 2, 12, 2, C.white).set(5, 7, 5, C.yellow); return v;
-  },
-  police() {
-    const v = new Vox(8, 11, 8); v.box(1, 0, 1, 6, 5, 6, C.white).box(1, 3, 1, 6, 3, 6, C.blue).windows(1, 1, 6, 6, [1, 4]); v.box(3, 0, 6, 4, 1, 6, C.navy); v.box(1, 6, 1, 6, 6, 6, C.navy);
-    v.set(3, 7, 4, C.red).set(4, 7, 4, C.blue).box(3, 4, 7, 4, 5, 7, C.yellow); return v;
-  },
-  hospital() {
-    const v = new Vox(16, 17, 8 + 8); v.box(1, 0, 2, 14, 7, 9, C.white).box(5, 0, 1, 10, 11, 9, C.white).windows(1, 2, 14, 9, [1, 4, 6]).windows(5, 1, 10, 9, [1, 4, 6]); v.box(1, 8, 2, 4, 8, 9, C.mint).box(11, 8, 2, 14, 8, 9, C.mint).box(5, 12, 1, 10, 12, 9, C.mint);
-    v.box(7, 8, 10, 8, 11, 10, C.red).box(6, 9, 10, 9, 10, 10, C.red); v.box(6, 0, 9, 9, 2, 9, C.sky).box(5, 3, 10, 10, 3, 12, C.mint).box(5, 0, 12, 5, 2, 12, C.gray).box(10, 0, 12, 10, 2, 12, C.gray); v.tree(2, 13).tree(13, 13); return v;
-  },
-  school() {
-    const v = new Vox(16, 16, 16); v.box(1, 0, 1, 14, 6, 6, 0xffc97c).windows(1, 1, 14, 6, [1, 4]); v.box(1, 7, 1, 14, 7, 6, C.red); v.box(6, 0, 1, 9, 9, 7, C.cream).box(7, 0, 7, 8, 2, 7, C.dbrown).box(7, 7, 7, 8, 8, 7, C.lamp).pyramid(5, 10, 0, 10, 8, C.red);
-    v.box(1, 0, 9, 14, 0, 14, C.sand); for (let x = 3; x <= 12; x++) { v.set(x, 0, 10, C.orange).set(x, 0, 13, C.orange); } v.box(2, 1, 11, 2, 7, 11, C.gray).box(3, 6, 11, 4, 7, 11, C.white).set(4, 7, 11, C.red).set(3, 6, 11, C.blue); v.box(11, 1, 11, 13, 1, 12, C.yellow).box(11, 2, 11, 11, 3, 12, C.blue).set(12, 2, 11, C.yellow).set(12, 2, 12, C.yellow); return v;
-  },
-  park() {
-    const v = new Vox(8, 7, 8); v.box(3, 0, 0, 4, 0, 7, C.sand); v.tree(1, 2).tree(6, 5, 2, C.lime, C.green); v.box(6, 0, 1, 6, 0, 2, C.wood).box(1, 0, 6, 1, 0, 6, C.pink).set(0, 0, 5, C.yellow).set(2, 0, 6, C.red); v.box(5, 0, 7, 5, 3, 7, C.black).set(5, 4, 7, C.lamp); return v;
-  },
-  play() {
-    const v = new Vox(8, 9, 8); v.box(0, 0, 0, 7, 0, 7, C.sand); v.box(1, 1, 1, 1, 4, 1, C.red).box(3, 1, 1, 3, 4, 1, C.red).box(1, 1, 3, 1, 4, 3, C.red).box(3, 1, 3, 3, 4, 3, C.red).box(1, 4, 1, 3, 4, 3, C.yellow).pyramid(0, 6, 0, 4, 4, C.blue).box(1, 5, 1, 1, 5, 1, C.red).box(3, 5, 3, 3, 5, 3, C.red);
-    v.set(4, 4, 2, C.teal).set(5, 3, 2, C.teal).set(6, 2, 2, C.teal).set(7, 1, 2, C.teal); v.box(1, 1, 6, 1, 4, 6, C.purple).box(6, 1, 6, 6, 4, 6, C.purple).box(1, 5, 6, 6, 5, 6, C.purple); v.box(3, 2, 6, 3, 2, 6, C.orange).box(3, 3, 6, 3, 4, 6, C.gray); v.box(5, 2, 6, 5, 2, 6, C.lime).box(5, 3, 6, 5, 4, 6, C.gray); return v;
-  },
-  fountain() {
-    const v = new Vox(8, 7, 8); v.box(0, 0, 0, 7, 0, 7, 0xe5ded0); v.box(1, 1, 1, 6, 1, 6, C.stone).box(2, 1, 2, 5, 1, 5, C.water); v.box(3, 1, 3, 4, 3, 4, C.white).box(2, 4, 2, 5, 4, 5, C.white).box(3, 4, 3, 4, 4, 4, C.water); for (const [x, z] of [[0, 0], [7, 0], [0, 7], [7, 7]]) v.set(x, 1, z, C.green).set(x, 2, z, C.pink); return v;
-  },
-  pond() {
-    const v = new Vox(8, 6, 8); const R = [[2, 5], [1, 6], [0, 7], [0, 7], [0, 7], [1, 7], [1, 6], [3, 5]]; R.forEach(([a, b], z) => { for (let x = a; x <= b; x++) v.set(x, 0, z, x === a || x === b || z === 0 || z === 7 ? C.sand : C.water); }); v.set(0, 0, 0, C.stone).set(7, 0, 0, C.green).set(7, 1, 0, C.green).set(7, 2, 0, C.dbrown).set(0, 0, 7, C.green).set(0, 1, 7, C.green).set(0, 2, 7, C.dbrown); return v;
-  },
-  mill() {
-    const v = new Vox(8, 14, 8); v.box(2, 0, 2, 5, 9, 5, C.white).box(1, 0, 1, 6, 2, 6, C.brick).set(3, 0, 6, C.dbrown).set(4, 0, 6, C.dbrown).set(3, 1, 6, C.dbrown).set(4, 1, 6, C.dbrown).set(3, 5, 5, C.win).set(4, 5, 5, C.win).pyramid(1, 10, 1, 6, 6, C.red); return v;
-  },
-  station() {
-    const v = new Vox(16, 15, 16); v.box(1, 0, 1, 14, 5, 8, C.brick).windows(1, 1, 14, 8, [1, 3]); v.gable(0, 6, 0, 15, 9, 0x3e6f8e, C.cream); v.box(6, 0, 8, 9, 3, 8, C.lamp).box(7, 0, 8, 8, 2, 8, C.dbrown); v.box(7, 7, 10, 8, 8, 10, C.white).set(7, 8, 10, C.black);
-    v.box(0, 0, 11, 15, 0, 15, C.gray).box(0, 0, 11, 15, 0, 11, C.yellow); for (const x of [2, 13]) v.box(x, 1, 13, x, 4, 13, C.navy); v.box(1, 5, 12, 14, 5, 15, C.teal); return v;
-  },
-  soccer() {
-    const v = new Vox(16, 7, 16); for (let x = 0; x < 16; x++) v.box(x, 0, 1, x, 0, 14, (x >> 1) % 2 ? 0x57bd55 : 0x6acb5f); v.box(1, 0, 2, 14, 0, 2, C.white).box(1, 0, 13, 14, 0, 13, C.white).box(1, 0, 2, 1, 0, 13, C.white).box(14, 0, 2, 14, 0, 13, C.white).box(7, 0, 2, 7, 0, 13, C.white).box(6, 0, 7, 8, 0, 8, C.white);
-    for (const x of [0, 15]) { v.box(x, 1, 5, x, 3, 5, C.white).box(x, 1, 10, x, 3, 10, C.white).box(x, 4, 5, x, 4, 10, C.white); } v.box(2, 0, 0, 13, 1, 0, C.blue).box(2, 2, 0, 13, 2, 0, C.yellow); v.set(9, 1, 6, C.white); for (const [x, z] of [[0, 0], [15, 0], [0, 15], [15, 15]]) v.box(x, 0, z, x, 5, z, C.dgray).set(x, 6, z, C.lamp); return v;
-  },
-  fair() {
-    const v = new Vox(16, 12, 16); v.box(0, 0, 0, 15, 0, 15, 0xf6e3c0); v.box(3, 1, 4, 3, 8, 4, C.purple).box(12, 1, 4, 12, 8, 4, C.purple); for (let k = 0; k < 4; k++) v.box(3 + k, 5 + k, 4, 3 + k, 6 + k, 4, C.purple).box(12 - k, 5 + k, 4, 12 - k, 6 + k, 4, C.purple);
-    v.box(2, 1, 11, 5, 3, 14, C.white).awning(1, 6, 4, 15, C.red, C.white).pyramid(1, 4, 10, 6, 15, C.red); v.box(10, 1, 11, 13, 2, 13, C.yellow).awning(10, 13, 3, 14, C.pink, C.white).box(10, 3, 11, 13, 3, 13, C.pink); v.box(8, 1, 15, 8, 3, 15, C.black).set(8, 4, 15, C.lamp); return v;
-  },
-  airport() {
-    const v = new Vox(16, 17, 16); v.box(0, 0, 9, 15, 0, 15, C.dgray); for (let x = 1; x < 15; x += 3) v.box(x, 0, 12, x + 1, 0, 12, C.white); v.box(1, 0, 1, 10, 4, 6, C.white).box(1, 1, 6, 10, 3, 6, C.win).box(0, 5, 0, 11, 5, 7, C.sky).box(2, 6, 2, 9, 6, 5, C.white); v.box(12, 0, 2, 14, 10, 4, C.cream).box(11, 11, 1, 15, 13, 5, C.win).box(11, 14, 1, 15, 14, 5, C.red).set(13, 15, 3, C.red); return v;
-  },
-  rocket() {
-    const v = new Vox(16, 14, 16); v.box(1, 0, 1, 14, 0, 14, C.gray).box(4, 0, 4, 11, 0, 11, C.yellow).box(5, 0, 5, 10, 0, 10, C.dgray); v.box(2, 1, 6, 3, 12, 9, C.red); for (let y = 2; y < 12; y += 2) v.box(2, y, 7, 3, y, 8, C.white); v.box(4, 9, 7, 4, 9, 8, C.dgray).box(4, 5, 7, 4, 5, 8, C.dgray); v.box(11, 1, 12, 14, 3, 14, C.white).box(11, 2, 14, 14, 2, 14, C.win).box(12, 4, 13, 13, 5, 13, C.blue); return v;
-  },
-  castle() {
-    const v = new Vox(16, 24, 16); const w = 0xe9e4f5, r = 0x7a5fd3; v.box(2, 0, 2, 13, 6, 13, w); for (let k = 2; k <= 13; k += 2) v.set(k, 7, 2, w).set(k, 7, 13, w).set(2, 7, k, w).set(13, 7, k, w); v.windows(2, 2, 13, 13, [4], C.win, 3);
-    for (const [x, z] of [[1, 1], [12, 1], [1, 12], [12, 12]]) { v.box(x, 0, z, x + 2, 10, z + 2, w).set(x + 1, 8, z + 2, C.win).set(x + 1, 8, z, C.win).pyramid(x - 1, 11, z - 1, x + 3, z + 3, r).set(x + 1, 14, z + 1, C.yellow); }
-    v.box(5, 7, 5, 10, 14, 10, w).windows(5, 5, 10, 10, [9, 12]).pyramid(4, 15, 4, 11, 11, r).box(7, 19, 7, 7, 21, 7, C.dgray).box(8, 20, 7, 9, 21, 7, C.pink); v.box(6, 0, 13, 9, 3, 13, C.dbrown).set(6, 3, 13, w).set(9, 3, 13, w).box(6, 0, 14, 9, 0, 15, C.sand); return v;
-  },
-  light() {
-    const v = new Vox(8, 20, 8); for (let y = 0; y < 14; y++) v.box(2, y, 2, 5, y, 5, (y / 3 | 0) % 2 ? C.white : C.red); v.box(1, 0, 1, 6, 0, 6, C.stone).box(3, 0, 6, 4, 1, 5, C.dbrown).box(1, 14, 1, 6, 14, 6, C.dgray).box(2, 15, 2, 5, 16, 5, C.lamp).pyramid(1, 17, 1, 6, 6, C.red); return v;
-  },
-  tree(lv, k) { const v = new Vox(8, 11, 8); if (k % 3 === 0) { v.box(3, 0, 3, 4, 2, 4, C.dbrown).box(1, 3, 1, 6, 5, 6, C.green).box(2, 6, 2, 5, 7, 5, C.green); for (const [x, y, z] of [[1, 3, 1], [6, 5, 6], [2, 7, 5], [5, 6, 2], [6, 3, 2]]) v.set(x, y, z, C.lime); for (const [x, y, z] of [[1, 5, 1], [6, 5, 1], [1, 3, 6]]) v.set(x, y, z, -1); }
-    else if (k % 3 === 1) { v.box(3, 0, 3, 4, 1, 4, C.dbrown).pyramid(1, 2, 1, 6, 6, C.dgreen).box(2, 4, 2, 5, 4, 5, C.dgreen).box(3, 5, 3, 4, 7, 4, C.dgreen).box(2, 5, 2, 5, 5, 5, C.green); }
-    else { v.box(3, 0, 3, 4, 2, 4, C.brown).box(1, 3, 2, 6, 5, 5, C.pink).box(2, 3, 1, 5, 5, 6, C.pink).box(2, 6, 2, 5, 6, 5, 0xffc4d9); for (const [x, y, z] of [[1, 4, 3], [5, 5, 6], [3, 6, 4], [6, 3, 4]]) v.set(x, y, z, C.white); } return v; },
-  flower(lv, k) { const v = new Vox(8, 3, 8), cs = [C.red, C.yellow, C.pink, C.purple, C.white, C.orange]; for (let x = 1; x < 7; x++) for (let z = 1; z < 7; z++) { const h = hash(x + k, 3, z); if (h > .35) { v.set(x, 0, z, C.green); if (h > .55) v.set(x, 1, z, cs[(x + z + k) % 6]); } } return v; }
+  bush(g, x, z, r = .16, t = 0x4a7331) { g.blob(x, r * .5, z, r, m(L.LEAF, t, .4), 1, .75); },
+  hedge(g, x, z, w, d, h = .22) { g.box(x, 0, z, w, h, d, MT.hedge); },
+  flowers(g, x, z, w, d, n, cs) { g.box(x, 0, z, w + .06, .06, d + .06, m(L.STONE, 0xb7ad9c, .6)); g.flat(x, .065, z, w, d, m(L.LEAF, 0x5b7f38, .3)); for (let i = 0; i < n; i++) { const px = x + g.r(-.5, .5) * w * .9, pz = z + g.r(-.5, .5) * d * .9; g.blob(px, .1, pz, .065, m(L.LEAF, i % 3 ? cs[i % cs.length] : 0x4d7a30, .2), 0, .8); } },
+  bench(g, x, z, ry = 0) { g.at(x, 0, z, ry, g => { g.box(0, .1, 0, .42, .025, .13, MT.wood, { nc: 1 }).box(0, .15, -.07, .42, .1, .02, MT.wood, { nc: 1 }); for (const s of [-.17, .17]) g.box(s, 0, 0, .025, .1, .12, MT.dark, { nc: 1 }); }); },
+  lamp(g, x, z, h = .95) { g.cyl(x, 0, z, .025, .016, h, 6, MT.dark, { nc: 1 }); g.lathe(x, h, z, [[.02, 0], [.07, .04], [.05, .12], [0, .14]], 8, MT.lamp); },
+  fence(g, x0, z0, x1, z1, h = .22, mt = MT.white) { const l = Math.hypot(x1 - x0, z1 - z0), n = Math.round(l / .16); g.rod([x0, h * .85, z0], [x1, h * .85, z1], .012, mt, 4).rod([x0, h * .4, z0], [x1, h * .4, z1], .012, mt, 4); for (let i = 0; i <= n; i++) g.box(x0 + (x1 - x0) * i / n, 0, z0 + (z1 - z0) * i / n, .022, h, .022, mt, { nc: 1 }); },
+  ac(g, x, y, z) { g.box(x, y, z, .34, .24, .26, m(L.METAL, 0xc6cacc, .3), { nc: 1 }); g.cyl(x, y + .24, z, .1, .1, .02, 10, MT.dark, { nc: 1 }); },
+  tank(g, x, y, z) { for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) g.box(x + a * .13, y, z + b * .13, .03, .2, .03, MT.steel, { nc: 1 }); g.cyl(x, y + .2, z, .2, .2, .36, 12, m(L.METAL, 0xb8bfc4, .5), { nc: 1 }); g.cyl(x, y + .56, z, .21, .02, .1, 12, MT.steel, { nc: 1 }); },
+  parapet(g, x, y, z, w, d, h = .16, mt = MT.conc) { g.box(x, y, z + d / 2 - .04, w, h, .08, mt).box(x, y, z - d / 2 + .04, w, h, .08, mt).box(x + w / 2 - .04, y, z, .08, h, d - .16, mt).box(x - w / 2 + .04, y, z, .08, h, d - .16, mt); },
+  roofStuff(g, x, y, z, w, d) { P.parapet(g, x, y, z, w, d); g.box(x - w * .2, y, z - d * .16, w * .3, .5, d * .32, m(L.PLASTER, 0xd6d2c8, 1.4)); P.ac(g, x + w * .22, y, z + d * .18); P.ac(g, x + w * .22, y, z - d * .2); if (w > 1.6) P.tank(g, x - w * .2, y + .5, z - d * .16); g.rod([x + w * .05, y, z + d * .3], [x + w * .05, y + .9, z + d * .3], .012, MT.steel, 4); },
+  awning(g, x, y, z, w, t1, t2, dp = .42) { const n = Math.max(4, Math.round(w / .16)); for (let i = 0; i < n; i++) { const a = x - w / 2 + i * w / n, b = a + w / n, mt = m(L.CLOTH, i % 2 ? t1 : t2, .5), l = Math.hypot(dp, .2), N = [0, dp / l, .2 / l]; g.face([a, y - .2, z + dp], [b, y - .2, z + dp], [b, y, z], [a, y, z], N, [0, 0, .3, 1], mt).face([b, y - .2, z + dp], [a, y - .2, z + dp], [a, y, z], [b, y, z], [0, -N[1], -N[2]], [0, 0, .3, 1], mt).face([a, y - .28, z + dp], [b, y - .28, z + dp], [b, y - .2, z + dp], [a, y - .2, z + dp], [0, 0, 1], [0, 0, .3, .2], mt); } },
+  parasol(g, x, z, t) { g.cyl(x, 0, z, .012, .012, .5, 5, MT.dark, { nc: 1 }); g.lathe(x, .4, z, [[.3, 0], [.02, .14]], 8, m(L.CLOTH, t, .5)); g.cyl(x, .16, z, .12, .12, .015, 10, MT.wood, { nc: 1 }); for (const s of [-1, 1]) g.box(x + s * .19, 0, z, .08, .1, .08, MT.dark, { nc: 1 }); },
+  // 틀이 있는 진짜 창 / 문
+  window(g, x, y, z, w, h, ry = 0) { g.at(x, y, z, ry, g => { g.box(0, -.03, .02, w + .08, .03, .08, MT.white, { nc: 1 }).box(0, h, .015, w + .08, .035, .06, MT.white, { nc: 1 }).box(-w / 2 - .015, 0, .015, .035, h, .05, MT.white, { nc: 1 }).box(w / 2 + .015, 0, .015, .035, h, .05, MT.white, { nc: 1 }).box(0, 0, .01, .02, h, .03, MT.white, { nc: 1 }); g.panel(0, 0, .008, w, h, m(L.CURTAIN, 0x6d8796), [.12, .82, .42, .97]); }); },
+  door(g, x, y, z, w, h, t, ry = 0) { g.at(x, y, z, ry, g => { g.box(0, 0, 0, w + .08, h + .05, .05, MT.white, { nc: 1 }); g.panel(0, 0, .03, w, h, m(L.DOOR, t)); }); }
 };
+
+// ================= 탈것 (앞 = +z) =================
+const wheel = (g, x, z, r = .1) => { g.at(x, r, z, 0, g => { const s = Math.sign(x), T = m(L.PLAIN, 0x141517), n = 12, s0 = g.p.length / 3; void s0; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, b = (i + 1) / n * Math.PI * 2, A = [Math.cos(a) * r, Math.sin(a) * r], B = [Math.cos(b) * r, Math.sin(b) * r], w = .07; g.face([-w / 2, B[1], B[0]], [w / 2, B[1], B[0]], [w / 2, A[1], A[0]], [-w / 2, A[1], A[0]], [0, Math.sin(a), Math.cos(a)], [0, 0, 1, 1], T); const k = g.v([s * w / 2, 0, 0], [s, 0, 0], 0, 0, m(L.CHROME, 0xa9b0b6)), q = g.v([s * w / 2, A[1], A[0]], [s, 0, 0], 0, 0, T), p = g.v([s * w / 2, B[1], B[0]], [s, 0, 0], 0, 0, T), k1 = g.v([s * (w / 2 + .004), A[1] * .62, A[0] * .62], [s, 0, 0], 0, 0, m(L.CHROME, 0xa9b0b6)), k2 = g.v([s * (w / 2 + .004), B[1] * .62, B[0] * .62], [s, 0, 0], 0, 0, m(L.CHROME, 0xa9b0b6)); s > 0 ? g.ix.push(k, p, q, k, k2, k1) : g.ix.push(k, q, p, k, k1, k2); } }); };
+const paint = { l: L.PAINT, t: 0xffffff, su: 1, sv: 1, paint: 1 }, pm = t => m(L.PAINT, t, 1), GLS = m(L.GLASS, 0x20303a), HL = m(L.LAMP, 0xfff1d0), TL = m(L.LAMP, 0xff2a1a);
+const lights = (g, w, l, y) => { for (const s of [-1, 1]) { g.box(s * (w / 2 - .075), y, l / 2 - .012, .1, .05, .03, HL, { nc: 1 }).box(s * (w / 2 - .06), y + .02, -l / 2 + .01, .09, .05, .03, TL, { nc: 1 }); } g.box(0, y - .05, l / 2 - .005, w * .5, .05, .02, MT.black, { nc: 1 }).box(0, y - .06, -l / 2 + .005, .16, .045, .02, MT.white, { nc: 1 }); };
+const CARS = {
+  car(g, pt = paint) { g.rbox(0, .075, 0, .56, .2, 1.24, .075, pt, p => [p[0], p[1] - Math.max(0, Math.abs(p[2]) - .42) * (p[1] > 0 ? .16 : 0), p[2]]); g.rbox(0, .25, -.06, .5, .19, .74, .08, GLS, p => { const k = (p[1] + .095) / .19; return [p[0] * (1 - k * .16), p[1], p[2] * (1 - k * .3)]; }); g.rbox(0, .415, -.06, .4, .035, .46, .017, pt); for (const s of [-1, 1]) { g.rbox(s * .3, .28, .24, .06, .045, .05, .02, pt); wheel(g, s * .25, .38); wheel(g, s * .25, -.38); g.box(s * .283, .2, -.06, .004, .012, .5, MT.metal, { nc: 1 }); } lights(g, .56, 1.24, .17); },
+  truck(g, pt = paint) { g.box(0, .16, -.2, .6, .62, 1.05, m(L.METAL, 0xe9ebea, .5), { nc: 1 }); g.rbox(0, .1, .56, .56, .46, .42, .07, pt, p => [p[0], p[1], p[2] - (p[1] > 0 && p[2] > 0 ? p[1] * .35 : 0)]); g.rbox(0, .36, .665, .5, .16, .2, .03, GLS, p => [p[0], p[1], p[2] - p[1] * .3]); g.box(0, .1, -.1, .5, .07, 1.4, MT.black, { nc: 1 }); for (const s of [-1, 1]) { wheel(g, s * .26, .5, .11); wheel(g, s * .26, -.45, .11); } lights(g, .56, 1.5, .16); },
+  fire(g) { const R = pm(0xc4211a); g.rbox(0, .12, -.2, .62, .52, 1.4, .05, R); g.rbox(0, .12, .78, .62, .56, .52, .08, R); g.rbox(0, .42, .92, .55, .2, .28, .04, GLS); for (const s of [-1, 1]) { g.box(s * .312, .22, -.25, .01, .3, 1.1, m(L.ROLLER, 0xc9ced2, .5), { nc: 1 }).box(s * .315, .17, 0, .008, .035, 1.7, MT.white, { nc: 1 }); g.box(s * .17, .72, .8, .16, .06, .12, m(L.LAMP, 0x3a78ff), { nc: 1 }); for (const z of [.72, -.45, -.68]) wheel(g, s * .28, z, .12); g.rod([s * .1, .73, -.85], [s * .1, .8, .75], .015, MT.metal, 4); } for (let i = 0; i < 9; i++) g.rod([-.1, .735 + i * .008, -.75 + i * .17], [.1, .735 + i * .008, -.75 + i * .17], .01, MT.metal, 4); lights(g, .62, 2.06, .2); },
+  police(g) { CARS.car(g, pm(0xf4f6f7)); for (const s of [-1, 1]) { g.box(s * .284, .14, 0, .006, .08, .9, m(L.PAINT, 0x1c4fa8, 1), { nc: 1 }); g.box(s * .1, .45, -.02, .16, .05, .09, m(L.LAMP, s < 0 ? 0xff2020 : 0x2a62ff), { nc: 1 }); } g.box(0, .272, .44, .3, .006, .2, m(L.PAINT, 0x1c4fa8, 1), { nc: 1 }); },
+  amb(g) { g.rbox(0, .11, -.18, .62, .66, 1.12, .05, pm(0xf6f7f5)); g.rbox(0, .1, .58, .58, .44, .5, .09, pm(0xf6f7f5), p => [p[0], p[1], p[2] - (p[1] > 0 && p[2] > 0 ? p[1] * .5 : 0)]); g.rbox(0, .33, .62, .52, .18, .28, .05, GLS); for (const s of [-1, 1]) { g.box(s * .313, .3, -.18, .008, .07, 1.1, pm(0xe0392b), { nc: 1 }).box(s * .316, .43, -.18, .008, .2, .07, pm(0xe0392b), { nc: 1 }).box(s * .316, .495, -.18, .008, .07, .2, pm(0xe0392b), { nc: 1 }).box(s * .18, .77, .25, .14, .06, .1, m(L.LAMP, 0xff3020), { nc: 1 }); wheel(g, s * .27, .52, .11); wheel(g, s * .27, -.45, .11); } lights(g, .6, 1.62, .18); },
+  bus(g) { const Y = pm(0xf2b01e); g.rbox(0, .1, 0, .64, .72, 2.1, .07, Y); for (const s of [-1, 1]) { g.box(s * .318, .45, 0, .012, .2, 1.86, m(L.GLASS, 0x22323c), { nc: 1 }).box(s * .321, .32, 0, .006, .03, 2, MT.black, { nc: 1 }); for (let i = 0; i < 7; i++) g.box(s * .324, .45, -.9 + i * .3, .006, .2, .03, Y, { nc: 1 }); wheel(g, s * .29, .68, .12); wheel(g, s * .29, -.66, .12); } g.box(0, .42, 1.046, .54, .26, .012, GLS, { nc: 1 }).box(0, .82, 0, .4, .035, 1, pm(0xeceae2), { nc: 1 }); lights(g, .64, 2.1, .2); },
+  ice(g) { g.rbox(0, .11, -.15, .62, .64, 1.1, .06, pm(0xf3a6bd)); g.rbox(0, .1, .58, .58, .44, .44, .08, pm(0xfaf6ec), p => [p[0], p[1], p[2] - (p[1] > 0 && p[2] > 0 ? p[1] * .5 : 0)]); g.rbox(0, .34, .6, .52, .17, .28, .05, GLS); for (const s of [-1, 1]) { g.box(s * .313, .38, -.2, .01, .22, .6, m(L.STORE, 0xffffff), { nc: 1 }).box(s * .36, .62, -.2, .12, .02, .66, m(L.CLOTH, 0xffffff, .2), { nc: 1 }); wheel(g, s * .27, .5, .11); wheel(g, s * .27, -.45, .11); } P.cone(g, 0, .74, -.25, .5); lights(g, .6, 1.58, .18); }
+};
+P.cone = (g, x, y, z, k) => { g.lathe(x, y, z, [[.03 * k, 0], [.22 * k, .5 * k]], 12, m(L.PAVER, 0xc98f4e, .25 * k)); g.lathe(x, y + .48 * k, z, [[.24 * k, 0], [.27 * k, .08 * k], [.2 * k, .2 * k], [.21 * k, .26 * k], [.13 * k, .38 * k], [.12 * k, .43 * k], [0, .58 * k]], 14, m(L.PLASTER, 0xfbf3e4, 1)); };
+P.jet = (g, k = 1) => g.at(0, 0, 0, 0, g => { const W = pm(0xf5f7f8), B = pm(0x1e6fb0), pr = [[0, -2.1], [.1, -1.9], [.24, -1.2], [.27, -.4], [.27, 1.2], [.22, 1.65], [.12, 1.95], [0, 2.05]], seg = 14, s0 = g.p.length / 3; for (let i = 0; i <= seg; i++) { const a = i / seg * Math.PI * 2; pr.forEach(([r, z]) => g.v([Math.cos(a) * r, .55 + Math.sin(a) * r + (z < -.6 ? (-.6 - z) * .1 : 0), z], [Math.cos(a), Math.sin(a), 0], 0, 0, Math.sin(a) < -.35 ? pm(0xc9d0d5) : W)); if (i) for (let j = 0; j < pr.length - 1; j++) { const A = s0 + (i - 1) * pr.length + j, D = s0 + i * pr.length + j; g.ix.push(A, D + 1, A + 1, A, D, D + 1); } } const wing = (x0, x1, y0, y1, z0, z1, z2, z3, th, mt) => { for (const s of [1, -1]) for (const q of [1, -1]) { const F = [[s * x0, y0 + q * th, z0], [s * x1, y1 + q * th * .4, z1], [s * x1, y1 + q * th * .4, z2], [s * x0, y0 + q * th, z3]]; (s * q > 0) ? g.face(F[0], F[1], F[2], F[3], [0, q, 0], [0, 0, 1, 1], mt) : g.face(F[3], F[2], F[1], F[0], [0, q, 0], [0, 0, 1, 1], mt); } }; wing(.2, 2.05, .42, .6, .6, -.35, -.62, -.35, .035, W); wing(.05, .8, .7, .78, -1.55, -1.95, -2.12, -2, .02, W); for (const q of [1, -1]) { const F = [[q * .025, .75, -1.35], [q * .012, 1.4, -1.95], [q * .012, 1.4, -2.2], [q * .025, .75, -2]]; q > 0 ? g.face(F[0], F[3], F[2], F[1], [1, 0, 0], [0, 0, 1, 1], B) : g.face(F[1], F[2], F[3], F[0], [-1, 0, 0], [0, 0, 1, 1], B); } for (const s of [-1, 1]) { g.rod([s * .75, .33, .0], [s * .75, .33, .5], .1, W, 10); g.rod([s * .75, .33, .49], [s * .75, .33, .505], .085, MT.black, 10); for (let i = 0; i < 12; i++) g.box(s * .268, .58, -.7 + i * .18, .012, .06, .07, GLS, { nc: 1 }); } g.box(0, .66, 1.62, .3, .07, .16, GLS, { nc: 1 }); for (const [x, z] of [[0, 1.4], [-.3, -.1], [.3, -.1]]) g.box(x, 0, z, .05, .3, .12, MT.black, { nc: 1 }); }, k);
+
+
+// ================= 건물 =================
+const HOUSES = [[m(L.SIDING, 0xe9e4d8, .9), 0x5a5f66], [m(L.BRICK, 0xa8644a, 1.1), 0x4c4a4b], [m(L.SIDING, 0x9fb4c0, .9), 0x3e4a55], [m(L.PLASTER, 0xeedfc3, 1.8), 0x9a5438], [m(L.SIDING, 0xb9c3a5, .9), 0x6a5648]];
+const lot = (g, s, mt) => g.box(0, 0, 0, s * 4 - .04, .05, s * 4 - .04, mt, { nc: 1 });
+const Y0 = .05;
+const M = {
+  house(g, lv, k) {
+    const [wall, rc] = HOUSES[k % 5], roof = m(k % 5 === 3 ? L.CLAY : L.SHINGLE, rc, 1), st = lv === 1 ? 1 : 2, H = FH * st, w = lv === 3 ? 2.5 : 2.15, z = -.35; lot(g, 1, MT.grass);
+    g.at(0, Y0, 0, 0, g => {
+      const bx = -.35 + (lv === 3 ? .1 : 0), D = 1.75; g.box(bx, 0, z, w + .06, .1, D + .06, m(L.STONE, 0x9c958a, 1)); g.box(bx, .1, z, w, H, D, wall, { notop: 1 }); g.gable(bx, H + .1, z, w, .72, D, .16, roof, wall);
+      if (lv > 1) { g.box(bx - w * .27, .1, z + D / 2 + .16, w * .38, H, .36, wall, { notop: 1 }); g.gable(bx - w * .27, H + .1, z + D / 2 - .1, w * .38, .42, .9, .1, roof, wall, 'z'); P.window(g, bx - w * .27, FH + .32, z + D / 2 + .35, .5, .42); P.window(g, bx - w * .27, .34, z + D / 2 + .35, .5, .45); }
+      g.box(bx + w * .3, H + .45, z - .3, .24, .62, .24, m(L.BRICK, 0x8f5745, .8), { nc: 1 }).box(bx + w * .3, H + 1.07, z - .3, .3, .05, .3, MT.conc, { nc: 1 });
+      const f = z + D / 2 + .005; P.door(g, bx + .18, .1, f, .32, .62, [0x7c2f22, 0x2f5a45, 0xc9b26a, 0x5c3a22, 0x27455f][k % 5]); g.box(bx + .18, 0, f + .22, .62, .1, .42, MT.conc).box(bx + .18, .84, f + .2, .78, .045, .48, roof, { nc: 1 }); for (const s of [-.27, .27]) g.cyl(bx + .18 + s, .1, f + .36, .028, .028, .75, 6, MT.white, { nc: 1 }); g.box(bx + .4, .66, f + .02, .05, .08, .05, MT.lamp, { nc: 1 });
+      if (lv === 1) P.window(g, bx - .55, .34, f, .52, .42); P.window(g, bx + .76, .34, f, .42, .42); if (lv > 1) { P.window(g, bx + .18, FH + .32, f, .4, .42); P.window(g, bx + .76, FH + .32, f, .42, .42); }
+      for (let s = 0; s < st; s++) { P.window(g, bx + w / 2 + .005, s * FH + .34, z + .35, .4, .42, Math.PI / 2); P.window(g, bx - w / 2 - .005, s * FH + .34, z + .3, .4, .42, -Math.PI / 2); P.window(g, bx - w / 2 - .005, s * FH + .34, z - .4, .4, .42, -Math.PI / 2); P.window(g, bx - .4, s * FH + .34, z - D / 2 - .005, .5, .42, Math.PI); P.window(g, bx + .5, s * FH + .34, z - D / 2 - .005, .5, .42, Math.PI); }
+      const gx = bx + w / 2 + .42; g.box(gx, 0, z - .1, .92, .78, 1.3, wall); g.box(gx, .78, z - .1, 1, .05, 1.38, MT.white, { nc: 1 }); g.panel(gx, 0, z + .56, .72, .62, m(L.ROLLER, 0xf0eee8), [.0, 0, 1, .6]); g.flat(gx, .006, 1.02, .82, 1.75, MT.conc); g.at(gx, 0, 1.05, 0, g => CARS.car(g, pm([0x9c2a24, 0x2a4a72, 0xd8dadb, 0x3b3f44, 0x6d7a52][(k + lv) % 5])), .95);
+      g.flat(bx + .18, .006, 1.35, .3, 1.15, MT.paver); P.hedge(g, bx - .62, 1.86, 1.35, .13); P.hedge(g, -1.88, .55, .13, 2.6); P.tree(g, -1.35, 1.25, .85, k % 2 ? 0 : 3); P.tree(g, 1.45, -1.55, .8, k % 3 === 0 ? 1 : 0); for (let i = 0; i < 4; i++) P.bush(g, bx - .95 + i * .22, f + (lv > 1 ? .5 : .12), .09, i % 2 ? 0x4a7331 : 0xb5567a);
+      if (lv === 3) { g.box(-.9, 0, -1.6, 1.4, .04, .6, m(L.STONE, 0xd8d2c4, .6), { nc: 1 }); g.flat(-.9, .045, -1.6, 1.2, .42, MT.water); }
+    });
+  },
+  villa(g, lv, k) {
+    const n = 3 + lv, H = FH * n, tint = [0xa9674d, 0xc9b79a, 0x8c8f92][k % 3], w = 2.9, d = 2.3, wall = wm(L.BRICKWIN, tint, .72); lot(g, 1, MT.paver);
+    g.at(0, Y0, -.3, 0, g => {
+      g.box(0, 0, 0, w, H, d, wall); g.box(0, 0, 0, w + .05, .14, d + .05, m(L.STONE, 0x8d877d, .9), { nc: 1 }); for (const s of [-1, 1]) for (const q of [-1, 1]) g.box(s * w / 2, 0, q * d / 2, .14, H, .14, m(L.STONE, 0xd5cbb8, .7), { nc: 1 }); g.box(0, H - .04, 0, w + .16, .09, d + .16, MT.conc, { nc: 1 }); P.roofStuff(g, 0, H + .05, 0, w, d);
+      for (let f = 1; f < n; f++) for (const s of [-1, 1]) { const y = f * FH; g.box(s * .82, y - .03, d / 2 + .16, .86, .05, .34, MT.conc, { nc: 1 }); g.box(s * .82, y + .02, d / 2 + .32, .86, .2, .015, m(L.GLASS, 0x9fb6bf), { nc: 1 }); g.rod([s * .82 - .43, y + .23, d / 2 + .32], [s * .82 + .43, y + .23, d / 2 + .32], .012, MT.rail, 4); if ((f + k) % 2 && s > 0) P.bushAt(g, s * .82 + .2, y + .05, d / 2 + .2); }
+      g.box(0, 0, d / 2 + .06, .8, FH, .14, m(L.STONE, 0xcfc6b5, .8), { nc: 1 }); g.panel(0, .02, d / 2 + .14, .56, .66, m(L.STORE), [.05, .1, .95, .88]); g.box(0, FH - .1, d / 2 + .3, 1, .05, .55, MT.dark, { nc: 1 });
+    });
+    g.at(0, Y0, 0, 0, g => { P.flowers(g, -1.35, 1.5, .9, .3, 12, [0xd05a6e, 0xe8c04a, 0xf0ece4]); P.flowers(g, 1.35, 1.5, .9, .3, 12, [0xb56ad0, 0xe8c04a, 0xf0ece4]); P.tree(g, -1.72, .4, .8, 0); P.tree(g, 1.72, -.5, .85, 3); P.lamp(g, .62, 1.72); P.bench(g, -.62, 1.55); });
+  },
+  apt(g, lv, k) {
+    const n = 8 + lv * 4, c = [0x3f6f95, 0xa65f3e, 0x4c7a62][k % 3]; lot(g, 2, MT.grass);
+    const tower = (x, z, f, ry) => g.at(x, Y0, z, ry, g => { const w = 3, d = 1.9, H = f * FH; g.box(0, 0, 0, w, H, d, wm(L.APTWIN, 0xe8e5de, .75)); for (const s of [-1, 0, 1]) g.box(s * (w / 2 - .06), 0, 0, .3, H + .3, d + .14, m(L.PLASTER, s ? c : 0xf0eee9, 2), { nc: 1 }); for (let i = 1; i < f; i++) for (const s of [-1, 1]) { g.box(s * .7, i * FH - .02, d / 2 + .14, 1.06, .045, .3, MT.white, { nc: 1 }); g.box(s * .7, i * FH + .02, d / 2 + .28, 1.06, .2, .015, m(L.GLASS, 0x86a4b4), { nc: 1 }); } g.box(0, 0, 0, w + .3, FH * 1.1, d + .5, m(L.STONE, 0xb3aa9a, 1)); g.panel(0, .02, d / 2 + .262, 1.2, .74, m(L.STORE), [0, .1, 2, .88]); g.box(0, FH * 1.1 - .05, d / 2 + .5, 1.6, .06, .7, MT.dark, { nc: 1 }); P.parapet(g, 0, H, 0, w, d, .22, m(L.PLASTER, c, 2)); g.box(0, H, -.1, 1.3, .85, 1, m(L.PLASTER, 0xeceae4, 2)); g.box(0, H + .85, -.1, 1.5, .07, 1.2, m(L.PLASTER, c, 2), { nc: 1 }); P.tank(g, 1.1, H, 0); g.rod([0, H + .9, 0], [0, H + 2, 0], .018, MT.steel, 5); g.rbox(0, H + 2, 0, .06, .06, .06, .03, TL); });
+    tower(-1.75, -2.2, n, 0); tower(1.9, -.9, n - 3, 0);
+    g.at(0, Y0, 0, 0, g => { g.flat(0, .008, 2.9, 7.8, 1.1, MT.asph); for (let i = 0; i < 8; i++) { g.flat(-3.4 + i * .8, .014, 3.1, .03, .7, MT.white); if (i % 3 !== 1) g.at(-3 + i * .8, .01, 3.05, Math.PI, g => CARS.car(g, pm([0xd9dcdd, 0x25292d, 0x8a2a26, 0x35577d, 0xb8b2a2][i % 5])), .72); } g.flat(-1.7, .01, .8, .5, 3, MT.paver).flat(1.9, .01, 1.5, .5, 1.6, MT.paver); g.box(-2.9, 0, .7, 1.5, .05, 1.1, m(L.STONE, 0xd8d2c4, .6), { nc: 1 }).flat(-2.9, .055, .7, 1.25, .85, MT.water); for (const [x, z, q] of [[-.7, .2, 0], [-.6, 1.3, 3], [.3, 1.6, 0], [3.6, 1.2, 0], [3.5, -2.6, 1], [2.4, -3.2, 0], [.6, -3.3, 1], [-3.7, 1.8, 3], [.2, -2.4, 0]]) P.tree(g, x, z, .95, q); P.hedge(g, 0, 2.25, 7.6, .14); P.bench(g, -.9, .8, 1.57); P.lamp(g, -1.2, 1.9); P.lamp(g, 1.4, 1.9); });
+  },
+  shop(g, lv, o) {   // 가게 공통: 1층 유리 진열창, 위층 창문, 처마, 간판
+    const st = lv + 1, w = 3, d = 2.3, H = FH * 1.15; lot(g, 1, MT.paver); g.at(0, Y0, -.42, 0, g => {
+      g.box(0, 0, 0, w, H, d, o.base); g.panel(-.42, .08, d / 2 + .01, 1.85, .86, m(L.STORE), [0, .1, 2, .92]); P.door(g, 1.02, 0, d / 2 + .01, .4, .8, o.door); g.panel(1.02, .3, d / 2 + .045, .24, .42, m(L.CURTAIN, 0x8fa9b5), [.12, .82, .4, .95]); g.box(-.42, 0, d / 2 + .03, 1.95, .09, .06, o.trim, { nc: 1 });
+      if (st > 1) g.box(0, H, 0, w - .02, FH * (st - 1), d - .02, wm(L.BRICKWIN, o.up, .74)); const T = H + FH * (st - 1); g.box(0, H - .02, .03, w + .12, .09, d + .16, o.trim, { nc: 1 }).box(0, T, 0, w + .14, .1, d + .14, o.trim, { nc: 1 }); P.parapet(g, 0, T + .1, 0, w, d, .2, o.base); P.ac(g, -.9, T + .1, -.5); g.sign(o.sign, -.1, H + .12, d / 2 + .1, 2.3, .36); P.awning(g, -.42, H - .06, d / 2 + .02, 2, ...o.awn); o.top && o.top(g, T + .1, d);
+    }); g.at(0, Y0, 0, 0, g => { P.tree(g, -1.72, 1.7, .7, 0); P.lamp(g, 1.75, 1.75); o.front && o.front(g); P.bush(g, 1.6, -1.7, .16); });
+  },
+  bakery(g, lv) { M.shop(g, lv, { base: m(L.BRICK, 0x9b5f45, 1.1), up: 0xa8674b, door: 0x4a2c1b, trim: m(L.WOOD, 0x6b4229, .8), awn: [0xb5442f, 0xf3e9d6], sign: 0, front(g) { P.parasol(g, -.85, 1.5, 0xe9dcc0); P.parasol(g, .1, 1.55, 0xb5442f); g.box(1.35, 0, 1.45, .02, .3, .2, MT.wood, { nc: 1 }); }, top(g, y) { g.box(.9, y, -.6, .3, .8, .3, m(L.BRICK, 0x8b5440, .8), { nc: 1 }); } }); },
+  ice(g, lv) { M.shop(g, lv, { base: m(L.PLASTER, 0xbfe0d6, 2), up: 0xe9c9cf, door: 0xc0567a, trim: MT.white, awn: [0xe486a6, 0xfbf7f2], sign: 1, front(g) { P.parasol(g, -.8, 1.5, 0xe486a6); P.parasol(g, .2, 1.5, 0x8fcfc0); }, top(g, y) { P.cone(g, .7, y, .1, 1.5); } }); },
+  toy(g, lv) { M.shop(g, lv, { base: m(L.PLASTER, 0x2f7f9c, 2), up: 0xd9b45a, door: 0xc0392b, trim: m(L.PLAIN, 0xf0c453), awn: [0xe0b03c, 0x2f6f8c], sign: 2, front(g) { for (let i = 0; i < 3; i++) g.lathe(-.9 + i * .28, .7 + i % 2 * .12, 1.3, [[0, 0], [.1, .08], [.11, .16], [0, .28]], 10, pm([0xd8443a, 0xf0c453, 0x3c7fc0][i])).rod([-.9 + i * .28, 0, 1.3], [-.9 + i * .28, .72, 1.3], .005, MT.dark, 3); }, top(g, y) { const F = m(L.CLOTH, 0xa8703f, .4), q = m(L.CLOTH, 0xe0bd8c, .4), s = (x, Y, z, r, mt) => g.rbox(x, Y, z, r * 2, r * 2, r * 2, r, mt); s(0, y, 0, .34, F); s(0, y + .52, .03, .26, F); s(0, y + .58, .22, .1, q); s(-.2, y + .92, 0, .09, F); s(.2, y + .92, 0, .09, F); s(-.32, y + .28, .2, .11, F); s(.32, y + .28, .2, .11, F); s(-.18, y, .3, .13, q); s(.18, y, .3, .13, q); for (const x of [-.09, .09]) s(x, y + .8, .23, .028, MT.black); s(0, y + .69, .32, .035, MT.black); } }); },
+  book(g, lv) { M.shop(g, lv, { base: m(L.STONE, 0xcbbd9f, 1.1), up: 0xbfae8e, door: 0x25493c, trim: m(L.WOOD, 0x27493d, .8), awn: [0x27493d, 0xe9e0c6], sign: 3, front(g) { g.box(-.9, 0, 1.3, .8, .32, .26, MT.wood, { nc: 1 }); for (let i = 0; i < 9; i++) g.box(-1.24 + i * .085, .32, 1.3, .06, .16, .2, m(L.PLAIN, [0x9c3a30, 0x2f5d86, 0xd9b04c, 0x3f7051][i % 4]), { nc: 1 }); P.bench(g, .2, 1.45); } }); },
+  fire(g) {
+    lot(g, 1, MT.conc); g.at(0, Y0, -.55, 0, g => { const w = 3.3, d = 2.2; g.box(.0, 0, 0, w, 1.15, d, m(L.BRICK, 0xa53d2e, 1.1)); g.box(.45, 1.15, -.1, 2.4, FH, d - .2, wm(L.OFFICE, 0xd9d2c6, .8)); g.box(0, 1.12, 0, w + .1, .08, d + .1, MT.white, { nc: 1 }); P.parapet(g, .45, 1.15 + FH, -.1, 2.4, d - .2, .15); P.ac(g, .8, 1.15 + FH, -.4); for (const x of [-.12, 1.02]) { g.box(x, 0, d / 2 + .01, 1.02, 1, .06, MT.white, { nc: 1 }); g.panel(x, 0, d / 2 + .045, .9, .92, m(L.ROLLER, 0xc23327), [0, 0, 1, 1]); } g.sign(4, .45, 1.32, d / 2 - .06, 1.7, .3); g.box(-1.3, 0, .2, .75, 3.1, .85, wm(L.BRICKWIN, 0xa53d2e, .75)); g.hip(-1.3, 3.1, .2, .75, .4, .85, .1, m(L.SHINGLE, 0x44474b, .8)); g.box(1.4, 1.15 + FH, -.7, .05, 1.1, .05, MT.metal, { nc: 1 }); });
+    g.at(1.02, Y0, 1.02, 0, g => CARS.fire(g), .9); g.at(0, Y0, 0, 0, g => { for (const x of [-.7, .45, 1.6]) g.flat(x, .008, 1.25, .05, 1.4, m(L.PLAIN, 0xe3b53a)); P.lamp(g, -1.75, 1.75); P.bush(g, -1.6, 1.1, .18); });
+  },
+  police(g) {
+    lot(g, 1, MT.paver); g.at(0, Y0, -.5, 0, g => { const w = 3.2, d = 2.2; g.box(0, 0, 0, w, FH * 3, d, wm(L.OFFICE, 0xdfe3e6, .8)); for (const y of [FH, FH * 2]) g.box(0, y - .07, 0, w + .03, .14, d + .03, m(L.PLAIN, 0x1f4c8f), { nc: 1 }); g.box(-1.1, 0, .1, .9, FH * 3.7, d + .12, m(L.CONC, 0x8f979d, 1.4)); P.roofStuff(g, .4, FH * 3, 0, 2.3, d); g.box(.5, 0, d / 2 + .2, 1.3, FH, .4, wm(L.CURTAIN, 0x8fa6b2, .43)); g.box(.5, FH, d / 2 + .3, 1.6, .06, .7, m(L.PLAIN, 0x1f4c8f), { nc: 1 }); g.sign(5, .5, FH + .09, d / 2 + .62, 1.4, .26); g.rbox(-1.1, 2.35, d / 2 + .1, .5, .5, .08, .04, m(L.CHROME, 0xe0b94c), p => [p[0] * (1 - Math.max(0, -p[1]) * 1.4), p[1], p[2]]); for (let i = 0; i < 2; i++) g.rod([-.9 + i * .3, FH * 3.7, 0], [-.9 + i * .3, FH * 3.7 + 1.1 - i * .3, 0], .015, MT.steel, 4); });
+    g.at(-1.1, Y0, 1.35, .15, g => CARS.police(g), .9); g.at(0, Y0, 0, 0, g => { g.rod([1.6, 0, 1.6], [1.6, 1.9, 1.6], .018, MT.metal, 5); g.box(1.42, 1.6, 1.6, .34, .22, .01, MT.white, { nc: 1 }); g.box(1.42, 1.71, 1.6, .1, .05, .014, m(L.PLAIN, 0xc0303c), { nc: 1 }).box(1.42, 1.66, 1.6, .1, .05, .014, m(L.PLAIN, 0x23468f), { nc: 1 }); P.flowers(g, 1.2, 1.2, .5, .25, 8, [0x4a6fc0, 0xf0ece4]); });
+  },
+  school(g) {
+    lot(g, 2, MT.grass); const W = wm(L.BRICKWIN, 0xb06a4c, .78); g.at(0, Y0, 0, 0, g => {
+      g.box(-.2, 0, -2.6, 7, FH * 3, 1.9, W); g.box(-2.95, 0, -.4, 1.5, FH * 2, 2.6, W); for (const [x, z, w, d, f] of [[-.2, -2.6, 7, 1.9, 3], [-2.95, -.4, 1.5, 2.6, 2]]) { g.box(x, f * FH, z, w + .14, .09, d + .14, MT.white, { nc: 1 }); P.parapet(g, x, f * FH + .09, z, w, d, .12); } P.ac(g, 2.4, FH * 3 + .09, -2.7); P.ac(g, -2.6, FH * 3 + .09, -2.7); for (let i = 0; i < 4; i++) g.at(1.1 + i * .42, FH * 3 + .09, -2.6, 0, g => g.face([-.18, .02, .5], [.18, .02, .5], [.18, .3, -.4], [-.18, .3, -.4], [0, .95, .3], [0, 0, .7, 1.5], m(L.CURTAIN, 0x2a4668)));
+      g.box(.2, 0, -1.6, 1.7, FH * 3.4, .5, m(L.STONE, 0xd9cdb6, 1.1)); g.panel(.2, 0, -1.34, 1.1, .8, m(L.STORE), [0, .1, 2, .9]); g.box(.2, .82, -1.1, 1.6, .07, .7, MT.white, { nc: 1 }); for (const s of [-.65, .65]) g.cyl(.2 + s, 0, -.82, .05, .05, .82, 10, MT.white, { nc: 1 }); g.sign(7, .2, 1.05, -1.33, 1.3, .34); g.box(.2, FH * 3.4, -1.9, 1, .8, 1, m(L.STONE, 0xd9cdb6, 1.1)); g.hip(.2, FH * 3.4 + .8, -1.9, 1, .7, 1, .1, m(L.SHINGLE, 0x3f5a50, .7)); P.clock(g, .2, FH * 3.4 + .4, -1.39, .27);
+      g.box(1, 0, 1.75, 5.2, .03, 3.5, m(L.PLASTER, 0xb5533c, 2), { nc: 1 }); g.flat(1, .035, 1.75, 4.2, 2.6, MT.grass); const ln = (x, z, w, d) => g.flat(x, .04, z, w, d, MT.white); ln(1, 1.75, .03, 2.6); ln(1, .45, 4.2, .03); ln(1, 3.05, 4.2, .03); ln(-1.1, 1.75, .03, 2.6); ln(3.1, 1.75, .03, 2.6); for (const s of [-1, 1]) g.at(1 + s * 2, .03, 1.75, s > 0 ? -Math.PI / 2 : Math.PI / 2, g => { g.rod([-.35, 0, 0], [-.35, .4, 0], .02, MT.white, 5).rod([.35, 0, 0], [.35, .4, 0], .02, MT.white, 5).rod([-.35, .4, 0], [.35, .4, 0], .02, MT.white, 5); });
+      for (const [x, z, k] of [[-3.6, 1.6, 0], [-2.6, 1.7, 3], [-3.6, 2.7, 0], [-2.4, 3.5, 2], [3.75, -1, 0], [3.7, .2, 3]]) P.tree(g, x, z, .95, k); g.rod([-1.5, 0, -.6], [-1.5, 2.2, -.6], .02, MT.metal, 5); g.box(-1.3, 1.9, -.6, .4, .26, .01, MT.white, { nc: 1 }); g.box(-1.3, 2.03, -.6, .1, .05, .014, m(L.PLAIN, 0xc0303c), { nc: 1 }).box(-1.3, 1.98, -.6, .1, .05, .014, m(L.PLAIN, 0x23468f), { nc: 1 }); P.bench(g, -2.1, 2.4, 1.57); P.lamp(g, -1.9, .3); g.flat(.2, .01, -.5, 1.1, 1.5, MT.paver);
+    });
+    g.at(-2.75, Y0, 3.62, Math.PI / 2, g => CARS.bus(g), .8);
+  },
+  hospital(g) {
+    lot(g, 2, MT.paver); const W = t => wm(L.OFFICE, t, .85); g.at(0, Y0, 0, 0, g => {
+      g.box(-1.9, 0, -1.6, 3.2, FH * 5, 2.9, W(0xf0f1ee)); g.box(1.8, 0, -1.9, 3.6, FH * 3, 2.3, W(0xe6ebea)); g.box(-1.9, 0, -.12, .6, FH * 5.6, .14, m(L.PLAIN, 0x2b8f86), { nc: 1 }); P.roofStuff(g, 1.8, FH * 3, -1.9, 3.6, 2.3); P.parapet(g, -1.9, FH * 5, -1.6, 3.2, 2.9, .12); g.cyl(-1.9, FH * 5, -1.6, 1.12, 1.12, .1, 28, m(L.CONC, 0x7c8488, 2), { nc: 1 }); g.disc(-1.9, FH * 5 + .105, -1.6, 1, 28, m(L.PLAIN, 0xf0f0ea)); g.disc(-1.9, FH * 5 + .11, -1.6, .92, 28, m(L.CONC, 0x6d757a, 2)); for (const [x, z, w, d] of [[-.25, 0, .13, .8], [.25, 0, .13, .8], [0, 0, .45, .13]]) g.flat(-1.9 + x, FH * 5 + .115, -1.6 + z, w, d, MT.white);
+      g.box(1, 0, .1, 4, FH * 1.3, 1.7, wm(L.CURTAIN, 0x9ec3c4, .5, FH * 1.3)); g.box(1, FH * 1.3, .1, 4.2, .09, 1.9, MT.white, { nc: 1 }); g.box(1, .82, 1.5, 1.9, .07, 1.2, MT.white, { nc: 1 }); for (const s of [-.8, .8]) g.cyl(1 + s, 0, 1.95, .05, .05, .82, 10, MT.metal, { nc: 1 }); g.sign(6, 1, FH * 1.3 + .09, .9, 1.8, .4); const cr = m(L.LAMP, 0xd8342c); g.box(-2.8, FH * 4.1, -.13, .22, .74, .06, cr, { nc: 1 }).box(-2.8, FH * 4.1 + .26, -.13, .74, .22, .06, cr, { nc: 1 });
+      g.flat(-1.8, .008, 2.7, 4.2, 2.3, MT.asph); for (let i = 0; i < 5; i++) { g.flat(-3.7 + i * .8, .014, 3.2, .03, 1, MT.white); if (i % 2) g.at(-3.3 + i * .8, .01, 3.2, 0, g => CARS.car(g, pm([0xd9dcdd, 0x35577d, 0x25292d][i % 3])), .75); } for (const [x, z, k] of [[2.2, 3, 0], [3.4, 3.2, 3], [3.6, 1.7, 0], [2.9, 2.2, 2]]) P.tree(g, x, z, .9, k); P.flowers(g, 1.6, 3.5, 1, .35, 14, [0xe8c04a, 0xf0ece4, 0xd05a6e]); P.bench(g, 2.6, 1.6); P.lamp(g, .2, 2.3); P.lamp(g, 3.7, .9);
+    }); g.at(-.35, Y0, 1.75, Math.PI / 2, g => CARS.amb(g), .85);
+  },
+  park(g) {
+    lot(g, 1, MT.grass); g.at(0, Y0, 0, 0, g => { for (let i = 0; i < 12; i++) { const a = i / 12 * 4 - 2 + .16; g.flat(a, .008 + i % 2 * .001, Math.sin(a * 1.1) * .5, .4, .5, MT.paver); } for (const [x, z, s, k] of [[-1.35, -1.3, 1.25, 0], [-.3, -1.5, 1, 3], [1.4, -1.35, 1.15, 0], [-1.45, 1.4, 1, 2], [1.5, 1.35, 1.1, 3], [.55, -1.7, .8, 1]]) P.tree(g, x, z, s, k, 2); P.bench(g, -.5, .62, Math.PI); P.bench(g, .5, -.35); P.lamp(g, 0, .95); P.lamp(g, 1.1, .1); P.flowers(g, .35, 1.5, 1, .4, 18, [0xd05a6e, 0xe8c04a, 0xf0ece4, 0x9a62c0]); for (let i = 0; i < 4; i++) P.bush(g, -.8 + i * .3, 1.75, .13); });
+  },
+  play(g) {
+    lot(g, 1, MT.grass); g.at(0, Y0, 0, 0, g => { g.box(0, 0, 0, 3.5, .03, 3.4, m(L.PLASTER, 0xb7694d, 1.5), { nc: 1 }); g.disc(.7, .035, .7, .9, 24, m(L.PLASTER, 0x4d86a0, 1.5)); const R = pm(0xd43f34), Y = pm(0xf0b429), B = pm(0x2f73b8), G = pm(0x4c9a53); for (const [a, b] of [[-1.3, -1.3], [-.6, -1.3], [-1.3, -.6], [-.6, -.6]]) g.cyl(a, .03, b, .035, .035, 1.35, 8, Y, { nc: 1 }); g.box(-.95, .68, -.95, .78, .05, .78, m(L.PLAIN, 0x3b4147)); g.hip(-.95, 1.38, -.95, .8, .4, .8, .1, R); for (const z of [-.6, -1.3]) g.rod([-1.3, .92, z], [-.6, .92, z], .015, B); const sl = []; for (let i = 0; i <= 8; i++) { const t = i / 8; sl.push([-.56 + t * 1.5, .7 - .62 * (t < .85 ? t / .85 : 1), -.95]); } for (let i = 0; i < 8; i++) { const a = sl[i], b = sl[i + 1], w = .17; g.face([a[0], a[1], a[2] + w], [b[0], b[1], b[2] + w], [b[0], b[1], b[2] - w], [a[0], a[1], a[2] - w], [.4, .9, 0], [0, 0, 1, 1], R); for (const s of [-w, w]) g.rod([a[0], a[1] + .05, a[2] + s], [b[0], b[1] + .05, b[2] + s], .025, R, 5); } for (let i = 0; i < 5; i++) g.rod([-1.55 + i * .05, .1 + i * .14, -1.1], [-1.55 + i * .05, .1 + i * .14, -.8], .014, B, 4); g.rod([-1.58, 0, -1.1], [-1.32, .75, -1.1], .018, B).rod([-1.58, 0, -.8], [-1.32, .75, -.8], .018, B);
+      for (const x of [-.0, 1.5]) g.rod([x, 0, .95], [x, 1, .7], .025, G).rod([x, 0, .45], [x, 1, .7], .025, G); g.rod([0, 1, .7], [1.5, 1, .7], .025, G); for (const x of [.4, .7, 1.05]) { for (const s of [-.08, .08]) g.rod([x + s, 1, .7], [x + s, .3, .7 + x * .15], .006, MT.metal, 3); g.box(x, .28, .7 + x * .15, .2, .025, .1, MT.black, { nc: 1 }); } g.box(-1, .03, 1, 1, .12, .9, MT.wood, { nc: 1 }).flat(-1, .155, 1, .86, .76, MT.sand); g.lathe(-1.1, .155, 1, [[.14, 0], [.1, .16]], 8, MT.sand); P.bench(g, .8, 1.6, Math.PI); P.tree(g, 1.65, -1.6, .85, 0); P.tree(g, -1.75, 1.75, .7, 3); P.lamp(g, 1.7, 1.7); });
+  },
+  fountain(g) {
+    lot(g, 1, MT.paver); g.at(0, Y0, 0, 0, g => { g.disc(0, .006, 0, 1.7, 32, m(L.STONE, 0xcbbca0, 1)); const S = m(L.STONE, 0xd8d2c6, 1); g.lathe(0, 0, 0, [[1.25, 0], [1.28, .22], [1.2, .26], [1.12, .26], [1.1, .12]], 28, S); g.disc(0, .18, 0, 1.11, 28, MT.water); g.lathe(0, .1, 0, [[.22, 0], [.12, .2], [.1, .5], [.56, .68], [.58, .74], [.5, .72]], 20, S); g.disc(0, .8, 0, .52, 20, MT.water); g.lathe(0, .78, 0, [[.08, 0], [.06, .3], [.26, .42], [.24, .44], [0, .42]], 16, S); g.hitbox(0, 0, 0, 1.8, .4, 1.8); for (const [x, z] of [[-1.55, -1.55], [1.55, -1.55], [-1.55, 1.55], [1.55, 1.55]]) { g.box(x, 0, z, .55, .2, .55, S); P.tree(g, x, z, .75, 2); } for (let i = 0; i < 4; i++) P.bench(g, Math.sin(i * Math.PI / 2) * 1.62, Math.cos(i * Math.PI / 2) * 1.62, i * Math.PI / 2 + Math.PI); });
+  },
+  pond(g) {
+    lot(g, 1, MT.grass); g.at(0, Y0, 0, 0, g => { const n = 28, R = i => 1.25 + Math.sin(i / n * Math.PI * 4 + 1) * .16 + Math.cos(i / n * Math.PI * 6) * .1; for (const [k, y, mt] of [[1.14, .01, MT.sand], [1, .03, MT.water]]) { const c = g.v([0, y, 0], [0, 1, 0], 0, 0, mt); for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, r = R(i % n) * k, q = g.v([Math.cos(a) * r, y, Math.sin(a) * r], [0, 1, 0], Math.cos(a) * r / mt.su, Math.sin(a) * r / mt.sv, mt); if (i) g.ix.push(c, q, q - 1); } } for (let i = 0; i < 9; i++) { const a = i * 2.4, r = R(Math.round((a % 6.283) / 6.283 * n) % n) * 1.08; g.blob(Math.cos(a) * r, .04, Math.sin(a) * r, g.r(.07, .17), MT.rock, 1, .7); } for (let i = 0; i < 16; i++) { const a = 3.6 + g.r(0, .9), r = 1.05 + g.r(0, .25); g.rod([Math.cos(a) * r, 0, Math.sin(a) * r], [Math.cos(a) * r + g.r(-.05, .05), g.r(.35, .6), Math.sin(a) * r], .012, m(L.LEAF, 0x6e8a3a, .4), 3); } for (let i = 0; i < 4; i++) g.disc(.5 + i % 2 * .22, .036, .3 + i * .13, .09, 8, m(L.LEAF, 0x4d8a3c, .6)); g.box(-.2, .08, 1.15, .4, .03, 1, MT.wood, { nc: 1 }); for (const [x, z] of [[-.36, .7], [-.04, .7], [-.36, 1.5], [-.04, 1.5]]) g.cyl(x, 0, z, .03, .03, .16, 6, MT.bark, { nc: 1 }); P.tree(g, 1.6, -1.55, 1.1, 0, 2); P.tree(g, -1.6, -1.5, 1, 3, 2); P.tree(g, 1.65, 1.6, .8, 1); P.bench(g, .8, 1.6, Math.PI); });
+  },
+  mill(g) { lot(g, 1, MT.grass); g.at(0, Y0, 0, 0, g => { const W = m(L.PLAIN, 0xf4f5f4); g.cyl(0, 0, 0, .5, .45, .1, 20, MT.conc, { nc: 1 }); g.lathe(0, .1, 0, [[.23, 0], [.19, 2.5], [.12, 7.2]], 16, W); g.hitbox(0, 0, 0, .4, 7, .4); g.rbox(0, 7.15, .05, .34, .34, .95, .13, W); P.door(g, 0, .1, .235, .2, .45, 0x6b7a84); g.rbox(0, 7.5, -.25, .06, .06, .06, .03, TL); g.box(1.2, 0, -1.1, .7, .55, .5, m(L.METAL, 0x5e7a62, .5)); P.fence(g, .7, -1.5, 1.7, -1.5, .4, MT.steel); P.fence(g, 1.7, -1.5, 1.7, -.7, .4, MT.steel); g.flat(0, .006, 1.2, .4, 1.6, MT.paver); P.tree(g, -1.5, -1.4, 1, 0); P.tree(g, -1.5, 1.3, .85, 3); P.tree(g, 1.5, 1.4, .8, 1); for (let i = 0; i < 6; i++) P.bush(g, -1.2 + i * .15, -.3 + i % 3 * .2, .1, 0xc9a43a); }); },
+  station(g) {
+    lot(g, 2, MT.paver); const S = m(L.STONE, 0xcfc0a2, 1.1); g.at(0, Y0, 0, 0, g => {
+      g.box(0, 0, .9, 7.4, FH * 2, 1.7, wm(L.BRICKWIN, 0xb98a68, .82)); g.box(0, 0, 1.05, 2.4, FH * 3, 1.9, S); g.box(0, FH * 2, .9, 7.6, .1, 1.9, MT.white, { nc: 1 }).box(0, FH * 3, 1.05, 2.6, .1, 2.1, MT.white, { nc: 1 }); g.gable(0, FH * 3 + .1, 1.05, 2.4, .6, 1.9, .1, m(L.SHINGLE, 0x4b5a5c, 1), S, 'z'); g.panel(0, .02, 2.01, 1.7, 1.3, m(L.STORE), [0, .1, 3, .92]); for (const x of [-1, -.35, .35, 1]) g.cyl(x, 0, 2.25, .07, .06, 1.4, 12, MT.white, { nc: 1 }); g.box(0, 1.4, 2.2, 2.4, .12, .5, MT.white, { nc: 1 }); g.sign(8, 0, 1.53, 2.02, 1.5, .34); P.clock(g, 0, FH * 3 + .25, 2.02, .25); for (const s of [-1, 1]) for (const q of [.12, .9]) P.ac(g, s * (2 + q), FH * 2 + .1, .8);
+      // 유리 아치 지붕 승강장
+      const seg = 14, r = 1.75, z0 = -2, xs = [-3.7, 3.7], G = m(L.CURTAIN, 0x9fbecb, .8); for (let i = 0; i < seg; i++) { const a = Math.PI * i / seg, b = Math.PI * (i + 1) / seg, A = [Math.cos(a) * r, Math.sin(a) * r + .7], B = [Math.cos(b) * r, Math.sin(b) * r + .7], n = [0, Math.sin((a + b) / 2), Math.cos((a + b) / 2)]; g.face([xs[0], A[1], z0 + A[0]], [xs[1], A[1], z0 + A[0]], [xs[1], B[1], z0 + B[0]], [xs[0], B[1], z0 + B[0]], n, [0, 0, 9, .7], G).face([xs[1], A[1], z0 + A[0]], [xs[0], A[1], z0 + A[0]], [xs[0], B[1], z0 + B[0]], [xs[1], B[1], z0 + B[0]], n.map(q => -q), [0, 0, 9, .7], G); for (let x = xs[0]; x <= xs[1] + .01; x += 1.85) g.rod([x, A[1], z0 + A[0] * 1.01], [x, B[1], z0 + B[0] * 1.01], .035, MT.white, 5); } for (let x = xs[0]; x <= xs[1] + .01; x += 1.85) for (const s of [-1, 1]) g.box(x, 0, z0 + s * r, .08, .7, .08, MT.white, { nc: 1 }); g.box(0, 0, -.75, 7.4, .16, .8, MT.conc, { nc: 1 }).box(0, 0, -3.3, 7.4, .16, .7, MT.conc, { nc: 1 }); for (const z of [-1.18, -2.92]) g.box(0, .16, z, 7.4, .01, .07, m(L.PLAIN, 0xe3b53a), { nc: 1 }); g.flat(0, .01, -2.05, 7.6, 1.7, m(L.ROCK, 0x7f7a74, 1)); for (const z of [-1.85, -2.25]) g.box(0, .02, z, 7.7, .05, .04, MT.metal, { nc: 1 });
+      for (const [x, z] of [[-3.3, 3], [3.3, 3], [-2, 3.3], [2, 3.3]]) P.tree(g, x, z, .85, 0); P.flowers(g, 0, 3.4, 1.6, .4, 20, [0xd05a6e, 0xe8c04a, 0xf0ece4]); P.lamp(g, -1.4, 2.9); P.lamp(g, 1.4, 2.9); for (const s of [-1, 1]) P.bench(g, s * 2.6, 2.2);
+    });
+  },
+  soccer(g) {
+    lot(g, 2, MT.conc); g.at(0, Y0, 0, 0, g => { for (let i = 0; i < 10; i++) g.flat(-2.7 + i * .6, .01, 0, .6, 4, m(L.GRASS, i % 2 ? 0x5f9a3c : 0x72ad49, 2.2)); const ln = (x, z, w, d) => g.flat(x, .016, z, w, d, MT.white); ln(0, 0, .04, 3.6); for (const s of [-1, 1]) { ln(s * 2.75, 0, .04, 3.6); ln(0, s * 1.8, 5.54, .04); ln(s * 1.95, 0, .04, 1.8); ln(s * 2.35, .9, .8, .04); ln(s * 2.35, -.9, .8, .04); } for (let i = 0; i < 28; i++) { const a = i / 28 * 6.283; ln(Math.cos(a) * .55, Math.sin(a) * .55, .1, .045); }
+      for (const s of [-1, 1]) { for (let r = 0; r < 5; r++) { g.box(0, 0, s * (2.25 + r * .3), 6.2, .2 + r * .22, .3, m(L.CONC, 0xb9bbbb, 1.6)); for (let i = 0; i < 24; i++) if (hash(i, r, s) > .12) g.box(-2.95 + i * .256, .2 + r * .22, s * (2.27 + r * .3), .19, .1, .12, m(L.PLAIN, r % 2 ? 0x2f66a8 : 0xc8453a), { nc: 1 }); } g.at(0, 1.75, s * 3.4, 0, g => { g.face([-3.2, 0, .5], [3.2, 0, .5], [3.2, .25, -1], [-3.2, .25, -1], s > 0 ? [0, 1, .2] : [0, 1, .2], [0, 0, 5, 1], m(L.METAL, 0xe6eaec, .8)).face([3.2, 0, .5], [-3.2, 0, .5], [-3.2, .25, -1], [3.2, .25, -1], [0, -1, 0], [0, 0, 5, 1], MT.steel); }); for (let i = 0; i < 5; i++) g.box(-3 + i * 1.5, 0, s * 3.75, .07, 1.85, .07, MT.white, { nc: 1 }); g.at(s * 2.8, 0, 0, s > 0 ? -Math.PI / 2 : Math.PI / 2, g => { for (const [a, b] of [[[-.45, 0, 0], [-.45, .42, 0]], [[.45, 0, 0], [.45, .42, 0]], [[-.45, .42, 0], [.45, .42, 0]], [[-.45, .42, 0], [-.45, 0, -.3]], [[.45, .42, 0], [.45, 0, -.3]]]) g.rod(a, b, .02, MT.white, 5); }); }
+      for (const [x, z] of [[-3.6, -3.6], [3.6, -3.6], [-3.6, 3.6], [3.6, 3.6]]) { g.cyl(x, 0, z, .07, .045, 3.6, 8, MT.steel, { nc: 1 }); g.at(x, 3.5, z, Math.atan2(-x, -z), g => { g.box(0, 0, 0, .9, .5, .08, MT.dark, { nc: 1 }); for (let i = 0; i < 8; i++) g.box(-.32 + i % 4 * .21, .06 + (i >> 2) * .22, .05, .16, .17, .03, m(L.LAMP, 0xf4f8ff), { nc: 1 }); }); } for (const s of [-1, 1]) for (let i = 0; i < 3; i++) P.tree(g, s * 3.6, -1.6 + i * 1.6, .8, i % 2 ? 3 : 0); });
+  },
+  fair(g) {
+    lot(g, 2, MT.paver); g.at(0, Y0, 0, 0, g => { const W = pm(0xf2f3f0);
+      for (const s of [-1, 1]) for (const q of [-1, 1]) g.rod([-1.6 + s * 1.3, 0, -2.2 + q * .55], [-1.6, 3.6, -2.2 + q * .28], .07, W, 8); g.box(-1.6, 0, -2.2, 2.6, .14, 1.5, m(L.PLASTER, 0x3f6f95, 2));
+      // 회전목마
+      g.cyl(-2.1, 0, 1.6, 1.15, 1.15, .14, 28, m(L.WOOD, 0xc09a66, .8)); g.cyl(-2.1, .14, 1.6, .2, .2, 1, 12, pm(0xe9c46a), { nc: 1 }); g.lathe(-2.1, 1.1, 1.6, [[1.25, 0], [1.25, .14], [.1, .8]], 24, (u) => m(L.CLOTH, Math.floor(u * 24) % 2 ? 0xc0392b : 0xf6efdf, .6)); g.lathe(-2.1, 1.88, 1.6, [[.05, 0], [.09, .08], [0, .22]], 8, m(L.CHROME, 0xe0b94c)); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283, x = -2.1 + Math.cos(a) * .85, z = 1.6 + Math.sin(a) * .85, y = .34 + i % 2 * .1; g.rod([x, .14, z], [x, 1.15, z], .014, m(L.CHROME, 0xe0b94c), 5); g.at(x, y, z, -a, g => { const c = pm([0xf5f1e8, 0x8a5a3a, 0x3b3f46, 0xd9b48a][i % 4]); g.rbox(0, 0, 0, .11, .13, .3, .05, c); g.rbox(0, .1, .16, .07, .17, .09, .03, c); g.rbox(0, .2, .22, .06, .07, .14, .03, c); for (const [a, b] of [[-.03, .1], [.03, .1], [-.03, -.1], [.03, -.1]]) g.rod([a, .02, b], [a, -.12, b * 1.4], .015, c, 4); g.box(0, .12, -.01, .1, .03, .12, pm(0xc0392b), { nc: 1 }); }); } for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; g.rbox(-2.1 + Math.cos(a) * 1.25, 1.13, 1.6 + Math.sin(a) * 1.25, .06, .06, .06, .03, MT.lamp); }
+      // 롤러코스터
+      const pt = t => { const a = t * 6.283; return [2.1 + Math.cos(a) * 1.35, 1.35 + Math.sin(a * 2 + .6) * .75 + Math.sin(a * 3) * .4, -.6 + Math.sin(a) * 2.7]; }, n = 64, R = pm(0xd8432f); for (let i = 0; i < n; i++) { const a = pt(i / n), b = pt((i + 1) / n), d = Math.hypot(b[0] - a[0], b[2] - a[2]), nx = (b[2] - a[2]) / d * .11, nz = -(b[0] - a[0]) / d * .11; for (const s of [-1, 1]) g.rod([a[0] + nx * s, a[1], a[2] + nz * s], [b[0] + nx * s, b[1], b[2] + nz * s], .024, R, 4); g.rod([a[0] - nx, a[1], a[2] - nz], [a[0] + nx, a[1], a[2] + nz], .014, W, 3); if (i % 4 === 0) g.rod([a[0], 0, a[2]], [a[0], a[1] - .02, a[2]], .03, W, 5); } for (let i = 0; i < 4; i++) { const a = pt(.1 + i * .022), b = pt(.105 + i * .022); g.at(a[0], a[1] + .02, a[2], Math.atan2(b[0] - a[0], b[2] - a[2]), g => { g.rbox(0, 0, 0, .24, .15, .3, .05, pm(0x2f73b8)); for (const s of [-.05, .05]) g.rbox(s, .12, 0, .08, .12, .08, .04, pm(0xe8b48c)); }); }
+      for (let i = 0; i < 3; i++) g.at(-.2, 0, 1 + i * .95, Math.PI / 2, g => { g.box(0, 0, 0, .7, .5, .5, m(L.WOOD, 0xd9b98a, .8)); g.panel(0, .22, .256, .56, .24, m(L.STORE), [.05, .2, .95, .6]); P.awning(g, 0, .72, -.25, .8, [0xc0392b, 0x2f73b8, 0xe0a52e][i], 0xf6efdf, .75); for (const s of [-.36, .36]) g.box(s, .5, .2, .02, .2, .02, MT.dark, { nc: 1 }); }); g.sign(10, -2.1, 1.1, 3.55, 2, .42); for (const s of [-1.1, 1.1]) g.cyl(-2.1 + s, 0, 3.52, .06, .06, 1.6, 8, pm(0xe9c46a), { nc: 1 }); for (const [x, z, k] of [[-3.6, -3.6, 0], [.3, -3.5, 3], [-3.6, .2, 0], [3.6, 3.4, 2], [1.2, 3.5, 0]]) P.tree(g, x, z, .85, k); P.lamp(g, -.9, .3); P.lamp(g, .5, 3.3); });
+  },
+  airport(g) {
+    lot(g, 2, MT.conc); g.at(0, Y0, 0, 0, g => { g.flat(0, .008, 1.7, 7.9, 4.4, MT.asph); for (let i = 0; i < 7; i++) g.flat(-3.4 + i * 1.12, .014, 3.35, .6, .08, MT.white); g.box(0, .012, 1.9, 7.8, .004, .05, m(L.PLAIN, 0xe3b53a), { nc: 1 }); g.box(-.7, 0, -2.4, 6.2, FH * 1.6, 2.1, wm(L.CURTAIN, 0x8fb4c4, .52, FH * 1.6)); const seg = 10; for (let i = 0; i < seg; i++) { const f = t => [FH * 1.6 + .12 + Math.sin(t * Math.PI) * .62 + t * .25, -1 - t * 2.9], a = f(i / seg), b = f((i + 1) / seg), l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = [0, -(b[1] - a[1]) / l, (b[0] - a[0]) / l]; g.face([-4, a[0], a[1]], [2.7, a[0], a[1]], [2.7, b[0], b[1]], [-4, b[0], b[1]], n, [0, 0, 5, .4], m(L.METAL, 0xf0f3f4, 1)).face([2.7, a[0], a[1]], [-4, a[0], a[1]], [-4, b[0], b[1]], [2.7, b[0], b[1]], n.map(q => -q), [0, 0, 5, .4], MT.white); } g.sign(9, -.7, FH * 1.6 - .42, -1.33, 1.8, .4); for (let i = 0; i < 6; i++) g.rod([-3.6 + i * 1.18, 0, -1.05], [-3.6 + i * 1.18, FH * 1.6 + .2, -1.1], .04, MT.white, 6);
+      g.lathe(3.2, 0, -2.9, [[.42, 0], [.3, .6], [.26, 3.6], [.62, 4.1], [.66, 4.2]], 18, m(L.CONC, 0xe2e4e3, 1.4)); g.hitbox(3.2, 0, -2.9, .6, 4, .6); g.cyl(3.2, 4.2, -2.9, .56, .68, .5, 10, wm(L.CURTAIN, 0x6f98ab, .42, .5), { nc: 1 }); g.cyl(3.2, 4.7, -2.9, .74, .6, .12, 18, MT.white, { nc: 1 }); g.rod([3.2, 4.8, -2.9], [3.2, 5.7, -2.9], .02, MT.steel, 4); g.rbox(3.2, 5.7, -2.9, .07, .07, .07, .035, TL); g.box(-1.6, .55, -.7, .34, .36, 1.3, m(L.METAL, 0xdfe4e6, .4), { nc: 1 }); g.box(-1.6, 0, -.2, .1, .55, .1, MT.dark, { nc: 1 }); for (let i = 0; i < 3; i++) g.rbox(1.6 + i * .42, .05, .1, .34, .24, .3, .03, pm([0xe0a52e, 0x9fb4c0, 0x9fb4c0][i])); }); g.at(-.9, Y0, 1.45, 0, g => P.jet(g, .95));
+  },
+  rocket(g) {
+    lot(g, 2, MT.conc); g.at(0, Y0, 0, 0, g => { g.cyl(0, 0, -.4, 1.7, 1.55, .3, 28, m(L.CONC, 0x9da0a0, 1.6)); g.cyl(0, .3, -.4, 1.1, 1.1, .02, 24, m(L.CONC, 0x5c5d5d, 1.4), { nc: 1 }); g.box(0, 0, 1.9, 1.3, .06, 2.4, m(L.CONC, 0x8b8e8e, 1.4), { nc: 1 }); for (let i = 0; i < 10; i++) g.box(-.62 + (i % 2) * 1.24, .06, .9 + (i >> 1) * .5, .1, .02, .28, m(L.PLAIN, 0xe3b53a), { nc: 1 });
+      const R = pm(0xb5402f), X = -1.35, Z = -.4, h = 7; for (const a of [-.3, .3]) for (const b of [-.3, .3]) g.rod([X + a, 0, Z + b], [X + a, h, Z + b], .04, R, 5); for (let i = 0; i < 10; i++) { const y = i * .7; for (const [p, q] of [[[-.3, -.3], [.3, -.3]], [[.3, -.3], [.3, .3]], [[.3, .3], [-.3, .3]], [[-.3, .3], [-.3, -.3]]]) { g.rod([X + p[0], y + .7, Z + p[1]], [X + q[0], y + .7, Z + q[1]], .022, R, 4); g.rod([X + p[0], y, Z + p[1]], [X + q[0], y + .7, Z + q[1]], .016, R, 4); } } for (const y of [2.6, 4.6]) g.box(X + .55, y, Z, .7, .08, .2, MT.steel, { nc: 1 }); g.rod([X, h, Z], [X, h + 1, Z], .02, MT.steel, 4); g.rbox(X, h + 1, Z, .08, .08, .08, .04, TL); g.hitbox(X, 0, Z, .7, 7, .7);
+      for (const [x, z] of [[2.7, -2.9], [2.7, -1.6]]) { g.rbox(x, .3, z, 1, 1, 1, .5, m(L.METAL, 0xf0f2f2, 1)); for (let i = 0; i < 4; i++) g.rod([x + Math.cos(i * 1.57 + .8) * .4, 0, z + Math.sin(i * 1.57 + .8) * .4], [x + Math.cos(i * 1.57 + .8) * .42, .7, z + Math.sin(i * 1.57 + .8) * .42], .03, MT.steel, 5); g.hitbox(x, 0, z, .8, 1.2, .8); } g.box(2.5, 0, 2.3, 2.4, 1.5, 2.4, m(L.METAL, 0xdfe5e8, .8)); g.gable(2.5, 1.5, 2.3, 2.4, .45, 2.4, .06, m(L.METAL, 0x3f6f95, .8), m(L.METAL, 0xdfe5e8, .8), 'z'); g.panel(2.5, 0, 3.51, 1.7, 1.3, m(L.ROLLER, 0xc9d0d4), [0, 0, 1.4, 1]); g.box(-2.7, 0, 2.6, 1.9, FH * 2, 1.5, wm(L.OFFICE, 0xe4e7e6, .8)); P.roofStuff(g, -2.7, FH * 2, 2.6, 1.9, 1.5); g.lathe(-2.4, FH * 2 + .5, 2.9, [[.02, 0], [.3, .1], [.42, .28]], 14, MT.white); for (const [x, z] of [[-3.6, -3.6], [3.6, .3], [-3.6, .6]]) { g.cyl(x, 0, z, .06, .04, 2.6, 6, MT.steel, { nc: 1 }); g.box(x, 2.6, z, .4, .22, .12, m(L.LAMP, 0xf4f8ff), { nc: 1 }); } });
+  },
+  castle(g) {
+    lot(g, 2, MT.grass); const S = m(L.STONE, 0xc3b8a4, 1.2), R = m(L.SHINGLE, 0x5d5478, .9), W = m(L.CURTAIN, 0x6d8796); g.at(0, Y0, 0, 0, g => {
+      const cren = (x, y, z, w, ax) => { const n = Math.round(w / .36); for (let i = 0; i < n; i++) { const q = -w / 2 + (i + .5) * w / n; g.box(ax ? x : x + q, y, ax ? z + q : z, ax ? .16 : .2, .2, ax ? .2 : .16, S, { nc: 1 }); } }, win = (x, y, z, ry = 0) => { g.at(x, y, z, ry, g => { g.box(0, -.03, 0, .3, .05, .06, MT.conc, { nc: 1 }); g.panel(0, 0, .02, .2, .42, W, [.12, .82, .4, .97]); g.cyl(0, .42, -.02, .13, .13, .02, 10, MT.conc, { nc: 1 }); }); };
+      const tw = (x, z, r, h) => { g.lathe(x, 0, z, [[r * 1.15, 0], [r, .4], [r, h], [r * 1.18, h + .15], [r * 1.18, h + .4]], 20, S); g.hitbox(x, 0, z, r * 1.6, h, r * 1.6); g.lathe(x, h + .38, z, [[r * 1.32, 0], [r * .7, r * 1.4], [.02, r * 3.1]], 20, R); g.rod([x, h + .3 + r * 3, z], [x, h + .85 + r * 3, z], .015, MT.dark, 4); g.box(x + .14, h + .62 + r * 3, z, .26, .16, .01, m(L.CLOTH, 0x8a4fb0, 1), { nc: 1 }); for (let i = 0; i < 4; i++) win(x + Math.sin(i * 1.57) * (r + .005), h * .72, z + Math.cos(i * 1.57) * (r + .005), i * 1.57); };
+      for (const s of [-1, 1]) { g.box(0, 0, s * 2.7, 5.4, 1.7, .5, S); cren(0, 1.7, s * 2.88, 5.2, 0); g.box(s * 2.7, 0, 0, .5, 1.7, 5.2, S); cren(s * 2.88, 1.7, 0, 5, 1); } for (const a of [-1, 1]) for (const b of [-1, 1]) tw(a * 2.8, b * 2.8, .58, 2.7);
+      g.box(0, 0, -.7, 2.8, 3.5, 2.2, S); cren(0, 3.5, .33, 2.8, 0); cren(0, 3.5, -1.72, 2.8, 0); g.hip(0, 3.5, -.7, 2.3, 1.5, 1.7, 0, R, .5); tw(-1.4, .3, .42, 4.2); tw(1.4, .3, .42, 4.2); tw(0, -1.7, .62, 5.4); for (let i = 0; i < 3; i++) for (const y of [1.3, 2.5]) win(-.7 + i * .7, y, .41); g.box(0, 0, .5, .8, 1, .2, MT.conc, { nc: 1 }); g.panel(0, 0, .61, .55, .8, m(L.DOOR, 0x5c3a22));
+      g.box(0, 0, 2.75, 1.5, 2.2, .8, S); cren(0, 2.2, 3.07, 1.5, 0); g.panel(0, 0, 3.16, .86, 1.15, m(L.WOOD, 0x5c3a22, .6), [0, 0, 1.4, 1.6]); g.cyl(0, 1.15, 3.12, .47, .47, .05, 14, MT.conc, { nc: 1 }); g.flat(0, .01, 3.55, 1, .8, MT.paver).flat(0, .01, 1.6, .9, 2, MT.paver); for (const [x, z] of [[-1.5, 1.6], [1.5, 1.6]]) { P.flowers(g, x, z, .9, .7, 16, [0x9a62c0, 0xf0ece4, 0xd05a6e]); } for (const s of [-1, 1]) { P.tree(g, s * 1.2, 3.55, .65, 1); P.lamp(g, s * .7, 3.6); }
+    });
+  },
+  light(g) {
+    lot(g, 1, MT.grass); g.at(0, Y0, 0, 0, g => { for (let i = 0; i < 9; i++) { const a = i * .7; g.blob(-.3 + Math.cos(a) * .95, .06, -.2 + Math.sin(a) * .95, g.r(.14, .3), MT.rock, 1, .7); } for (let i = 0; i < 6; i++) { const r = t => .62 - t * .045; g.cyl(-.3, i * .85, -.2, r(i), r(i + 1), .85, 24, m(L.PLASTER, i % 2 ? 0xb5382c : 0xf3f0e8, 1.6), { nocap: 1 }); } g.cyl(-.3, 5.1, -.2, .52, .52, .08, 24, MT.dark, { nc: 1 }); for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283, b = (i + 1) / 14 * 6.283, q = t => [-.3 + Math.cos(t) * .5, 0, -.2 + Math.sin(t) * .5], A = q(a), B = q(b); g.rod([A[0], 5.18, A[2]], [A[0], 5.42, A[2]], .01, MT.dark, 3).rod([A[0], 5.42, A[2]], [B[0], 5.42, B[2]], .012, MT.dark, 3); } g.cyl(-.3, 5.18, -.2, .3, .3, .5, 12, m(L.GLASS, 0x9fc0cc, .4), { nc: 1 }); g.cyl(-.3, 5.24, -.2, .14, .14, .36, 10, m(L.LAMP, 0xffe2a0), { nc: 1 }); g.lathe(-.3, 5.68, -.2, [[.4, 0], [.3, .12], [.05, .36], [.03, .5]], 16, pm(0xb5382c)); P.door(g, -.3, 0, .42, .26, .56, 0x2f5a45); for (const y of [1.5, 3]) P.window(g, -.3, y, .42 - y * .053, .16, .28);
+      const wl = m(L.PLASTER, 0xf0ece2, 1.6); g.box(1.15, 0, -.2, 1.1, .75, 1.1, wl, { notop: 1 }); g.gable(1.15, .75, -.2, 1.1, .42, 1.1, .1, m(L.CLAY, 0xb5553c, .8), wl); P.window(g, .95, .28, .355, .26, .3); P.door(g, 1.4, 0, .355, .26, .54, 0x27455f); P.fence(g, -1.8, 1.8, 1.8, 1.8, .24); P.fence(g, 1.8, 1.8, 1.8, -1.8, .24); P.tree(g, 1.5, -1.45, .8, 1); g.flat(.5, .006, 1.1, .35, 1.4, MT.paver); P.bush(g, .6, .7, .14); });
+  },
+  tree(g, lv, k) { lot(g, 1, MT.grass); g.at(0, Y0, 0, 0, g => { const T = [[0, 3, 0, 0], [1, 1, 1, 0], [2, 2, 2, 2]][k % 3]; [[-.75, -.7, 1.75], [.85, -.55, 1.45], [-.4, .95, 1.5], [1, .95, 1.15]].forEach(([x, z, s], i) => P.tree(g, x, z, s, T[i], 2)); for (let i = 0; i < 5; i++) P.bush(g, g.r(-1.6, 1.6), g.r(-1.6, 1.6), g.r(.08, .17), i % 2 ? 0x4a7331 : 0x6b8a35); g.blob(.2, .02, .2, .13, MT.rock, 1, .6); }); },
+  flower(g, lv, k) { lot(g, 1, MT.grass); g.at(0, Y0, 0, 0, g => { const cs = [[0xc8384e, 0xf0ece4, 0xe58aa0], [0xe8b93a, 0xf2d56a, 0xe07a2e], [0x8a56b8, 0xc79be0, 0xf0ece4]][k % 3]; g.disc(0, .008, 0, .62, 20, MT.paver); g.flat(0, .007, 0, .4, 3.9, MT.paver).flat(0, .0075, 0, 3.9, .4, MT.paver); for (const a of [-1, 1]) for (const b of [-1, 1]) { P.flowers(g, a * 1.08, b * 1.08, 1.25, 1.25, 46, a * b > 0 ? cs : cs.slice().reverse()); } if (k % 2) { g.lathe(0, 0, 0, [[.2, 0], [.1, .14], [.08, .35], [.26, .55], [.24, .6]], 14, m(L.STONE, 0xd8d2c6, 1)); g.blob(0, .66, 0, .22, m(L.LEAF, cs[0], .3), 1, .7); } else P.tree(g, 0, 0, .9, 1); }); }
+};
+P.bushAt = (g, x, y, z) => g.blob(x, y + .07, z, .08, MT.leaf, 0);
+P.clock = (g, x, y, z, r) => { g.at(x, y, z, 0, g => { const n = 20, F = (R, zz, mt) => { const c = g.v([0, 0, zz], [0, 0, 1], 0, 0, mt); for (let i = 0; i <= n; i++) { const a = i / n * 6.283, k = g.v([Math.cos(a) * R, Math.sin(a) * R, zz], [0, 0, 1], 0, 0, mt); if (i) g.ix.push(c, k - 1, k); } }; F(r, .01, MT.dark); F(r * .86, .015, m(L.LAMP, 0xf5efdc)); g.face([-.012, 0, .02], [.012, 0, .02], [.012, r * .65, .02], [-.012, r * .65, .02], [0, 0, 1], [0, 0, 1, 1], MT.black).face([0, -.012, .021], [r * .45, -.012, .021], [r * .45, .012, .021], [0, .012, .021], [0, 0, 1], [0, 0, 1, 1], MT.black); }); };
 
 // ---- 건물 목록 ----
 // cat: road 길, home 집, shop 가게, help 도움, fun 놀이, nature 자연, my 내 건물 / s: 크기(칸) / cost 값 / lv 열리는 도시 레벨 / pop 주민 / pay 가게 수입
@@ -206,30 +260,42 @@ const B = [
   { id: 'fountain', name: '분수 광장', cat: 'fun', s: 1, cost: 180, lv: 3, fun: 3, say: '분수 광장이에요. 물이 퐁퐁 솟아요.' },
   { id: 'soccer', name: '축구장', cat: 'fun', s: 2, cost: 500, lv: 5, fun: 6, say: '축구장이에요. 슛, 골인!' },
   { id: 'fair', name: '놀이공원', cat: 'fun', s: 2, cost: 1100, lv: 6, fun: 9, say: '놀이공원이에요. 대관람차가 빙글빙글 돌아요!' },
-  { id: 'castle', name: '보라 성', cat: 'fun', s: 2, cost: 1800, lv: 7, fun: 10, say: '보라 성이에요. 임금님이 살 것 같아요!' },
+  { id: 'castle', name: '돌 성', cat: 'fun', s: 2, cost: 1800, lv: 7, fun: 10, say: '커다란 돌 성이에요. 임금님이 살 것 같아요!' },
   { id: 'rocket', name: '로켓 기지', cat: 'fun', s: 2, cost: 2500, lv: 8, fun: 12, say: '로켓 기지예요. 삼, 이, 일, 발사!' },
   { id: 'tree', name: '나무', cat: 'nature', s: 1, cost: 10, lv: 1, eco: 1, vars: 3, quick: 1, say: '나무예요. 새들이 놀러 와요.' },
   { id: 'flower', name: '꽃밭', cat: 'nature', s: 1, cost: 10, lv: 1, eco: 1, vars: 6, quick: 1, say: '꽃밭이에요. 예쁜 꽃이 피었어요.' },
   { id: 'park', name: '공원', cat: 'nature', s: 1, cost: 70, lv: 1, eco: 3, fun: 1, say: '공원이에요. 강아지가 산책해요.' },
   { id: 'pond', name: '오리 연못', cat: 'nature', s: 1, cost: 110, lv: 2, eco: 4, say: '오리 연못이에요. 꽥꽥, 오리가 헤엄쳐요.' },
-  { id: 'mill', name: '풍차', cat: 'nature', s: 1, cost: 240, lv: 3, eco: 5, say: '풍차예요. 바람으로 빙글빙글 돌아요.' },
+  { id: 'mill', name: '풍력 발전기', cat: 'nature', s: 1, cost: 240, lv: 3, eco: 5, say: '풍력 발전기예요. 바람으로 전기를 만들어요.' },
   { id: 'light', name: '등대', cat: 'nature', s: 1, cost: 400, lv: 5, eco: 3, fun: 2, say: '등대예요. 밤에 배를 안내해요.' }
 ];
 const CATS = [
   { id: 'road', name: '길', ic: '🛣️' }, { id: 'home', name: '집', ic: '🏠' }, { id: 'shop', name: '가게', ic: '🥐' }, { id: 'help', name: '도움', ic: '🚒' }, { id: 'fun', name: '놀이', ic: '🎡' }, { id: 'nature', name: '자연', ic: '🌳' }, { id: 'my', name: '내 건물', ic: '🧱' }
 ];
-const PLATE = { shop: 0xe3dccb, help: 0xd5d9df, home: 0x9fce74, fun: 0xe9e0cc, my: 0xd9d4c6 };
+
 const ED = { w: 8, h: 14, d: 8 };   // 내 건물 크기
+// 내 건물 재료 18가지 (예전에 저장한 건물도 같은 번호로 그대로 열린다)
 const PAL = [C.white, C.cream, C.yellow, C.orange, C.red, C.pink, C.purple, C.blue, C.sky, C.teal, C.lime, C.dgreen, C.brown, C.dbrown, C.gray, C.black, C.win, C.lamp];
+const PALN = ['흰 벽', '크림 벽', '노란 나무벽', '기와', '빨간 벽돌', '분홍 벽', '보라 나무벽', '파란 철판', '하늘 나무벽', '청록 철판', '잔디', '풀', '나무', '짙은 나무', '콘크리트', '검은 벽', '유리창', '전등'];
+const PALM = [m(L.PLASTER, 0xf1efe8, 1.6), m(L.PLASTER, 0xead9b8, 1.6), m(L.SIDING, 0xe6bf5a, 1), m(L.CLAY, 0xc0633a, 1), m(L.BRICK, 0xa9503c, 1), m(L.PLASTER, 0xe3a3b4, 1.6), m(L.SIDING, 0x7d68ad, 1), m(L.METAL, 0x3f6fa8, 1), m(L.SIDING, 0x9cc3d6, 1), m(L.METAL, 0x2f8f86, 1), m(L.GRASS, 0x7fae4c, 2), m(L.LEAF, 0x44702f, .6), m(L.WOOD, 0xa87a4d, 1), m(L.WOOD, 0x5f3f28, 1), m(L.CONC, 0xb4b5b2, 1), m(L.PLAIN, 0x2b2f34, 1), m(L.CURTAIN, 0x9fbccb, .5), m(L.LAMP, 0xffd9a0, 1)];
 function designVox(str) { const v = new Vox(ED.w, ED.h, ED.d); for (let i = 0; i < v.a.length; i++) { const k = str.charCodeAt(i) - 97; if (k >= 0 && k < PAL.length) v.a[i] = PAL[k]; } return v; }
 function designStr(v) { let s = ''; for (const c of v.a) { const k = PAL.indexOf(c); s += k < 0 ? '.' : String.fromCharCode(97 + k); } return s; }
-// 건물 하나의 도형
-function buildGeo(id, lv, k, design) {
-  const g = new Geo(), def = B.find(b => b.id === id), v = id === 'my' ? designVox(design) : M[id](lv, k), plate = PLATE[def ? def.cat : 'my'];
-  if (plate) g.box(0, 0, 0, v.w * VS - 0.12, 0.07, v.d * VS - 0.12, plate);
-  voxGeo(v, g, plate ? 0.07 : 0.02);
-  let top = 0; for (let y = v.h - 1; y >= 0 && !top; y--) for (let i = 0; i < v.w * v.d; i++) if (v.a[i + y * v.w * v.d] >= 0) { top = y + 1; break; }
-  const geo = g.build(); geo.userData.h = top * VS; return geo;
+// 겉면만 그리고, 무늬가 옆 칸과 이어지게 한다
+function voxGeo(v, g = new Geo(), oy = 0) {
+  for (let y = 0; y < v.h; y++) for (let z = 0; z < v.d; z++) for (let x = 0; x < v.w; x++) { const c = v.get(x, y, z); if (c < 0) continue; const mt = PALM[Math.max(0, PAL.indexOf(c))], x0 = (x - v.w / 2) * VS, x1 = x0 + VS, y0 = y * VS + oy, y1 = y0 + VS, z0 = (z - v.d / 2) * VS, z1 = z0 + VS, u = mt.su, e = (dx, dy, dz) => v.get(x + dx, y + dy, z + dz) < 0;
+    if (e(0, 1, 0)) g.face([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], [0, 1, 0], [x0 / u, -z1 / u, x1 / u, -z0 / u], mt); if (y && e(0, -1, 0)) g.face([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [0, -1, 0], [x0 / u, z0 / u, x1 / u, z1 / u], mt);
+    const V = [y * VS / u, (y + 1) * VS / u]; if (e(0, 0, 1)) g.face([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1], [x0 / u, V[0], x1 / u, V[1]], mt); if (e(0, 0, -1)) g.face([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1], [-x1 / u, V[0], -x0 / u, V[1]], mt); if (e(1, 0, 0)) g.face([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [1, 0, 0], [-z1 / u, V[0], -z0 / u, V[1]], mt); if (e(-1, 0, 0)) g.face([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0], [z0 / u, V[0], z1 / u, V[1]], mt); } return g;
 }
-window.City = { model: (id, lv, k) => M[id](lv, k), VS, C, Vox, Geo, voxGeo, buildGeo, B, CATS, ED, PAL, designVox, designStr, hash, rgb };
+// 내 건물 본보기
+const TPL = [
+  v => { v.box(1, 0, 1, 6, 3, 5, C.cream); for (const x of [2, 5]) for (const z of [1, 5]) v.set(x, 1, z, C.win).set(x, 2, z, C.win); v.box(3, 0, 5, 4, 1, 5, C.dbrown); for (let k = 0; k < 4; k++) v.box(k, 4 + k, 0, 7 - k, 4 + k, 6, C.orange); v.set(2, 0, 7, C.dgreen).set(5, 0, 7, C.dgreen); },
+  v => { v.box(1, 0, 1, 6, 12, 6, C.gray); for (let y = 1; y < 12; y++) if (y % 3) for (let q = 2; q < 6; q++) v.set(q, y, 1, C.win).set(q, y, 6, C.win).set(1, y, q, C.win).set(6, y, q, C.win); v.box(2, 13, 2, 5, 13, 5, C.black).box(3, 0, 6, 4, 1, 6, C.win); },
+  v => { v.box(1, 0, 1, 6, 4, 5, C.red).box(2, 1, 5, 5, 2, 5, C.win).box(1, 5, 1, 6, 5, 5, C.white).box(1, 3, 6, 6, 3, 7, C.blue).set(3, 6, 3, C.lamp).set(4, 6, 3, C.lamp).box(2, 0, 5, 2, 2, 5, C.dbrown); },
+  v => { v.box(1, 0, 1, 6, 2, 6, C.white).box(2, 1, 6, 5, 1, 6, C.win).box(0, 3, 0, 7, 3, 7, C.brown).box(2, 4, 1, 6, 6, 4, C.white).box(3, 5, 4, 5, 5, 4, C.win).box(1, 7, 0, 7, 7, 5, C.black).box(0, 4, 6, 3, 4, 7, C.lime); }
+];
+function template(i) { const v = new Vox(ED.w, ED.h, ED.d); TPL[i % TPL.length](v); return v; }
+function buildGeo(id, lv, k, design) {
+  const g = new Geo(); if (id === 'my') { g.box(0, 0, 0, 3.96, .05, 3.96, MT.paver, { nc: 1 }); const v = designVox(design); voxGeo(v, g, .05); for (let z = 0; z < v.d; z++) for (let x = 0; x < v.w; x++) for (let y = 0, a = -1; y <= v.h; y++) { const f = v.get(x, y, z) >= 0; if (f && a < 0) a = y; if (!f && a >= 0) { g.col.push([(x - v.w / 2) * VS, a * VS + .05, (z - v.d / 2) * VS, (x + 1 - v.w / 2) * VS, y * VS + .05, (z + 1 - v.d / 2) * VS]); a = -1; } } } else M[id](g, lv, k); return g.build();
+}
+window.City = { VS, FH, C, Vox, Geo, m, MT, P, CARS, pm, paint, wheel, voxGeo, buildGeo, template, B, CATS, ED, PAL, PALN, designVox, designStr, hash, rgb };
 })();
