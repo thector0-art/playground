@@ -4,11 +4,14 @@
 const E = window.Engine, { L, WORLDS, SUBS } = window.Levels, R = window.Render, Snd = window.Sound, Q = window.Quiz, SP = window.Sprites, $ = id => document.getElementById(id);
 const KID = { siwoo: { name: '시우', lv: 'g6', diff: 'classic' }, yeonwoo: { name: '연우', lv: 'k7', diff: 'easy' }, rinwoo: { name: '린우', lv: 'k6', diff: 'easy' } };
 const NOTE = { easy: '목숨이 끝없고, 빠지면 방울이 구해 줘요. 적도 느려요.', normal: '목숨 5개. 빠지면 목숨이 줄지만 시간은 넉넉해요.', classic: '목숨 3개와 제한 시간! 옛날 게임 그대로예요.' };
+const NOTE_SAFE = { easy: '죽지 않아요! 빠지면 방울이 구해 줘요. 적도 느려요.', normal: '죽지 않아요! 적이 조금 더 빨라요.', classic: '죽지 않아요! 적이 가장 빨라요.' };
 const KEY = 'pipe-adventure-v1', ANIMALS = ['chick', 'rabbit', 'lamb', 'calf'], ANAME = ['병아리', '토끼', '아기 양', '송아지'];
 let save = { kid: 'siwoo', sound: true, diff: {}, prog: {} }; try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };
 const prog = (k = save.kid) => save.prog[k] || (save.prog[k] = { open: 0, clear: {}, star: {}, coins: 0, best: 0 });
 const diff = () => save.diff[save.kid] || KID[save.kid].diff;
+// 연우와 린우는 난이도를 바꿔도 죽지 않고, 그만둔 자리에서 이어서 한다
+const safeKid = () => KID[save.kid].lv !== 'g6', lives = () => safeKid() ? 0 : E.DIFF[diff()].lives;
 const G = { w: null, stage: 0, mode: 'title', lives: 3, score: 0, coins: 0, power: 0, cp: 0, paused: false };
 SP.build(); window.HD.build(); const cv = $('cv'), g = cv.getContext('2d'); let viewW = 400, touch = matchMedia('(pointer: coarse)').matches;
 
@@ -46,7 +49,7 @@ const drawKid = (c, id, pw = 1, pose = 'stand') => { const x = c.getContext('2d'
 function radio(box, items, get, set) {
   box.innerHTML = ''; items.forEach(([id, name, art]) => { const b = document.createElement('button'); b.setAttribute('role', 'radio'); b.dataset.id = id; if (art) { const c = document.createElement('canvas'); c.width = 96; c.height = 128; drawKid(c, id); b.append(c); } b.append(name); b.onclick = () => { set(id); Snd.fx('tap'); sync(); }; box.append(b); });
 }
-function sync() { document.querySelectorAll('#kids button').forEach(b => b.setAttribute('aria-checked', b.dataset.id === save.kid)); document.querySelectorAll('#diffs button').forEach(b => b.setAttribute('aria-checked', b.dataset.id === diff())); $('diffNote').textContent = NOTE[diff()]; store(); }
+function sync() { document.querySelectorAll('#kids button').forEach(b => b.setAttribute('aria-checked', b.dataset.id === save.kid)); document.querySelectorAll('#diffs button').forEach(b => b.setAttribute('aria-checked', b.dataset.id === diff())); $('diffNote').textContent = safeKid() ? NOTE_SAFE[diff()] : NOTE[diff()]; store(); }
 radio($('kids'), Object.keys(KID).map(k => [k, KID[k].name, true]), 0, id => { save.kid = id; if (KID[id].lv !== 'g6') Q.say(KID[id].name + ', 안녕!'); });
 radio($('diffs'), Object.keys(E.DIFF).map(k => [k, E.DIFF[k].name]), 0, id => { save.diff[save.kid] = id; });
 function title() { G.mode = 'title'; G.paused = false; demo(0); Snd.play('title'); Snd.speed(1); msg(''); sync(); show('title'); }
@@ -55,24 +58,25 @@ function map() {
   G.mode = 'map'; G.paused = false; msg(''); const p = prog(), wi = Math.min(3, Math.floor(p.open / 4)); demo(wi * 4); Snd.play('title'); Snd.speed(1); $('mapInfo').textContent = `${KID[save.kid].name} · 동전 ${p.coins} · 별 ${Object.keys(p.star).length}/16`;
   const box = $('worlds'); box.innerHTML = '';
   WORLDS.forEach((W, k) => { const d = document.createElement('div'); d.className = 'world'; d.style.setProperty('--c', W.color); const h = document.createElement('h3'); h.append(`${k + 1}. ${W.name}`); const a = SP.S[ANIMALS[k]][0], c = document.createElement('canvas'); c.width = a.width; c.height = a.height; c.getContext('2d').drawImage(a, 0, 0); if (!p.clear[k * 4 + 3]) c.className = 'no'; c.title = ANAME[k]; h.append(c); d.append(h); const s = document.createElement('div'); s.className = 'stages';
-    for (let j = 0; j < 4; j++) { const i = k * 4 + j, b = document.createElement('button'); b.innerHTML = `<b>${k + 1}-${j + 1}</b><small>${i > p.open ? '잠김' : SUBS[j + 1] + (p.star[i] ? ' ⭐' : p.clear[i] ? ' ✔' : '')}</small>`; b.disabled = i > p.open; if (i === p.open && !p.clear[i]) b.className = 'now'; b.onclick = () => { Snd.fx('tap'); G.cp = 0; begin(i); }; s.append(b); } d.append(s); box.append(d); });
+    for (let j = 0; j < 4; j++) { const i = k * 4 + j, b = document.createElement('button'); b.innerHTML = `<b>${k + 1}-${j + 1}</b><small>${i > p.open ? '잠김' : safeKid() && p.at && p.at[0] === i ? '▶ 이어서' : SUBS[j + 1] + (p.star[i] ? ' ⭐' : p.clear[i] ? ' ✔' : '')}</small>`; b.disabled = i > p.open; if (i === p.open && !p.clear[i]) b.className = 'now'; b.onclick = () => { Snd.fx('tap'); G.cp = 0; begin(i); }; s.append(b); } d.append(s); box.append(d); });
   show('map'); const n = box.querySelector('.now'); if (n) n.scrollIntoView({ block: 'nearest' });
 }
-function newRun() { const D = E.DIFF[diff()]; G.lives = D.lives; G.score = 0; G.coins = 0; G.banked = 0; G.power = 0; G.cp = 0; }
+function newRun() { G.lives = lives(); G.score = 0; G.coins = 0; G.banked = 0; G.power = 0; G.cp = 0; }
 let cardT = 0;
 function begin(i) {
-  G.stage = i; const l = L[i], D = E.DIFF[diff()]; if (!D.lives) G.lives = 0; else if (!G.lives) G.lives = D.lives; G.mode = 'card'; G.paused = false; clearIn(); Snd.play(''); Snd.prep(themeSong(l.theme)); if (l.arena) Snd.prep('boss'); window.Scene.get(l.theme); $('cardT').innerHTML = `월드 ${l.world}-${l.sub}<br>${WORLDS[l.world - 1].name} ${SUBS[l.sub]}`; drawKid($('cardC'), save.kid, G.power); $('cardL').textContent = D.lives ? `× ${G.lives}` : '목숨 끝없음'; show('card');
-  clearTimeout(cardT); cardT = setTimeout(() => { if (G.mode !== 'card') return; G.w = E.create(l, { diff: diff(), power: G.power, cp: G.cp, viewW }); G.w.score = G.score; G.w.coins = G.coins; E.camera(G.w, true); R.reset(); G.mode = 'play'; G.last = 0; show(''); song(); hud(true);
+  G.stage = i; const l = L[i], at = safeKid() && prog().at && prog().at[0] === i ? prog().at.slice(1, 3) : null; if (!lives()) G.lives = 0; else if (!G.lives) G.lives = lives(); if (at) G.cp = prog().at[3]; G.mode = 'card'; G.paused = false; clearIn(); Snd.play(''); Snd.prep(themeSong(l.theme)); if (l.arena) Snd.prep('boss'); window.Scene.get(l.theme); $('cardT').innerHTML = `월드 ${l.world}-${l.sub}<br>${WORLDS[l.world - 1].name} ${SUBS[l.sub]}`; drawKid($('cardC'), save.kid, G.power); $('cardL').textContent = lives() ? `× ${G.lives}` : at ? '아까 하던 곳부터 이어서!' : '목숨 끝없음'; show('card');
+  clearTimeout(cardT); cardT = setTimeout(() => { if (G.mode !== 'card') return; G.w = E.create(l, { diff: diff(), power: G.power, cp: G.cp, safe: safeKid(), at, viewW }); G.w.score = G.score; G.w.coins = G.coins; E.camera(G.w, true); R.reset(); G.mode = 'play'; G.last = 0; show(''); song(); hud(true);
     if (i === 0 && !G.cp) msg(touch ? '◀ ▶ 로 걷고, 점프를 길게 누르면 높이 뛰어요!' : '← → 이동, 스페이스 점프(길게 누르면 높이), X 불꽃', 4500); }, 1500);
 }
 const themeSong = th => th === 'icecave' ? 'under' : th;
 function song() { const w = G.w, th = w.zones[w.zone].theme; Snd.speed(w.time && w.time <= 60 ? 1.25 : 1); Snd.play(w.p.star ? 'star' : w.ents.some(e => e.boss && e.awake && !e.dead) ? 'boss' : themeSong(th)); }
 const hv = {}; function put(id, v) { if (hv[id] !== v) { hv[id] = v; $(id).textContent = v; } }
-function hud() { const w = G.w, l = L[G.stage]; put('hName', KID[save.kid].name); put('hLife', E.DIFF[w.diff].lives ? '♥ ' + G.lives : '♥ ∞'); put('hScore', String(w.score).padStart(6, '0')); put('hCoin', '× ' + w.coins); put('hWorld', l.world + '-' + l.sub); $('hTimeBox').hidden = !w.time && !E.DIFF[w.diff].time; put('hTime', String(w.time)); if (!$('pad').hidden) { $('bFire').classList.toggle('off', w.p.power < 2); const d = !E.pipeUnder(w) ; if ($('bDown').hidden !== (d || !!w.arena)) $('bDown').hidden = d || !!w.arena; } }
-function pause() { if (G.mode !== 'play' || G.paused) return; G.paused = true; clearIn(); Snd.pause(true); menu('잠깐 쉬는 중', '', '계속하기'); }
+function hud() { const w = G.w, l = L[G.stage]; put('hName', KID[save.kid].name); put('hLife', lives() ? '♥ ' + G.lives : '♥ ∞'); put('hScore', String(w.score).padStart(6, '0')); put('hCoin', '× ' + w.coins); put('hWorld', l.world + '-' + l.sub); $('hTimeBox').hidden = safeKid() || !E.DIFF[w.diff].time; put('hTime', String(w.time)); if (!$('pad').hidden) { $('bFire').classList.toggle('off', w.p.power < 2); const d = !E.pipeUnder(w) ; if ($('bDown').hidden !== (d || !!w.arena)) $('bDown').hidden = d || !!w.arena; } }
+function keep() { const w = G.w; if (G.mode !== 'play' || !safeKid() || w.zone || !['play', 'bubble'].includes(w.state)) return; prog().at = [G.stage, Math.floor((w.p.safeX + 6) / 16), Math.round(w.p.safeY / 16), w.cp]; store(); }
+function pause() { if (G.mode !== 'play' || G.paused) return; G.paused = true; keep(); clearIn(); Snd.pause(true); menu('잠깐 쉬는 중', '', '계속하기'); }
 function menu(t, p, go) { $('menuT').textContent = t; $('menuP').textContent = p; $('mGo').textContent = go; $('mRe').hidden = !G.paused; $('mSound').textContent = save.sound ? '🔊 소리 켜짐' : '🔇 소리 꺼짐'; show('menu'); }
 function resume() { Snd.pause(false); if (G.mode === 'over') { newRun(); map(); return; } G.paused = false; G.last = 0; show(''); }
-$('bPause').onclick = pause; $('mGo').onclick = resume; $('mRe').onclick = () => { Snd.pause(false); G.cp = 0; begin(G.stage); }; $('mMap').onclick = () => { Snd.pause(false); if (G.mode === 'over') newRun(); map(); };
+$('bPause').onclick = pause; $('mGo').onclick = resume; $('mRe').onclick = () => { Snd.pause(false); G.cp = 0; delete prog().at; begin(G.stage); }; $('mMap').onclick = () => { Snd.pause(false); if (G.mode === 'over') newRun(); map(); };
 $('mSound').onclick = () => { save.sound = !save.sound; store(); Snd.set(save.sound); Q.sound = save.sound; $('mSound').textContent = save.sound ? '🔊 소리 켜짐' : '🔇 소리 꺼짐'; };
 $('bStart').onclick = () => { Snd.init(); Snd.fx('ok'); newRun(); map(); }; $('bBack').onclick = title; $('eGo').onclick = map;
 document.addEventListener('visibilitychange', () => { if (document.hidden) { Q.stop(); if (G.mode === 'play') pause(); else Snd.pause(true); } else if (!G.paused) Snd.pause(false); });
@@ -81,8 +85,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { Q.s
 function onEvent(e) {
   const w = G.w; Snd.fx(e.s); R.event(w, e);
   switch (e.s) {
-    case 'life': if (E.DIFF[w.diff].lives) G.lives++; else w.score += 1000; break;
-    case 'coin': if (w.coins && w.coins % 100 === 0 && E.DIFF[w.diff].lives) { G.lives++; Snd.fx('life'); R.event(w, { s: 'life', x: e.x, y: e.y }); } break;
+    case 'life': if (lives()) G.lives++; else w.score += 1000; break;
+    case 'coin': if (w.coins && w.coins % 100 === 0 && lives()) { G.lives++; Snd.fx('life'); R.event(w, { s: 'life', x: e.x, y: e.y }); } break;
     case 'check': msg('중간 지점! 여기서부터 다시 할 수 있어요'); break;
     case 'hurry': msg('시간이 얼마 없어요!'); break;
     case 'across': msg('방울이 건너편으로 데려다 줄게요!'); break;
@@ -107,7 +111,7 @@ function answer(b, c) {
   if (q.done || b.classList.contains('bad')) return; tries++;
   if (c !== q.ans) { b.classList.add('bad'); Snd.fx('no'); $('qMsg').textContent = '아깝다! 다시 골라 볼까?'; if (q.lv !== 'g6') Q.say('아깝다! 다시 골라 볼까?'); return; }
   q.done = true; b.classList.add('good'); Snd.fx('ok'); const n = tries === 1 ? 30 : 10, p = prog(); G.coins += n; $('qMsg').textContent = tries === 1 ? `한 번에 정답! 별 하나와 동전 ${n}개` : `정답! 동전 ${n}개`; Q.stop(); if (q.lv !== 'g6') Q.say(tries === 1 ? '정답! 참 잘했어요!' : '정답이에요!');
-  if (tries === 1) p.star[G.stage] = 1; if (E.DIFF[diff()].lives && Math.floor(G.coins / 100) > Math.floor((G.coins - n) / 100)) G.lives++; p.clear[G.stage] = 1; p.open = Math.max(p.open, Math.min(15, G.stage + 1)); p.coins += G.w.coins - (G.banked || 0) + n; G.banked = G.coins; p.best = Math.max(p.best, G.score); store();
+  if (tries === 1) p.star[G.stage] = 1; if (lives() && Math.floor(G.coins / 100) > Math.floor((G.coins - n) / 100)) G.lives++; p.clear[G.stage] = 1; delete p.at; p.open = Math.max(p.open, Math.min(15, G.stage + 1)); p.coins += G.w.coins - (G.banked || 0) + n; G.banked = G.coins; p.best = Math.max(p.best, G.score); store();
   $('qNext').textContent = G.stage === 15 ? '축하 잔치로!' : '다음 스테이지로'; $('qNext').hidden = false; $('qNext').focus();
 }
 $('qRead').onclick = () => { if (q) { const d = q.done; q.done = false; Q.read(q); q.done = d; } };
@@ -118,7 +122,7 @@ function ending() { G.mode = 'end'; Snd.play('title'); const c = $('endC').getCo
 let acc = 0; const DT = 1000 / 60;
 function tick() {
   const w = G.w; if (!w) return;
-  if (G.mode === 'play' && !G.paused) { E.step(w, input()); for (const e of w.ev.slice()) if (onEvent(e)) break; if (G.mode === 'play' && w.state === 'play' && w.t % 10 === 0) song(); if (w.t < 3) G.roared = false; hud(); }
+  if (G.mode === 'play' && !G.paused) { E.step(w, input()); for (const e of w.ev.slice()) if (onEvent(e)) break; if (G.mode === 'play' && w.state === 'play' && w.t % 10 === 0) song(); if (w.t < 3) G.roared = false; if (w.t % 120 === 0) keep(); hud(); }
   else if (G.mode === 'title' || G.mode === 'map') { w.t++; w.camX = (Math.sin(G.demo++ / 2400 - Math.PI / 2) + 1) / 2 * (L[0].main * 16 - viewW); }
   else w.t++;
   R.tick();
