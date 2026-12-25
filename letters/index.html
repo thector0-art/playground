@@ -527,7 +527,7 @@ const TYPE={jb:'글자 만들기',sb:'낱말 만들기',so:'문장 만들기',no
 // 활동 한 줄을 풀어 묻는 말, 정답, 보기로 만든다. prev는 바로 앞의 쓰기 쪽(읽고 답하기에서 다시 읽는 문장)
 const near2=(n,lo=0,hi=50,step=1)=>{const o=[];for(const d of[1,-1,2,-2,3,-3]){const v=n+d*step;if(v>=lo&&v<=hi&&o.length<2)o.push(v)}return o};
 function round(line,prev){
-  const t=line.slice(0,2),rest=line.slice(3),a=rest.split(' '),q={t,ask:ASK[t]},num=(n,lo,hi,step)=>Object.assign(q,{ans:n,opt:[n,...near2(n,lo,hi,step)],ok:'num',say:nSino(n)+'!'});
+  const t=line.slice(0,2),rest=line.slice(3),a=rest.split(' '),q={t,line,ask:ASK[t]},num=(n,lo,hi,step)=>Object.assign(q,{ans:n,opt:[n,...near2(n,lo,hi,step)],ok:'num',say:nSino(n)+'!'});
   switch(t){
    case'jb':q.ch=a[0];q.say=a[0]+'!';break;
    case'sb':q.w=a[0];q.say=a[0]+'!';break;
@@ -638,7 +638,7 @@ const optBox=(q,o,i,x,y,w,h,bad,good,act)=>`<g role="button" tabindex="0" data-a
 const acting=()=>mode==='page'&&!!Q.act;
 const ZONE=()=>L.W>L.H?{ar:[24,24,1232,560],card:[214,44,852,520],who:[122,1158,570,1.12]}:{ar:[20,20,760,1030],card:[50,104,700,690],who:[190,600,1040,1.3]};
 function drawAct(){const el=$('play');if(!el)return;const{ar,card,who}=ZONE(),p=page(),[x,y,w,h]=card,R=Q.act.R;const sv=G(ar[0]+48,ar[1]+48,1,btn('home',0,0,28,'#fff',IC.home,'첫 화면'))+G(ar[0]+116,ar[1]+48,1,btn('grid',0,0,28,'#fff',IC.grid,'60일 지도'));
-  const hop=Q.cheer&&!calm?'hop':'',put=(X,g)=>`<g transform="translate(${X} ${who[2]}) scale(${who[3]})"><g class="${hop}">${g}</g></g>`;
+  const hop=Q.cheer&&!calm?'hop':'idle',put=(X,g)=>`<g transform="translate(${X} ${who[2]}) scale(${who[3]})"><g class="${hop}">${g}</g></g>`;
   el.innerHTML=`<svg x="${ar[0]}" y="${ar[1]}" width="${ar[2]}" height="${ar[3]}" viewBox="${L.W>L.H?'0 107 760 345':'70 -60 460 624'}" preserveAspectRatio="xMidYMid slice"><rect x="-200" y="-200" width="1200" height="1200" fill="${p.bg==='night'||p.bg==='space'?'#2b3482':p.bg==='cave'?'#5b4a96':'#a5e3ff'}"/>${BG[p.bg]()}</svg>`+put(who[0],WHO[Bk().hero]())+put(who[1],PAL[Bk().pal](light(),'walk'))+B(x,y+6,w,h,34,INK,'opacity=".14"')+B(x,y,w,h,34,'#fff')+
     `<g id="card">${drawCard()}</g>`+sv+B(ar[0]+ar[2]-104,ar[1]+22,84,52,26,'#fff')+TX(ar[0]+ar[2]-62,ar[1]+58,29,at+'쪽')}
 function redrawCard(){const el=$('card');if(el)el.innerHTML=drawCard()}
@@ -711,7 +711,7 @@ async function playActs(my,p){const sv=save[book],prev=prevOf(book,at-1),list=p.
     Q.cheer=0;sv.part={at,i:i+1};store()}
   Q.act=null;return true}
 function actDone(){const R=Q.act.R;if(R.end)return;R.end=true;redrawCard();beep([660,880,1100],.12);const r=Q.ok;Q.ok=null;r&&setTimeout(r,320)}
-function actMiss(){const R=Q.act.R;R.miss++;turn++;Q.read=-1;drawStrip();beep([220,180],.12,'triangle');say(TALK.again)}
+function actMiss(){const R=Q.act.R;R.miss++;window.ISLE_PLUS?.miss(book,R.q,page());turn++;Q.read=-1;drawStrip();beep([220,180],.12,'triangle');say(TALK.again)}
 function opt(i){const R=Q.act?.R;if(!R||R.end||!R.opt)return;if(R.opt[i]===R.q.ans)return actDone();if(!R.bad.includes(i))R.bad.push(i);if(R.bad.length>=(book==='rin'?1:2))R.show=true;redrawCard();actMiss()}
 function flip(i){const R=Q.act?.R,c=R?.cards?.[i];if(!c||R.lock||R.end||c.up||c.ok)return;c.up=true;turn++;Q.read=-1;redrawCard();beep([520],.08);const open=R.cards.filter(k=>k.up&&!k.ok);
   if(open.length<2){say(c.v+'!');return}
@@ -811,7 +811,7 @@ function speak(words,{rate=.85,on}={},my=sayId){
     const tick=k=>{clearTimeout(timer);if(cur+1<words.length)timer=setTimeout(()=>{go(cur+1);tick(1)},ms[Math.max(cur,0)]*k)};
     const begin=()=>{if(begun||over)return;begun=true;go(0);tick(1);clearTimeout(guard);guard=setTimeout(()=>fin(my===sayId),all*2.2+1800)};
     const silent=()=>{if(over)return;begin();clearTimeout(guard);guard=setTimeout(()=>fin(my===sayId),all+150)};
-    const ko=voices.find(v=>/^ko/i.test(v.lang));
+    const ko=voices.find(v=>/^ko/i.test(v.lang)&&/google/i.test(v.name))||voices.find(v=>/^ko/i.test(v.lang));
     if(!syn||typeof SpeechSynthesisUtterance==='undefined'||(voices.length&&!ko)){mute=true;silent();return}
     const talk=()=>{if(over||my!==sayId)return;
       try{utt=new SpeechSynthesisUtterance(words.join(' '));utt.lang='ko-KR';if(ko)utt.voice=ko;utt.rate=rate;utt.pitch=1;
@@ -843,7 +843,7 @@ function draw(){
   if(view==='home')root.innerHTML=defs+home()+`<g id="over">${overlay()}</g>`;
   else if(acting()){const[u,v,p,q]=L.st;root.innerHTML=defs+`<g id="play"></g>`+B(u,v,p,q,28,'#fff')+`<g id="strip"></g><g id="over">${overlay()}</g>`;drawAct();drawStrip()}
   else{const[a,b]=L.sc,[x,y,w,h]=L.bd,[u,v,p,q]=L.st;
-    root.innerHTML=defs+`<g transform="translate(${a} ${b})"><g clip-path="url(#cl)" id="scene"></g></g>`+B(x,y,w,h,28,'#fff')+`<rect id="pad" x="${x}" y="${y}" width="${w}" height="${h}" fill="transparent"/><g id="board"></g>`+B(u,v,p,q,28,'#fff')+`<g id="strip"></g><g id="over">${overlay()}</g>`;
+    root.innerHTML=defs+`<g transform="translate(${a} ${b})" clip-path="url(#cl)"><g id="scene"></g><g id="air" pointer-events="none">${mode==='stamp'?'':window.ISLE_PLUS?.air((mode==='review'?BOOKS[book].pages[day*2-2]:page()).bg)||''}</g></g>`+B(x,y,w,h,28,'#fff')+`<rect id="pad" x="${x}" y="${y}" width="${w}" height="${h}" fill="transparent"/><g id="board"></g>`+B(u,v,p,q,28,'#fff')+`<g id="strip"></g><g id="over">${overlay()}</g>`;
     paint()}}
 function paint(){drawScene();drawStrip();drawBoard()}
 function redrawOver(){$('over').innerHTML=overlay()}
@@ -856,8 +856,8 @@ const stampArt=b=>{const c=BOOKS[b].color,n=b==='rin'?8:10;return`<g>${b==='rin'
 const nextDay=b=>{for(let d=1;d<=DAYS(b);d++)if(!save[b].days[d])return d;return 0};
 function home(){
   const wide=isWide(),cw=wide?560:700,ch=wide?510:474,pos=wide?[[64,214],[656,214]]:[[50,214],[50,712]];
-  const bg=`<svg width="${L.W}" height="${L.H}" viewBox="0 0 760 560" preserveAspectRatio="xMidYMid slice">${BG.meadow()}</svg>`;
-  return bg+TX(L.W/2,116,wide?84:78,'반짝섬 글자 모험',INK,'middle','stroke="#fff" stroke-width="14" stroke-linejoin="round" paint-order="stroke"')+TX(L.W/2,172,30,'한글과 숫자를 배우는 60일 동화책',INK)+
+  const bg=`<svg width="${L.W}" height="${L.H}" viewBox="0 0 760 560" preserveAspectRatio="xMidYMid slice">${BG.meadow()}${window.ISLE_PLUS?.air('meadow')||''}</svg>`;
+  return bg+(window.ISLE_PLUS?.home(L)||'')+TX(L.W/2,116,wide?84:78,'반짝섬 글자 모험',INK,'middle','stroke="#fff" stroke-width="14" stroke-linejoin="round" paint-order="stroke"')+TX(L.W/2,172,30,'한글과 숫자를 배우는 60일 동화책',INK)+
    ['rin','yeon'].map((b,i)=>{const[x,y]=pos[i],k=BOOKS[b],d=nextDay(b),n=STAGE[b].length,cur=d?stageOf(b,d):n,did=Object.values(save[b].days).includes(today()),iw=cw-72,ih=ch-196;
     return`<g role="button" tabindex="0" data-act="open:${b}" aria-label="${k.title} 열기" transform="translate(${x} ${y})">${B(0,10,cw,ch,34,INK,'opacity=".14"')}${B(0,0,cw,ch,34,k.color)}${B(18,0,6,ch,0,'#fff','opacity=".35"')}
       <svg x="44" y="26" width="${iw}" height="${ih}" viewBox="0 0 ${iw} ${ih}"><rect width="100%" height="100%" rx="22" fill="#fff"/><rect width="100%" height="100%" rx="22" fill="${b==='rin'?'#ffeef2':'#e8f4ff'}"/>${C(iw*.42,ih*.6,190,'url(#gHalo)','opacity=".8"')}${G(104,ih-14,1.2,WHO[k.hero]())}${G(b==='rin'?286:276,ih-14,b==='rin'?1.3:1.16,PAL[k.pal](1,'walk'))}
@@ -878,7 +878,7 @@ function overlay(){
   const T=[['하루 학습','쓰기 한 쪽, 놀이 한 쪽, 복습 세 문제를 하고 칭찬 도장을 찍어요.'],['글자 쓰기','글자마다 색칠하기, 점선 쓰기, 혼자 쓰기로 세 번 쓰고 빈칸에 넣어요.'],['배우는 순서','1학년 한글 교재와 수학 차례를 참고해 여섯 단계로 나눴어요.'],['따라 읽기','다 채우면 읽는 낱말에 색이 들어와요. 거북이는 천천히 읽기예요.'],['목소리','AI로 만든 목소리예요(Supertonic 3). 안 들리면 미디어 음량을 올려 주세요.'],['기록','이 기기의 이 브라우저에만 남아요.']];
   const rows=wide?86:110;
   return box+TX(x+44,y+72,40,'어른 안내',INK,'start')+close+T.map(([a,b],i)=>{const yy=y+(wide?134:150)+i*rows;return TX(x+44,yy,27,a,CORAL,'start')+wrap(b,x+44,yy+36,25,w-88)}).join('')+
-    `<g role="button" tabindex="0" data-act="reset" aria-label="기록 지우기" transform="translate(${x+w*.27} ${y+h-52})">${B(-190,-30,380,58,29,ask?CORAL:'#efeef8')}${TX(0,9,25,ask?'한 번 더 누르면 지워져요':'두 책 처음부터 다시',ask?'#fff':INK)}</g>`+`<g role="button" tabindex="0" data-act="plan" aria-label="60일 계획 보기" transform="translate(${x+w*.73} ${y+h-52})">${B(-190,-30,380,58,29,COL[1])}${TX(0,9,25,'60일 계획 보기','#fff')}</g>`}
+    `<g role="button" tabindex="0" data-act="reset" aria-label="기록 지우기" transform="translate(${x+w*.27} ${y+h-52})">${B(-190,-30,380,58,29,ask?CORAL:'#efeef8')}${TX(0,9,25,ask?'한 번 더 누르면 지워져요':'두 책 처음부터 다시',ask?'#fff':INK)}</g>`+`<g role="button" tabindex="0" data-act="plan" aria-label="60일 계획 보기" transform="translate(${x+w*.73} ${y+h-52})">${B(-190,-30,380,58,29,COL[1])}${TX(0,9,25,'60일 계획 보기','#fff')}</g>`+(window.ISLE_PLUS?.parent(x,y)||'')}
 // 60일 지도: 여섯 곳을 지나며 날마다 하나씩 별이 켜진다
 function mapView(){const wide=isWide(),cols=wide?3:2,rows=6/cols,W=L.W-40,H=L.H-40,g=14,top=78,zw=(W-g*(cols+1))/cols,zh=(H-top-g*rows)/rows,b=book,nx=nextDay(b);
   return`<rect width="${L.W}" height="${L.H}" fill="${INK}" opacity=".45" data-act="shut"/>`+B(20,20,W,H,34,'#fff')+TX(56,74,38,Bk().name+'의 60일 지도',INK,'start')+btn('shut',L.W-68,62,28,'#efeef8',IC.x,'닫기')+
@@ -913,7 +913,7 @@ const star5=(x,y,s)=>G(x,y,s,ICON['별']());
 const pic=(p,i)=>{const g=ICON[p.ic?p.ic[i]:p.w]();return p.u==='켤레'?G(27,0,.76,g)+`<g transform="translate(-27 0) scale(-.76 .76)">${g}</g>`:g};
 function drawScene(){
   const el=$('scene');if(!el)return;
-  const nav=btn('home',48,48,28,'#fff',IC.home,'첫 화면')+btn('grid',116,48,28,'#fff',IC.grid,'60일 지도'), hop=Q.cheer&&!calm?'hop':'', B1=Bk();
+  const nav=btn('home',48,48,28,'#fff',IC.home,'첫 화면')+btn('grid',116,48,28,'#fff',IC.grid,'60일 지도'), hop=Q.cheer&&!calm?'hop':'idle', B1=Bk();
   if(mode==='stamp'){el.innerHTML=stampBoard()+nav;return}
   const p=mode==='review'?Q.R[Q.i]?.page||Q.R[0].page:page(),q=mode==='review'?Q.R[Q.i]:null;let m=BG[p.bg]();
   if(p.prop&&PROP[p.prop]&&mode==='page')m+=PROP[p.prop]();
@@ -922,7 +922,7 @@ function drawScene(){
     let sp=numDone||numNow||!p.n?spots(p):[[p.left?230:p.form==='fly'&&p.y?380:380,p.y||(p.sky||p.prop?200:240),p.prop||p.y?1.5:2]];
     if(numDone&&p.n>20)m+=Array.from({length:Q.shown/10|0},(_,b)=>{const[x,y]=sp[b*10],[x2,y2]=sp[b*10+9];return B(x-21,y-21,x2-x+42,y2-y+42,14,'#fff','opacity=".5"')}).join('');
     else if(numDone&&p.n>10&&Q.shown>=10&&!p.prop){const[x,y]=sp[0],[x2,y2]=sp[9],w=p.bg==='river'?36:40;m+=B(x-w,y-44,x2-x+w*2,y2-y+88,26,'#fff','opacity=".4"')}
-    m+=sp.map(([x,y,s],i)=>{const lit=numDone?i<Q.shown||!p.n:!numNow&&wordDone;return G(x,y,s,`<g class="${lit&&!calm?'bob':''}" style="animation-delay:${-(i%5)*.35}s" ${lit?'':'filter="url(#gray)"'}>${pic(p,i)}</g>`)}).join('');
+    m+=sp.map(([x,y,s],i)=>{const lit=numDone?i<Q.shown||!p.n:!numNow&&wordDone;return(p.sky||p.prop||p.form==='fly'||/river|cave|sky|night|space/.test(p.bg)?'':E(x,y+46*s,34*s,7*s,INK,'opacity=".14"'))+G(x,y,s,`<g class="${lit&&!calm?'bob':''}" style="animation-delay:${-(i%5)*.35}s" ${lit?'':'filter="url(#gray)"'}>${pic(p,i)}</g>`)}).join('');
     if(!numDone&&!numNow&&!wordDone)m+=TX(sp[0][0],sp[0][1]+30,90,'?','#fff')}
   else if(q&&q.k==='R')m+=B(120,84,520,270,34,'#fff','opacity=".93"')+promptArt(q,150,100,460,238,Q.hit);
   else if(q){ // 복습: 세는 문제는 그림을, 듣는 문제는 물음표를 보여 준다
@@ -1074,7 +1074,7 @@ function lift(e){if(view==='book'&&acting())return actUp(e);const b=board;
 addEventListener('pointerup',lift);addEventListener('pointercancel',lift);
 function choose(i){const b=board,c=b.pick?.[i],t=$('tl'+i);if(!b.f||b.end||!t)return;
   if(c===b.f.ch){const[sx,sy,ss]=b.slot;t.setAttribute('transform',`translate(${sx+ss/2-60} ${sy+ss/2-60})`);Q.got[Q.i]=1;wrote();return}
-  t.setAttribute('transform',`translate(${L.tile[i]})`);b.wrong++;beep([220,180],.12,'triangle');$('tb'+i).setAttribute('fill','#efeef8');$('tb'+i).setAttribute('stroke','#d5d2e8');
+  t.setAttribute('transform',`translate(${L.tile[i]})`);b.wrong++;window.ISLE_PLUS?.miss(book,b.f,page());beep([220,180],.12,'triangle');$('tb'+i).setAttribute('fill','#efeef8');$('tb'+i).setAttribute('stroke','#d5d2e8');
   const k=b.pick.indexOf(b.f.ch);if(b.wrong>=1&&book==='rin'||b.wrong>=2){$('tb'+k).setAttribute('fill','#c9f5d8');$('tb'+k).setAttribute('stroke','#1f9d55')}
   say(TALK.again)}
 function wrote(){if(board.end)return;board.end=true;live.clear();beep([660,880,1100],.12);const r=Q.ok;Q.ok=null;r&&setTimeout(r,Q.step===3?250:380)}
@@ -1109,7 +1109,7 @@ async function count(my){const n=page().n;Q.skip=false;
 // 복습: 두 쪽을 마치면 듣고 찾기 두 문제, 세어 보기 한 문제
 async function playReview(d){
   const my=++run;hush();mode='review';view='book';over='';day=d;at=Math.min(d*2,N());
-  Q={R:review(book,d).map(q=>q.k==='R'?{...q,ch:q.ans,pick:shuf(q.opt)}:{...q,pick:choices(q)}),i:0,read:-1,busy:true};draw();keep();
+  Q={R:(window.ISLE_PLUS?.due(book,d,review(book,d))||review(book,d)).map(q=>q.k==='R'?{...q,ch:q.ans,pick:shuf(q.opt)}:{...q,pick:choices(q)}),i:0,read:-1,busy:true};draw();keep();
   while(Q.i<3){Q.hit=0;Q.miss=0;Q.bad=[];paint();const done=new Promise(r=>Q.ok=r),n=Q.i;
     if(n===0||n===2&&Q.R[n].k==='R'){const me=++turn;say(n?TALK.before:TALK.review).then(()=>{if(my===run&&me===turn&&!Q.hit)readAsk(my)})}else readAsk(my);
     await done;if(my!==run)return;
@@ -1117,8 +1117,8 @@ async function playReview(d){
   playStamp(d)}
 async function readAsk(my){const me=++turn,q=Q.R[Q.i],go=await say(q.ask,{on:i=>{if(my===run&&me===turn){Q.read=i;drawStrip()}}});if(go&&q.hear&&my===run&&me===turn){Q.read=-1;drawStrip();await say(q.hear)}if(my===run&&me===turn){Q.read=-1;drawStrip()}}
 function pick(i){const q=Q.R?.[Q.i];if(mode!=='review'||!q||Q.hit||!Q.ok)return;turn++;Q.read=-1;
-  if(q.pick[i]===q.ch){Q.hit=1;beep([660,880,1100],.12);const r=Q.ok;Q.ok=null;r()}
-  else{Q.miss=1;Q.bad.push(+i);beep([220,180],.12,'triangle');drawBoard();drawStrip();say(TALK.again)}}
+  if(q.pick[i]===q.ch){Q.hit=1;if(!Q.miss)window.ISLE_PLUS?.right(book,q);beep([660,880,1100],.12);const r=Q.ok;Q.ok=null;r()}
+  else{Q.miss=1;window.ISLE_PLUS?.miss(book,q,q.page);Q.bad.push(+i);beep([220,180],.12,'triangle');drawBoard();drawStrip();say(TALK.again)}}
 function playStamp(d){run++;hush();mode='stamp';view='book';over='';day=d;at=Math.min(d*2,N());Q={hit:0,read:-1,busy:true};draw();keep();say(TALK.stamp)}
 async function press(){if(mode!=='stamp'||Q.hit)return;const my=run;Q.hit=1;save[book].days[day]=today();store();paint();beep([160],.1,'square',.2);setTimeout(()=>beep([523,659,784,1047,1319],.13),160);
   await wait(450);if(my!==run)return;await say(TALK.bye,{on:i=>{if(my===run){Q.read=i;drawStrip()}}});if(my!==run)return;Q.read=-2;Q.busy=false;drawStrip()}
@@ -1134,11 +1134,11 @@ const chapAt=n=>n>1&&n<=N()&&n%2===1&&STAGE[book].some((s,i)=>i&&s.d===dayOf(n))
 function go(n,skip){if(n>N()+1||n<0)return toHome();at=n;view='book';over='';if(!skip&&chapAt(n)&&!save[book].done[n])return playChap();play()}
 async function playChap(){const my=++run;hush();mode='chap';Q={F:[],i:3,got:[],shown:0,open:true,read:-1,busy:true};save[book].at=at;store();draw();keep();await read(my)}
 function toHome(){run++;hush();view='home';over='';draw();keep()}
-function next(){if(mode==='stamp'){if(!Q.hit)return;return day<DAYS(book)?toHome():go(N()+1)}
+function next(){if(mode==='stamp'){if(!Q.hit)return;if(day>=DAYS(book))return go(N()+1);toHome();window.ISLE_PLUS?.open(book,day);return}
   if(mode==='chap')return go(at,1);if(mode!=='page'||!Q.open)return;if(at>N())return toHome();at===0&&save[book].days[1]?resume(book):at>0&&at%2===0?playReview(at/2):go(at+1)}
 // 책을 열면 오늘 할 곳으로: 도장이 없는 첫날의, 아직 안 한 쪽이나 복습
 function resume(b){book=b;const d=nextDay(b),v=save[b].done;if(!d||(d===1&&!v[1]&&!v[2]&&save[b].part===null))return go(0);const a=d*2-1;v[a]?v[a+1]?playReview(d):go(a+1):go(a)}
-const ACT={open:resume,home:()=>toHome(),grid:()=>{over='grid';hush();redrawOver()},plan:()=>{over='plan';planK=book;planS=stageOf(book,nextDay(book)||60);redrawOver()},planb:b=>{planK=b;planS=stageOf(b,nextDay(b)||60);redrawOver()},planp:()=>{planS=Math.max(0,planS-1);redrawOver()},plann:()=>{planS=Math.min(5,planS+1);redrawOver()},day:d=>go(d*2-1),opt:i=>opt(+i),flip:i=>flip(+i),parent:()=>{over='parent';ask=0;redrawOver()},shut:()=>{over='';redrawOver()},
+const ACT={isle:b=>window.ISLE_PLUS?.open(b),islefree:()=>window.ISLE_PLUS?.free(),open:resume,home:()=>toHome(),grid:()=>{over='grid';hush();redrawOver()},plan:()=>{over='plan';planK=book;planS=stageOf(book,nextDay(book)||60);redrawOver()},planb:b=>{planK=b;planS=stageOf(b,nextDay(b)||60);redrawOver()},planp:()=>{planS=Math.max(0,planS-1);redrawOver()},plann:()=>{planS=Math.min(5,planS+1);redrawOver()},day:d=>go(d*2-1),opt:i=>opt(+i),flip:i=>flip(+i),parent:()=>{over='parent';ask=0;redrawOver()},shut:()=>{over='';redrawOver()},
  go:n=>go(+n),prev:()=>mode==='page'?at?go(at-1):toHome():mode==='chap'?go(at-1):go(at),next,redo:()=>play(true),pick:i=>pick(+i),press,
  say:()=>{if((mode==='page'||mode==='chap')&&Q.open)read(run);else if(mode==='review'){if(!Q.hit&&Q.ok)readAsk(run)}else if(mode==='stamp')say(Q.hit?TALK.bye:TALK.stamp);else if(!board.end)prompt()},
  slow:()=>{if((mode==='page'||mode==='chap')&&Q.open)slow(run);else if(acting())askAct(run);else if(mode==='review'){if(!Q.hit&&Q.ok)readAsk(run)}else if(mode==='page'&&!board.end)say(TALK.name(Q.F[Q.i]))},
@@ -1152,6 +1152,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)hush()});
 // 새 버전이 올라와 화면이 다시 열려도 보던 쪽으로 돌아온다
 const hot=window.claude?.hot;function keep(){try{hot?.snapshot(()=>({view,book,at,mode,day}))}catch(e){}}
 const start=d=>{was=innerWidth>=innerHeight?'w':'t';if(d&&d.view==='book'&&BOOKS[d.book]){book=d.book;const e=Math.min(Math.max(d.day|0,1),DAYS(book));if(d.mode==='review')playReview(e);else if(d.mode==='chap')go(d.at|0);else if(d.mode==='stamp')playStamp(e);else go(Math.min(Math.max(d.at|0,0),N()+1))}else draw()};
+// 내 섬과 새 놀이(plus.js)가 함께 쓰는 그림, 소리, 기록
+window.ISLE={BOOKS,STAGE,ICON,WHO,PAL,BG,PROP,SHAPE,DRAW,G,C,E,B,P,S,TX,LG,RG,IC,INK,CORAL,COL,btn,solid,glyph,gly,icon,crowd,word,tag,eye,smile,orb,grin,rosy,curve,parts,fills,tokens,round,prevOf,wordsUpTo,near,homo,shuf,TW,nSino,calm,
+  say,sayAll,speak,beep,hush,wake,store,today,nextDay,stageOf,stageLen,DAYS,dayOf,wait,draw,redrawOver,save:()=>save,view:()=>view,L:()=>L};
 hot?.ready?hot.ready(start):start(hot?.data);
 
 
@@ -1172,5 +1175,6 @@ const book=document.getElementById('book');
 const show=()=>{const over=document.getElementById('over');a.hidden=!book.querySelector('[data-act^="open:"]')||!!(over&&over.firstElementChild)};
 new MutationObserver(show).observe(book,{childList:true,subtree:true});show();}
 </script>
+<script src="plus.js"></script>
 </body>
 </html>
