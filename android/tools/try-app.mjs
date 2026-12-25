@@ -11,6 +11,7 @@ const shot = n => fs.writeFileSync(`${out}/${n}.png`, adb('exec-out', 'screencap
 
 adb('install', '-r', apk);
 adb('logcat', '-c');
+adb('shell', 'settings', 'put', 'secure', 'immersive_mode_confirmations', 'confirmed');
 adb('shell', 'am', 'start', '-n', `${PKG}/.MainActivity`);
 await wait(12000);
 const pid = adb('shell', 'pidof', PKG).toString().trim();
@@ -32,7 +33,7 @@ await send('Runtime.enable'); await send('Log.enable'); await send('Page.enable'
 
 const report = [];
 const note = s => { console.log(s); report.push(s); };
-shot('00-home');
+await wait(5000); shot('00-home');
 note('WebView: ' + await run('navigator.userAgent'));
 note('목소리: ' + await run('JSON.stringify(speechSynthesis.getVoices().map(v=>v.name))'));
 for (const [lang, text] of [['ko-KR', '안녕, 같이 놀자'], ['en-US', 'Hello, let us play']])
@@ -47,16 +48,19 @@ let bad = 0;
 for (const [i, g] of games.entries()) {
   errors = [];
   await send('Page.navigate', { url: ORIGIN + g });
-  await wait(15000);
   const name = g.split('/')[1];
-  const state = await run(`document.readyState+' '+location.pathname`);
+  let state = '';
+  for (let t = 0; t < 30 && state !== 'complete ' + g; t++) {      // 가상 기기는 3D가 느려서 넉넉히 기다려요
+    await wait(2000);
+    state = await Promise.race([run(`document.readyState+' '+location.pathname`), wait(5000).then(() => '응답 없음')]);
+  }
+  await wait(10000);
   const ok = state === 'complete ' + g;
   shot(String(i + 1).padStart(2, '0') + '-' + name);
   if (!ok || errors.length) bad++;
   note(`${ok ? '열림' : '안 열림(' + state + ')'} ${name} ${JSON.stringify([...new Set(errors)])}`);
 }
-await run(`localStorage.setItem('__try','1')`);
-adb('shell', 'input', 'keyevent', 'BACK'); await wait(1500); shot('90-back');
+adb('shell', 'input', 'keyevent', 'BACK'); await wait(4000); shot('90-back');
 adb('shell', 'am', 'force-stop', PKG);
 note('앱 멈춤 기록: ' + (adb('logcat', '-d', '-b', 'crash').toString().slice(0, 1500) || '없음'));
 fs.writeFileSync(`${out}/report.txt`, report.join('\n') + '\n');
