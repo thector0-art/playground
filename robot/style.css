@@ -62,3 +62,11 @@ svg { width: 1.5em; height: 1.5em; fill: none; stroke: currentColor; stroke-widt
 }
 @media (max-height: 480px) { .rb, #medals { width: 48px; height: 48px; min-width: 48px; } #talk { min-height: 48px; font-size: 19px; } .item { width: 84px; } .card { width: 118px; } .card small { display: none; } .bb { min-height: 64px; font-size: 32px; } #word { top: 70px; } #word b { font-size: 48px; } #prog { top: 70px; } #stagebtn .bb { min-height: 70px; font-size: 38px; } }
 @media (prefers-reduced-motion: reduce) { .item.idle, #stagebtn .bb { animation: none; } }
+#ghub { position: fixed; z-index: 5; left: 16px; right: 16px; bottom: max(24px, env(safe-area-inset-bottom)); display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; } #ghub button { pointer-events: auto; }
+.card.fuse { background: linear-gradient(#ffe08a, #ffc62b); } .card.fuse b { color: #b93412; }
+#fuse { position: fixed; z-index: 4; inset: 0; background: #14303dcc; display: grid; place-items: center; padding: 92px 14px 18px; overflow-y: auto; touch-action: pan-y; }
+#f-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; width: min(1060px, 100%); } #f-cards .card { width: auto; touch-action: pan-y; } #f-cards .card small { word-break: keep-all; display: block; }
+#f-pick { width: min(980px, 100%); } #f-slots, #f-list { display: flex; gap: 10px; justify-content: center; } #f-slots button { flex: 1 1 0; max-width: 160px; border-radius: 20px; background: #ffffff2b; color: #fff; padding: 6px 4px 8px; } #f-slots i { display: grid; place-items: center; width: 100%; aspect-ratio: 1; font-style: normal; font-size: 44px; opacity: .6; } #f-slots img, #f-list img { width: 100%; aspect-ratio: 1; display: block; } #f-slots .on { background: #ffc62b; color: var(--ink); } #f-slots small, #f-list small { font-size: 18px; white-space: nowrap; }
+#f-list { flex-wrap: wrap; margin-top: 18px; padding: 14px; border-radius: 26px; background: var(--paper); } #f-list button { width: clamp(68px, 11vw, 112px); border-radius: 18px; background: #e2edf0; padding: 2px 2px 7px; } #f-list .used { opacity: .25; }
+@media (max-width: 640px) { #f-cards { grid-template-columns: 1fr 1fr; } #f-slots { gap: 5px; } #f-slots small { font-size: 14px; } #tray.many { gap: 8px; } }
+.panel p, .panel h2 { word-break: keep-all; }

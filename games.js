@@ -42,5 +42,5 @@ window.GAMES = [
   { id: 'pipes',     title: '삼남매 토관 대모험',       emoji: '🥕', url: 'https://thector0-art.github.io/playground/pipes/',
     desc: '점프와 불꽃으로 4개 월드 16스테이지를 모험해요', kids: ['siwoo', 'yeonwoo', 'rinwoo'], cat: 'move', bg: ['#5cc3f2', '#5fc748'] },
   { id: 'robot',     title: '연우의 변신 로봇 정비소',   emoji: '🤖', url: 'https://thector0-art.github.io/playground/robot/',
-    desc: '로봇을 철컥 조립하고 자동차로 변신해 구조하러 출동해요', kids: ['yeonwoo', 'siwoo', 'rinwoo'], cat: 'make', bg: ['#1d6f8c', '#ffc62b'] }
+    desc: '로봇을 조립하고 변신하고, 다섯 대를 합체해 출동해요', kids: ['yeonwoo', 'siwoo', 'rinwoo'], cat: 'make', bg: ['#1d6f8c', '#ffc62b'] }
 ];
