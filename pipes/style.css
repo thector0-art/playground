@@ -1,0 +1,45 @@
+@font-face { font-family: Galmuri; src: url(fonts/Galmuri11.woff2) format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: Galmuri; src: url(fonts/Galmuri11-Bold.woff2) format('woff2'); font-weight: 700; font-display: swap; }
+:root { --ink: #231a33; --cream: #fff6e0; --gold: #ffc02e; --red: #e8503f; --green: #3fa84a; }
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html, body { height: 100%; overflow: hidden; background: var(--ink); font-family: Galmuri, sans-serif; color: var(--ink); touch-action: none; user-select: none; -webkit-user-select: none; overscroll-behavior: none; }
+canvas { image-rendering: pixelated; }
+#cv { position: fixed; display: block; }
+button, a { font: inherit; color: inherit; cursor: pointer; }
+button { color: var(--ink); background: var(--cream); border: 3px solid var(--ink); padding: 10px 16px; min-height: 48px; box-shadow: inset 0 -4px 0 #e3cfa4; }
+button:active { transform: translateY(2px); box-shadow: inset 0 -2px 0 #e3cfa4; }
+button:focus-visible, a:focus-visible { outline: 3px solid #4fc3f7; outline-offset: 2px; }
+.big { background: var(--red); color: #fff; font-weight: 700; font-size: 22px; padding: 12px 30px; box-shadow: inset 0 -5px 0 #a8322a; }
+.big:active { box-shadow: inset 0 -2px 0 #a8322a; }
+#hud { position: fixed; display: flex; gap: clamp(10px, 3vw, 34px); padding: 8px max(12px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left)); left: 0; right: 0; top: 0; color: #fff; font-size: clamp(12px, 2.1vw, 20px); text-shadow: 2px 2px 0 var(--ink), -1px 0 0 var(--ink), 0 -1px 0 var(--ink); pointer-events: none; }
+#hud .h { display: flex; flex-direction: column; line-height: 1.25; white-space: nowrap; } #hud b { color: #ffe9a8; font-size: .85em; }
+#bPause { margin-left: auto; pointer-events: auto; min-height: 44px; width: 48px; padding: 0; font-weight: 700; }
+#pad button { position: absolute; background: rgba(255, 246, 224, .42); border: 3px solid rgba(35, 26, 51, .65); border-radius: 50%; box-shadow: none; padding: 0; font-weight: 700; touch-action: none; }
+#pad button.on { background: rgba(255, 192, 46, .8); transform: none; }
+#dpad, #acts { position: fixed; bottom: max(14px, env(safe-area-inset-bottom)); height: 92px; }
+#dpad { left: max(14px, env(safe-area-inset-left)); width: 196px; } #acts { right: max(14px, env(safe-area-inset-right)); width: 200px; }
+#dpad button { width: 88px; height: 88px; font-size: 30px; } #dpad button + button { left: 102px; }
+#bJump { width: 100px; height: 100px; right: 0; bottom: 0; font-size: 22px; } #bFire { width: 78px; height: 78px; right: 112px; bottom: 0; font-size: 18px; } #bFire.off { opacity: .4; }
+#bDown { left: 50%; margin-left: -46px; bottom: 16px; width: 92px; height: 80px; position: fixed !important; border-radius: 14px !important; background: rgba(255, 192, 46, .9) !important; font-size: 22px; } #bDown small { display: block; font-size: 13px; }
+#msg { position: fixed; left: 50%; top: 24%; transform: translateX(-50%); color: #fff; font-weight: 700; font-size: clamp(18px, 3.4vw, 30px); text-shadow: 3px 3px 0 var(--ink), -2px 0 0 var(--ink), 0 -2px 0 var(--ink); text-align: center; pointer-events: none; width: 92%; word-break: keep-all; line-height: 1.4; }
+.scr { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; overflow: auto; touch-action: pan-y; padding: 14px; text-align: center; }
+.dark { background: #120c1c; color: #fff; gap: 14px; } .veil { background: rgba(18, 12, 28, .62); }
+.home { position: absolute; left: 14px; top: 14px; background: var(--cream); border: 3px solid var(--ink); padding: 9px 14px; text-decoration: none; }
+h1 { font-size: clamp(34px, 8vw, 76px); line-height: 1.05; color: #fff; text-shadow: 0 4px 0 #a8322a, 4px 8px 0 var(--ink), -3px 0 0 var(--ink), 3px 0 0 var(--ink), 0 -3px 0 var(--ink); } h1 span { color: #ffe27a; }
+.sub { color: #fff; background: rgba(35, 26, 51, .8); padding: 7px 16px; margin: 16px 0 12px; font-size: clamp(14px, 2.2vw, 19px); }
+#kids { display: flex; gap: 12px; margin: 4px 0 10px; } #kids button { display: flex; flex-direction: column; align-items: center; width: clamp(92px, 17vw, 132px); padding: 6px 4px 10px; font-weight: 700; font-size: 18px; }
+#kids canvas { width: 72px; height: 96px; } [aria-checked=true] { background: var(--gold) !important; box-shadow: inset 0 -4px 0 #d98a14 !important; }
+#diffs { display: flex; gap: 8px; } #diffs button { min-width: 84px; } #diffNote { background: rgba(35, 26, 51, .8); color: #fff; padding: 7px 14px; margin: 8px 0 12px; font-size: 14px; line-height: 1.5; word-break: keep-all; }
+#map { justify-content: flex-start; background: rgba(18, 12, 28, .45); } #map header { display: flex; align-items: center; gap: 14px; width: 100%; max-width: 900px; color: #fff; } #map h2 { flex: 1; text-shadow: 2px 2px 0 var(--ink); font-size: clamp(20px, 3vw, 28px); } #mapInfo { font-size: 15px; text-shadow: 1px 1px 0 var(--ink); }
+#worlds { width: 100%; max-width: 900px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; } .world { border: 3px solid var(--ink); background: var(--c); padding: 10px 12px 14px; color: #fff; position: relative; } .world h3 { text-align: left; font-size: 18px; text-shadow: 2px 2px 0 var(--ink); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; height: 34px; } .world h3 canvas { height: 34px; } .world h3 canvas.no { filter: brightness(0) opacity(.35); }
+.stages { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } .stages button { padding: 6px 2px; color: var(--ink); min-height: 62px; line-height: 1.25; } .stages b { display: block; font-size: 18px; } .stages small { font-size: 12px; } .stages button:disabled { background: rgba(35, 26, 51, .45); color: rgba(255, 255, 255, .65); box-shadow: none; cursor: default; } .stages .now { background: var(--gold); box-shadow: inset 0 -4px 0 #d98a14; }
+#cardC { width: 96px; height: 128px; } #cardT { font-size: 34px; line-height: 1.4; } #cardL { font-size: 20px; line-height: 1.6; }
+.box { background: var(--cream); border: 4px solid var(--ink); box-shadow: 0 0 0 4px var(--gold), 0 0 0 8px var(--ink); padding: 20px; width: min(660px, 94vw); margin: auto; display: flex; flex-direction: column; gap: 12px; align-items: center; } .box p { line-height: 1.6; }
+#qTop { font-size: 15px; background: var(--green); color: #fff; padding: 5px 12px; } #qPic { font-size: 34px; line-height: 1.3; word-break: break-all; } #qPic:empty { display: none; } #qQ { font-size: clamp(19px, 3.6vw, 26px); font-weight: 700; line-height: 1.5; word-break: keep-all; }
+#qCh { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; } #qCh button { font-size: clamp(17px, 3vw, 22px); min-height: 60px; word-break: keep-all; } #qCh .bad { opacity: .35; text-decoration: line-through; } #qCh .good { background: #8be36b; box-shadow: inset 0 -4px 0 #4fae55; } #qMsg { min-height: 26px; font-size: 17px; font-weight: 700; }
+.row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: center; } .col { display: flex; flex-direction: column; gap: 10px; width: min(280px, 100%); } .keys { font-size: 13px; color: #6b5a7a; } #endC { width: 100%; max-width: 440px; }
+.fr { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; line-height: 1.05; font-size: .8em; margin: 0 .1em; } .fr i { font-style: normal; padding: 0 .15em; } .fr i + i { border-top: 2px solid currentColor; }
+@media (max-width: 620px) { #worlds { grid-template-columns: 1fr; } #hud { gap: 10px; } #map header { flex-wrap: wrap; } }
+@media (max-height: 460px) { h1 { font-size: 34px; } .sub { margin: 4px 0; font-size: 13px; } #kids canvas { width: 42px; height: 56px; } #kids { margin: 2px 0 6px; } #kids button { font-size: 15px; padding: 2px 4px 6px; } #diffNote { margin: 4px 0 6px; padding: 3px 10px; font-size: 12px; } #diffs button { min-height: 40px; padding: 4px 12px; } .big { padding: 6px 24px; font-size: 19px; } .box { padding: 12px; gap: 7px; } #qPic { font-size: 24px; } #qCh button { min-height: 48px; } }
+@media (orientation: portrait) { #dpad, #acts { bottom: 11vh; } #dpad button { width: 76px; height: 76px; } #dpad button + button { left: 84px; } #bJump { width: 88px; height: 88px; } #bFire { width: 68px; height: 68px; right: 96px; font-size: 16px; } #bDown { bottom: 25vh; } }
