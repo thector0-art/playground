@@ -25,6 +25,7 @@ const SKIP = new Set(['.git', '.github', '.nojekyll', 'worker', 'test.js', 'sw.j
 const copy = (from, to) => fs.cpSync(from, to, { recursive: true, filter: f => f === from || (!SKIP.has(path.basename(f)) && !f.endsWith('.md')) });
 
 for (const f of ['index.html', 'games.js', 'icon.svg', 'icon-192.png']) fs.copyFileSync(path.join(root, f), path.join(out, f));
+fs.copyFileSync(path.join(root, 'icon-192.png'), path.join(out, 'favicon.ico'));
 fs.cpSync(path.join(android, 'web'), out, { recursive: true });
 
 const versions = [], dirs = [];

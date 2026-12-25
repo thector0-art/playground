@@ -20,6 +20,7 @@ import android.provider.MediaStore;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.util.Base64;
+import android.util.Log;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
@@ -197,7 +198,11 @@ public class MainActivity extends ComponentActivity {
             tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
                 @Override public void onStart(String id) { js("tts('" + id + "','start')"); }
                 @Override public void onDone(String id) { js("tts('" + id + "','end')"); }
-                @Override public void onError(String id) { js("tts('" + id + "','error')"); }
+                @Override public void onError(String id) { onError(id, TextToSpeech.ERROR); }
+                @Override public void onError(String id, int code) {
+                    Log.w("AndroidApp", "읽어 주기 오류 " + code);
+                    js("tts('" + id + "','error')");
+                }
                 @Override public void onRangeStart(String id, int start, int end, int frame) {
                     js("tts('" + id + "','boundary'," + start + ")");
                 }

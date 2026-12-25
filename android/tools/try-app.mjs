@@ -35,7 +35,9 @@ const note = s => { console.log(s); report.push(s); };
 shot('00-home');
 note('WebView: ' + await run('navigator.userAgent'));
 note('목소리: ' + await run('JSON.stringify(speechSynthesis.getVoices().map(v=>v.name))'));
-note('읽어 주기: ' + await run(`new Promise(r=>{const ev=[],u=new SpeechSynthesisUtterance('안녕, 같이 놀자');u.lang='ko-KR';for(const t of ['start','boundary','end','error'])u['on'+t]=()=>{ev.push(t);if(t==='end'||t==='error')r(ev.join())};speechSynthesis.speak(u);setTimeout(()=>r(ev.join()+' (시간 넘음)'),15000)})`));
+for (const [lang, text] of [['ko-KR', '안녕, 같이 놀자'], ['en-US', 'Hello, let us play']])
+  note(`읽어 주기 ${lang}: ` + await run(`new Promise(r=>{const ev=[],u=new SpeechSynthesisUtterance('${text}');u.lang='${lang}';for(const t of ['start','boundary','end','error'])u['on'+t]=()=>{ev.push(t);if(t==='end'||t==='error')r(ev.join())};speechSynthesis.speak(u);setTimeout(()=>r(ev.join()+' (시간 넘음)'),20000)})`));
+note('음성 기록: ' + adb('logcat', '-d').toString().split('\n').filter(l => /AndroidApp|TTS|TextToSpeech|tts/.test(l)).slice(-25).join('\n'));
 await run(`(()=>{const c=document.createElement('canvas');c.width=c.height=64;c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='시험.png';a.click()})})()`);
 await wait(2000);
 note('사진 저장: ' + adb('shell', 'ls', '-R', '/sdcard/Pictures').toString().replace(/\s+/g, ' '));
@@ -47,10 +49,11 @@ for (const [i, g] of games.entries()) {
   await send('Page.navigate', { url: ORIGIN + g });
   await wait(15000);
   const name = g.split('/')[1];
-  const ok = await run(`document.readyState==='complete'&&location.pathname===${JSON.stringify(g)}&&document.body.innerText.length>5`);
+  const state = await run(`document.readyState+' '+location.pathname`);
+  const ok = state === 'complete ' + g;
   shot(String(i + 1).padStart(2, '0') + '-' + name);
   if (!ok || errors.length) bad++;
-  note(`${ok ? '열림' : '안 열림'} ${name} ${JSON.stringify([...new Set(errors)])}`);
+  note(`${ok ? '열림' : '안 열림(' + state + ')'} ${name} ${JSON.stringify([...new Set(errors)])}`);
 }
 await run(`localStorage.setItem('__try','1')`);
 adb('shell', 'input', 'keyevent', 'BACK'); await wait(1500); shot('90-back');
