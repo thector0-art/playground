@@ -1,0 +1,44 @@
+WebView: Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Safari/537.36
+목소리: ["Google 한국의","Google US English"]
+읽어 주기 ko-KR: start,boundary,boundary,boundary,end
+읽어 주기 en-US: start,boundary,boundary,boundary,boundary,end
+음성 기록: 12-25 08:09:16.159  1996  2018 W 0art.playground: ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/GoogleTTS/GoogleTTS.apk' with 1 weak references
+12-25 08:09:16.474   558   572 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/GoogleTTS/GoogleTTS.apk' with 1 weak references
+12-25 08:09:17.560  2249  2259 I GoogleTTSServiceImpl: currentLocale = ko-KR
+12-25 08:09:17.562  2249  2259 I GoogleTTSServiceImpl: currentLocale = ko-KR
+12-25 08:09:17.565  2249  2259 I GoogleTTSServiceImpl: For default lang ko-kr is name ko-KR-language (ko-kr-x-ism-server)
+12-25 08:09:17.574  2249  2259 I GoogleTTSServiceImpl: currentLocale = ko-KR
+12-25 08:09:17.660  2249  2380 I SP      : Requesting download of URL https://redirector.gvt1.com/edgedl/android/tts/v26/ko-kr/ko-kr-x-multi-r47.zvoice to ko-kr-x-multi-r47.zvoice.fetched (constraints: m:b:u:l)
+12-25 08:09:17.710  2249  2371 I GoogleTTSServiceImpl: Synthesis request for locale kor-KOR and name ko-KR-language
+12-25 08:09:17.711  2249  2371 I GoogleTTSServiceImpl: TTS dispatch: ko-kr-x-ism-server
+12-25 08:09:17.760  2249  3697 I gle.android.tts: Waiting for a blocking GC ClassLinker
+12-25 08:09:17.775  2249  3697 I gle.android.tts: WaitForGcToComplete blocked ClassLinker on Background for 14.919ms
+12-25 08:09:17.843  1082  3368 D RTTSettingsCtr: init controller
+12-25 08:09:19.406  2249  2249 I PhenotypeBackgroundRecv: Skipping com.google.android.libraries.search.device#com.google.android.tts which doesn't use ProcessStable flags.
+12-25 08:09:19.692  1171  1177 W .gms.persistent: ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/GoogleTTS/GoogleTTS.apk' with 1 weak references
+12-25 08:09:19.820  2249  3606 I GoogleTTSServiceImpl: currentLocale = en-US
+12-25 08:09:19.820  2249  3606 I GoogleTTSServiceImpl: currentLocale = en-US
+12-25 08:09:19.823  2249  3606 I GoogleTTSServiceImpl: For default lang en-us is name en-US-language (en-us-x-iog-server)
+12-25 08:09:19.823  2249  2259 I GoogleTTSServiceImpl: currentLocale = en-US
+12-25 08:09:19.874  2249  2371 I GoogleTTSServiceImpl: Synthesis request for locale eng-USA and name en-US-language
+12-25 08:09:19.875  2249  2371 I GoogleTTSServiceImpl: TTS dispatch: en-us-x-iog-lstm-embedded
+12-25 08:09:20.961  2249  2351 I PhenotypeBackgroundRecv: Successfully updated snapshot for com.google.android.libraries.consentverifier#com.google.android.tts
+12-25 08:09:20.962  2249  2351 I PhenotypeBackgroundRecv: Successfully updated snapshot for com.google.android.libraries.consentverifier#com.google.android.tts
+12-25 08:09:21.000  2249  2252 W gle.android.tts: Missing inline cache for hip czg.a(java.lang.Object)
+12-25 08:09:21.199  1171  1177 W .gms.persistent: ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/GoogleTTS/GoogleTTS.apk' with 1 weak references
+12-25 08:09:21.684  1171  1177 W .gms.persistent: ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/GoogleTTS/GoogleTTS.apk' with 1 weak references
+사진 저장: /sdcard/Pictures: 슈연린팜 /sdcard/Pictures/슈연린팜: 시험.png 
+열림 Siwoo_jumpgame []
+열림 Pokemon []
+열림 Monsterkorean []
+열림 hairshop []
+열림 makePictureBook []
+열림 Paper_art []
+열림 paperPuzzle []
+열림 draw []
+열림 gecko []
+열림 letters []
+열림 blockcity []
+열림 pipes []
+열림 robot []
+앱 멈춤 기록: 없음
