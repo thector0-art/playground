@@ -22,5 +22,5 @@
 
 ## 파일
 - `index.html` 화면 · `games.js` 게임 목록 · `manifest.webmanifest`, `sw.js`, `icon*` 앱(홈 화면 설치) 준비 파일
-- `gecko/` 게코와 불씨: 시우의 리듬 모험 · `letters/` 반짝섬 글자 모험 · `blockcity/` 뚝딱 블록섬 · `pipes/` 삼남매 토관 대모험 (이 저장소 안에 들어 있는 게임)
+- `gecko/` 게코와 불씨: 시우의 리듬 모험 · `letters/` 반짝섬 글자 모험 · `blockcity/` 뚝딱 블록섬 · `pipes/` 삼남매 토관 대모험 · `robot/` 연우의 변신 로봇 정비소 (이 저장소 안에 들어 있는 게임)
 - `letters/index.html`은 책(60일 학습), `letters/plus.js`는 내 섬·낱말 카드·새 놀이·큰 모험·다시 나오는 복습. 두 파일이 같은 폴더에 있어야 해요.
