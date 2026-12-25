@@ -397,6 +397,52 @@ function drawSticker(c, k, S) {
 const stickerTex = {};
 function stickerMesh(k, s) { const map = stickerTex[k] = stickerTex[k] || canvasTex(192, 192, c => drawSticker(c, k, 192)); return new T.Mesh(new T.PlaneGeometry(s, s), new T.MeshStandardMaterial({ map, transparent: true, roughness: .4, polygonOffset: true, polygonOffsetFactor: -3 })); }
 
+// ================= 합체 로봇: 자동차 다섯 대가 몸통·팔·다리가 된다 =================
+const SLOTS = ['body', 'armL', 'armR', 'legL', 'legR'];
+class Giant {
+  constructor(id, team, looks = {}) {
+    this.id = id; this.giant = true; this.team = team; this.t = 0; this.pose = {}; this.cur = {}; this.time = 0; this.power = 0; this.sirenOn = 0; this.root = new T.Group(); this.hip = new T.Group(); this.root.add(this.hip); this.on = {}; const A = MAT;
+    const cols = team.map(k => DEFS[k].main), main = paint(cols[0]), trim = paint(DEFS[team[0]].sub), deep = std(0x26303f, .6, .42); this.mats = { main, trim };
+    this.eye = std(0x222831, 0, .25, { emissive: 0xffe9a0, emissiveIntensity: .02 }); this.gems = cols.map(c => std(c, .1, .22, { emissive: c, emissiveIntensity: .1 }));
+    const gr = (p, x = 0, y = 0, z = 0) => { const g = new T.Group(); g.position.set(x, y, z); p.add(g); return g; }, H = this.hip, B = this.torso = gr(H);
+    this.pivot = { body: B, armL: gr(B, -2.5, 3.55, 0), armR: gr(B, 2.5, 3.55, 0), legL: gr(H, -1.22, 0, 0), legR: gr(H, 1.22, 0, 0) };
+    this.mount = {}; this.cars = {}; this.armor = [];
+    SLOTS.forEach((n, i) => { const m = this.mount[n] = gr(this.pivot[n]), z = n === 'body' ? 1.12 : n[0] === 'a' ? .84 : .98; if (n === 'body') { m.rotation.x = -PI / 2; m.position.set(0, 1.85, 1.05); } else { m.rotation.x = PI / 2; m.position.set(0, n[0] === 'a' ? -1.85 : -1.95, n[0] === 'a' ? -.85 : -1.0); }
+      const c = new Robot(team[i], looks[team[i]] || {}); c.t = 1; c.update(0); this.k = z / (DEFS[team[i]].size || 1); c.root.scale.multiplyScalar(this.k); c.root.userData.slot = n; this.cars[n] = c; });
+    const arm = (p, b) => { const g = b.to(gr(p)); g.visible = false; this.armor.push(g); return g; };
+    // 가슴: 다섯 보석 고리와 방패
+    { const b = new Build(); b.prism(main, [[1.0, .7], [1.75, 1.7], [1.8, 3.2], [1.3, 4.0], [.9, 4.0]], 0, 3.1, .16).box(trim, 0, 3.72, 1.35, 3.3, .3, .5, .12, .35).box(deep, 0, .75, 1.05, 1.9, 1.1, .5, .14); for (let i = 0; i < 4; i++) b.box(A.metal, 0, .38 + i * .25, 1.33, 1.5 - i * .1, .1, .08, .03);
+      b.cyl(A.chrome, 0, 2.5, 1.86, .98, .16, 'z', 1.02, 48).cyl(deep, 0, 2.5, 1.93, .86, .14, 'z', .86, 48); b.add(shapeGeo('star', .42, .1), this.eye, 0, 2.5, 2.0); this.gems.forEach((m, i) => { const a = PI / 2 - i * PI * .4; b.sph(m, Math.cos(a) * .66, 2.5 + Math.sin(a) * .66, 2.0, .15, 1, 1, .6); });
+      b.box(deep, 0, 3.9, -.1, 1.6, .5, 1.5, .15).cyl(A.joint, 0, 4.2, 0, .42, .5); arm(B, b); }
+    // 허리띠
+    { const b = new Build(); b.box(deep, 0, 0, 0, 3.0, .7, 1.7, .2).box(trim, 0, .1, .85, 2.7, .4, .25, .1).prism(main, [[.8, .35], [1.15, .2], [1.05, -.75], [.75, -.75]], 0, .9, .08); for (const x of [-1, 1]) b.cyl(A.chrome, x * 1.55, 0, 0, .42, .24, 'x').box(main, x * 1.15, -.2, .95, .95, .75, .2, .08, -.15); arm(H, b); }
+    for (const [n, sd] of [['armL', -1], ['armR', 1]]) {
+      const b = new Build(); b.sph(trim, sd * .1, .25, 0, 1.15, 1, .78, 1.05).cyl(this.gems[sd < 0 ? 1 : 2], sd * 1.12, .25, 0, .4, .2, 'x').cyl(A.joint, -sd * .95, 0, 0, .45, .7, 'x').box(main, 0, 1.0, 0, .3, .5, 1.5, .1); arm(this.pivot[n], b);
+      const h = new Build(); h.cyl(deep, 0, -3.72, 0, .85, .4, 'y', .72).box(trim, 0, -4.4, 0, 1.25, 1.0, 1.2, .25); for (let i = 0; i < 4; i++) h.box(A.metal, 0, -4.82, -.45 + i * .3, 1.05, .42, .27, .1); h.box(A.metal, -sd * .6, -4.45, .42, .35, .65, .35, .12); arm(this.pivot[n], h);
+    }
+    for (const [n, sd] of [['legL', -1], ['legR', 1]]) {
+      const b = new Build(); b.sph(deep, 0, -.05, 0, .72).box(main, 0, -.45, 1.0, 1.5, .8, .4, .15, -.1).cyl(this.gems[sd < 0 ? 3 : 4], 0, -.42, 1.22, .26, .14, 'z'); arm(this.pivot[n], b);
+      const f = new Build(); f.prism(trim, [[-1.3, -5.05], [1.95, -5.05], [2.0, -4.6], [1.0, -4.0], [-1.3, -4.0]], 0, 2.1, .16).box(deep, 0, -5.06, .3, 2.2, .24, 3.4, .08).box(main, 0, -4.35, 1.45, 1.3, .22, .9, .08, .5); arm(this.pivot[n], f);
+    }
+    // 머리: 다섯 색 왕관
+    { const g = this.headG = gr(B, 0, 4.35, 0), b = new Build(); b.box(main, 0, .9, -.05, 1.75, 1.5, 1.45, .4).box(A.metal, 0, .7, .45, 1.35, 1.1, .7, .28).box(deep, 0, .95, .78, 1.45, .62, .18, .16); for (const x of [-1, 1]) b.sph(this.eye, x * .36, .96, .86, .24, 1, 1.1, .35).sph(A.white, x * .36 + .08, 1.07, .94, .06).cyl(trim, x * .92, .85, 0, .38, .26, 'x').cyl(A.chrome, x * 1.06, .85, 0, .2, .1, 'x');
+      const sm = new T.TorusGeometry(.3, .05, 8, 24, PI * .8); sm.rotateZ(PI * 1.1); b.add(sm, this.eye, 0, .52, .8); b.box(trim, 0, 1.62, .1, 1.6, .22, 1.35, .1); this.gems.forEach((m, i) => { const a = (i - 2) * .5; b.add(new T.ConeGeometry(.17, i === 2 ? .85 : .62, 5), m, Math.sin(a) * .85, i === 2 ? 2.1 : 1.98, Math.cos(a) * .62 + .02, .08, 0, -Math.sin(a) * .35); }); arm(g, b); this.headArmor = this.armor.at(-1); }
+    this.update(0);
+  }
+  // 자동차를 자기 자리에 바로 붙이기
+  dock(n) { const c = this.cars[n].root; this.mount[n].add(c); c.position.set(0, 0, 0); c.quaternion.identity(); this.on[n] = 1; }
+  full() { SLOTS.forEach(n => this.dock(n)); this.armor.forEach(a => { a.visible = true; }); this.power = 1; return this; }
+  setSticker() {} look() { return {}; }
+  update(dt) {
+    this.time += dt; const c = this.cur, want = { aLx: 0, aRx: 0, aLz: .1, aRz: .1, lL: 0, lR: 0, hy: 0, hx: 0, tw: 0, bob: 0, lz: .06, ...this.pose }, f = dt ? 1 - Math.exp(-dt * Math.min(9, this.snap || 9)) : 1; for (const k in want) c[k] = c[k] === undefined || !dt ? want[k] : lerp(c[k], want[k], f); const on = this.power, br = Math.sin(this.time * 1.6) * .05 * on, p = this.pivot;
+    this.hip.position.y = 5.18 - (1 - Math.cos(Math.max(Math.abs(c.lL), Math.abs(c.lR)))) * 5 + c.bob * 1.6; this.hip.rotation.y = c.tw; this.torso.position.y = .32 + br;
+    p.armL.rotation.set(c.aLx, 0, -Math.min(c.aLz, 2.6)); p.armR.rotation.set(c.aRx, 0, Math.min(c.aRz, 2.6)); p.legL.rotation.set(c.lL * .6, 0, -c.lz); p.legR.rotation.set(c.lR * .6, 0, c.lz); this.headG.rotation.set(c.hx, c.hy, 0);
+    const bl = Math.sin(this.time * 1.7) > .995 ? .2 : 1; this.eye.emissiveIntensity = on ? 1.7 * bl : .02; this.gems.forEach((m, i) => { m.emissiveIntensity = on ? .5 + Math.sin(this.time * 4 - i * 1.25) * .45 : .1; });
+  }
+  dispose() { this.root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); Object.values(this.cars).forEach(c => c.root.traverse(o => { if (o.geometry) o.geometry.dispose(); })); }
+}
+Object.assign(DEFS, { giant: { name: '자이언트봇', size: 1.3 }, rescue: { name: '우르르킹', size: 1.3 }, wild: { name: '정글대장', size: 1.3 }, mix: { name: '뒤죽박죽봇', size: 1.3 } });
+
 // ================= 정비소 =================
 function garage() {
   const g = new T.Group(), b = new Build(), A = MAT, wall = std(0x2f6f86, 0, .8), wall2 = std(0x25586c, 0, .8), orange = std(0xf28a2e, .1, .5), pale = std(0xd9e6ea, 0, .7), red = std(0xd24a3c, .2, .45), blue = std(0x3a7bd0, .2, .45);
@@ -476,5 +522,5 @@ function shop(k) { const g = building(k, 6.4, 6.6, 5, 3, 2), b = new Build(), r 
 function dumpTruck() { const g = new T.Group(), b = new Build(), m = paint(0x35a06a), A = MAT; b.box(m, 0, 1.25, 2.1, 1.9, 1.5, 1.4, .12).box(A.glass, 0, 1.6, 2.78, 1.6, .6, .08, .03).box(A.dark, 0, .6, 0, 1.6, .3, 5, .05).box(A.lamp, -.7, .85, 2.82, .3, .2, .08, .04).box(A.lamp, .7, .85, 2.82, .3, .2, .08, .04).box(A.metal, 0, .95, -.65, 2.2, .14, 3.6, .03).box(m, -1.1, 1.45, -.65, .12, 1.1, 3.6, .04).box(m, 1.1, 1.45, -.65, .12, 1.1, 3.6, .04).box(m, 0, 1.55, 1.15, 2.3, 1.3, .12, .04).box(m, 0, 1.4, -2.45, 2.3, 1, .12, .04); for (const x of [-.95, .95]) for (const z of [2, -.6, -1.7]) b.cyl(A.rubber, x, .45, z, .45, .32, 'x').cyl(A.metal, x * 1.12, .45, z, .22, .14, 'x'); b.to(g); return g; }
 function littleCar(col) { const g = new T.Group(), b = new Build(), m = paint(col), A = MAT; b.box(m, 0, .6, 0, 1.6, .55, 3.1, .2).box(A.glass, 0, 1.05, -.15, 1.4, .55, 1.6, .2).box(m, 0, 1.33, -.15, 1.3, .1, 1.2, .05).box(A.lamp, -.55, .65, 1.54, .3, .17, .06, .04).box(A.lamp, .55, .65, 1.54, .3, .17, .06, .04).box(A.tail, -.55, .65, -1.54, .3, .17, .06, .04).box(A.tail, .55, .65, -1.54, .3, .17, .06, .04); for (const x of [-.75, .75]) for (const z of [-1, 1]) b.cyl(A.rubber, x, .33, z, .33, .24, 'x').cyl(A.chrome, x * 1.12, .33, z, .16, .1, 'x'); b.to(g); return g; }
 
-window.RM = { T, HEAD0, MAT, Build, Robot, DEFS, HEADS, STICKERS, SHAPES, drawSticker, shapeGeo, shape2d, garage, animal, PETS, duck, tree, building, shop, dumpTruck, littleCar, textPlane, canvasTex, std, paint, winM, clamp, lerp, ease };
+window.RM = { SLOTS, Giant, T, HEAD0, MAT, Build, Robot, DEFS, HEADS, STICKERS, SHAPES, drawSticker, shapeGeo, shape2d, garage, animal, PETS, duck, tree, building, shop, dumpTruck, littleCar, textPlane, canvasTex, std, paint, winM, clamp, lerp, ease };
 })();
