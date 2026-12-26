@@ -1,0 +1,7 @@
+{
+  "name": "playground-rank",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  // 데이터베이스는 Deploy 버튼이 새로 만들고 번호를 알아서 채워요. 표는 worker.js가 처음 쓸 때 만들어요.
+  "d1_databases": [{ "binding": "DB", "database_name": "playground-rank", "database_id": "00000000-0000-0000-0000-000000000000" }]
+}

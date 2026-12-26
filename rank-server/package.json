@@ -1,0 +1,13 @@
+{
+  "name": "playground-rank",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "wrangler dev", "deploy": "wrangler deploy", "test": "node test.mjs" },
+  "devDependencies": { "wrangler": "^4.0.0" },
+  "cloudflare": {
+    "bindings": {
+      "PARENT_PASS": { "description": "부모님 비밀번호 (8자 이상). 우리 집 기기를 연결하고 친척을 초대할 때 써요. 다른 곳에서 쓰지 않는 새 비밀번호로 정해 주세요." },
+      "DB": { "description": "별명과 점수를 담는 무료 데이터베이스예요. 그대로 두면 돼요." }
+    }
+  }
+}

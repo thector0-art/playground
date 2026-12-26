@@ -65,7 +65,7 @@ function newRun() { G.lives = lives(); G.score = 0; G.coins = 0; G.banked = 0; G
 let cardT = 0;
 function begin(i) {
   G.stage = i; const l = L[i], at = safeKid() && prog().at && prog().at[0] === i ? prog().at.slice(1, 3) : null; if (!lives()) G.lives = 0; else if (!G.lives) G.lives = lives(); if (at) G.cp = prog().at[3]; G.mode = 'card'; G.paused = false; clearIn(); Snd.play(''); Snd.prep(themeSong(l.theme)); if (l.arena) Snd.prep('boss'); window.Scene.get(l.theme); $('cardT').innerHTML = `월드 ${l.world}-${l.sub}<br>${WORLDS[l.world - 1].name} ${SUBS[l.sub]}`; drawKid($('cardC'), save.kid, G.power); $('cardL').textContent = lives() ? `× ${G.lives}` : at ? '아까 하던 곳부터 이어서!' : '목숨 끝없음'; show('card');
-  clearTimeout(cardT); cardT = setTimeout(() => { if (G.mode !== 'card') return; G.w = E.create(l, { diff: diff(), power: G.power, cp: G.cp, safe: safeKid(), at, viewW }); G.w.score = G.score; G.w.coins = G.coins; E.camera(G.w, true); R.reset(); G.mode = 'play'; G.last = 0; show(''); song(); hud(true);
+  clearTimeout(cardT); cardT = setTimeout(() => { if (G.mode !== 'card') return; G.w = E.create(l, { diff: diff(), power: G.power, cp: G.cp, safe: safeKid(), at, viewW }); G.w.score = G.from = G.score; G.w.coins = G.coins; E.camera(G.w, true); R.reset(); G.mode = 'play'; G.last = 0; show(''); song(); hud(true);
     if (i === 0 && !G.cp) msg(touch ? '◀ ▶ 로 걷고, 점프를 길게 누르면 높이 뛰어요!' : '← → 이동, 스페이스 점프(길게 누르면 높이), X 불꽃', 4500); }, 1500);
 }
 const themeSong = th => th === 'icecave' ? 'under' : th;
@@ -104,14 +104,14 @@ function clear() {
   setTimeout(() => { if (G.mode === 'quiz') ask(); }, 1900);
 }
 function ask() {
-  const lv = KID[save.kid].lv; q = Q.make(lv); Q.current = q; tries = 0; $('qTop').textContent = `${L[G.stage].world}-${L[G.stage].sub} 통과! 마지막 문제 · ${Q.SUBJ_NAME[q.subj]}`; $('qPic').innerHTML = q.pic; $('qQ').innerHTML = q.q; $('qMsg').textContent = ''; $('qNext').hidden = true; $('qRead').hidden = !Q.canSpeak;
+  const lv = KID[save.kid].lv; q = Q.make(lv); Q.current = q; tries = 0; $('qTop').textContent = `${L[G.stage].world}-${L[G.stage].sub} 통과! 마지막 문제 · ${Q.SUBJ_NAME[q.subj]}`; $('qPic').innerHTML = q.pic || ''; $('qQ').innerHTML = q.q; $('qMsg').textContent = ''; $('qNext').hidden = true; $('qRead').hidden = !Q.canSpeak;
   const box = $('qCh'); box.innerHTML = ''; q.ch.forEach(c => { const b = document.createElement('button'); b.innerHTML = c; b.onclick = () => answer(b, c); box.append(b); }); show('quiz'); if (lv !== 'g6') Q.read(q);
 }
 function answer(b, c) {
   if (q.done || b.classList.contains('bad')) return; tries++;
   if (c !== q.ans) { b.classList.add('bad'); Snd.fx('no'); $('qMsg').textContent = '아깝다! 다시 골라 볼까?'; if (q.lv !== 'g6') Q.say('아깝다! 다시 골라 볼까?'); return; }
   q.done = true; b.classList.add('good'); Snd.fx('ok'); const n = tries === 1 ? 30 : 10, p = prog(); G.coins += n; $('qMsg').textContent = tries === 1 ? `한 번에 정답! 별 하나와 동전 ${n}개` : `정답! 동전 ${n}개`; Q.stop(); if (q.lv !== 'g6') Q.say(tries === 1 ? '정답! 참 잘했어요!' : '정답이에요!');
-  if (tries === 1) p.star[G.stage] = 1; if (lives() && Math.floor(G.coins / 100) > Math.floor((G.coins - n) / 100)) G.lives++; p.clear[G.stage] = 1; delete p.at; p.open = Math.max(p.open, Math.min(15, G.stage + 1)); p.coins += G.w.coins - (G.banked || 0) + n; G.banked = G.coins; p.best = Math.max(p.best, G.score); store();
+  if (tries === 1) p.star[G.stage] = 1; if (lives() && Math.floor(G.coins / 100) > Math.floor((G.coins - n) / 100)) G.lives++; p.clear[G.stage] = 1; delete p.at; p.open = Math.max(p.open, Math.min(15, G.stage + 1)); p.coins += G.w.coins - (G.banked || 0) + n; G.banked = G.coins; p.best = Math.max(p.best, G.score); store(); if (window.PGRank) PGRank.add('pipes', G.score - G.from, { kid: save.kid });
   $('qNext').textContent = G.stage === 15 ? '축하 잔치로!' : '다음 스테이지로'; $('qNext').hidden = false; $('qNext').focus();
 }
 $('qRead').onclick = () => { if (q) { const d = q.done; q.done = false; Q.read(q); q.done = d; } };

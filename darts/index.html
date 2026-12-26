@@ -6543,12 +6543,15 @@ var DART_BODY={"yaw":0.98,"scale":0.0000625,"joints":{"pelvis":[0,0.94,0],"chest
   function reset() { onSwipe = null; drop(); $('pass-overlay').hidden = true; if (passing) { const r = passing; passing = null; r(); } pending = null; clearTimeout(popT); $('impact-popup').hidden = true; scene.clearDarts(); scene.setAim(null); scene.setHighlight([]); }
   function menu() { token++; mode = 'menu'; reset(); state = null; scene.setView('aim'); scene.setSpare(2); $('hud').hidden = $('over-overlay').hidden = true; $('menu-overlay').hidden = false; inset(); slots(); gameUi(); $('btn-start').focus(); }
   const marks = (p) => C.TARGETS.reduce((s, n) => s + p.marks[n], 0);
+  // 카운트업 점수를 등수판에 남긴다. 여럿이 했을 때는 사람만 한 명씩 차례로
+  function rankScores() { state.players.filter((q) => q.type === 'human').forEach((p) => window.PGRank.add(set.fat ? 'darts50' : 'darts', p.score, { name: p.name })); }
   function finish() {
     mode = 'over'; const w = state.winners, names = w.map((i) => state.players[i].name); scene.clearDarts(); scene.setAim(null); scene.setHighlight([]); scene.setSpare(0); scene.setThrower({ shirt: COLORS[w[0]], hair: HAIR[w[0]], dart: COLORS[w[0]] }); scene.setView('watch'); scene.celebrate(); inset(); board(); sfx.win(); $('hint-line').hidden = true;
     const solo = up() && state.players.length === 1, head = document.querySelectorAll('.over-table th'); head[2].textContent = up() ? '최고 라운드' : '마크 합'; head[3].textContent = up() ? '라운드 평균' : '유효 명중률';
     $('over-title').textContent = solo ? '합계 ' + state.players[0].score + '점' : w.length > 1 ? '공동 승리: ' + names.join(', ') : names[0] + ' 승리'; $('over-reason').textContent = state.reason;
     if (state.solo) { const p = state.players[0], old = keep(state.solo, p.score), d = old ? p.score - old.last : 0; $('over-title').textContent = p.name + ' ' + p.score + '점'; $('over-reason').textContent = !old ? '첫 기록이에요. 다음에는 이 점수를 넘어 보세요' : (p.score > old.best ? '최고 기록을 새로 세웠어요! 전에는 ' + old.best + '점' : '최고 기록은 ' + old.best + '점') + ' · 지난번' + (d ? '보다 ' + Math.abs(d) + '점 ' + (d > 0 ? '올랐어요' : '낮아요') : '과 같아요'); }
     $('over-tbody').replaceChildren(...state.players.map((p, i) => { const r = el('tr', w.includes(i) ? 'is-winner' : ''), n = el('td'), d = el('span', 'over-name-dot'); d.style.background = COLORS[i]; n.append(d, p.name); r.append(n, el('td', '', p.score), el('td', '', up() ? Math.max(0, ...p.turns) : marks(p)), el('td', '', up() ? (p.score / state.rounds).toFixed(1) : (p.darts ? Math.round(p.hits / p.darts * 100) : 0) + '%')); return r; })); $('over-overlay').hidden = false; $('btn-replay').focus();
+    if (up() && window.PGRank) rankScores();   // 놀이터 등수판
     if (parentOrigin && window.parent !== window) try { window.parent.postMessage({ type: 'dart-practice-result', game: state.game, winners: names, players: state.players.map((p) => ({ name: p.name, score: p.score, marks: marks(p), darts: p.darts, rounds: up() ? p.turns.slice() : undefined })) }, parentOrigin); } catch (e) { /* 받는 쪽 없음 */ }
   }
 
@@ -6606,5 +6609,6 @@ var DART_BODY={"yaw":0.98,"scale":0.0000625,"joints":{"pelvis":[0,0.94,0],"chest
 })();
 
 </script>
+<script src="../rank/score.js" async></script>
 </body>
 </html>
