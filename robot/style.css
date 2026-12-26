@@ -34,6 +34,7 @@ svg { width: 1.5em; height: 1.5em; fill: none; stroke: currentColor; stroke-widt
 .item { width: clamp(84px, 14vw, 138px); aspect-ratio: 1; border-radius: 20px; background: #e9f3f6; box-shadow: inset 0 -5px 0 #b9cfd8; display: grid; place-items: center; touch-action: none; font-size: clamp(48px, 8vw, 80px); line-height: 1; }
 #tray.many .item { width: clamp(50px, 11.5vw, 104px); font-size: clamp(30px, 6vw, 60px); }
 .item canvas { width: 94%; height: 94%; pointer-events: none; } .item.used { opacity: .22; pointer-events: none; }
+#tray .item.right { background: #c9f5d8; box-shadow: inset 0 0 0 6px #22a565; }
 .item.idle { animation: nud 1.6s ease-in-out infinite; } @keyframes nud { 50% { transform: translateY(-9px); } }
 .shake { animation: shk .4s; } @keyframes shk { 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
 #drag { position: fixed; z-index: 9; width: 150px; height: 150px; margin: -95px 0 0 -75px; pointer-events: none; display: grid; place-items: center; font-size: 90px; filter: drop-shadow(0 12px 10px #0006); } #drag canvas { width: 100%; height: 100%; }

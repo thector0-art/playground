@@ -103,13 +103,16 @@ function clear() {
   const w = G.w; w.score += w.time * 50; G.score = w.score; G.power = w.p.power; G.coins = w.coins; G.cp = 0; G.mode = 'quiz'; Snd.speed(1); Snd.play(''); Snd.fx('clear'); hud(); msg(w.time ? `시간 보너스 +${w.time * 50}` : '도착!', 1700); show('');
   setTimeout(() => { if (G.mode === 'quiz') ask(); }, 1900);
 }
-function ask() {
-  const lv = KID[save.kid].lv; q = Q.make(lv); Q.current = q; tries = 0; $('qTop').textContent = `${L[G.stage].world}-${L[G.stage].sub} 통과! 마지막 문제 · ${Q.SUBJ_NAME[q.subj]}`; $('qPic').innerHTML = q.pic || ''; $('qQ').innerHTML = q.q; $('qMsg').textContent = ''; $('qNext').hidden = true; $('qRead').hidden = !Q.canSpeak;
+function ask(prev) {   // prev: 틀려서 다른 문제로 바꿀 때 방금 문제
+  const lv = KID[save.kid].lv; q = Q.make(lv, prev); Q.current = q; if (!prev) tries = 0; $('qTop').textContent = `${L[G.stage].world}-${L[G.stage].sub} 통과! 마지막 문제 · ${Q.SUBJ_NAME[q.subj]}`; $('qPic').innerHTML = q.pic || ''; $('qQ').innerHTML = q.q; $('qMsg').textContent = prev ? '다른 문제예요. 맞히면 통과!' : ''; $('qNext').hidden = true; $('qRead').hidden = !Q.canSpeak;
   const box = $('qCh'); box.innerHTML = ''; q.ch.forEach(c => { const b = document.createElement('button'); b.innerHTML = c; b.onclick = () => answer(b, c); box.append(b); }); show('quiz'); if (lv !== 'g6') Q.read(q);
 }
 function answer(b, c) {
   if (q.done || b.classList.contains('bad')) return; tries++;
-  if (c !== q.ans) { b.classList.add('bad'); Snd.fx('no'); $('qMsg').textContent = '아깝다! 다시 골라 볼까?'; if (q.lv !== 'g6') Q.say('아깝다! 다시 골라 볼까?'); return; }
+  if (c !== q.ans) {   // 틀리면 정답을 보여 준 뒤, 같은 난이도의 다른 문제로 바꾼다 (맞혀야 통과)
+    const old = q, k = q.ch.indexOf(q.ans); q.done = true; b.classList.add('bad'); if (k >= 0) $('qCh').children[k].classList.add('good'); Snd.fx('no'); Q.stop(); $('qMsg').textContent = '아깝다! 초록색이 정답이에요. 다른 문제가 나와요!';
+    if (q.lv !== 'g6') Q.miss(q); setTimeout(() => { if (G.mode === 'quiz' && q === old) ask(old); }, q.lv === 'g6' ? 2600 : 4200); return;
+  }
   q.done = true; b.classList.add('good'); Snd.fx('ok'); const n = tries === 1 ? 30 : 10, p = prog(); G.coins += n; $('qMsg').textContent = tries === 1 ? `한 번에 정답! 별 하나와 동전 ${n}개` : `정답! 동전 ${n}개`; Q.stop(); if (q.lv !== 'g6') Q.say(tries === 1 ? '정답! 참 잘했어요!' : '정답이에요!');
   if (tries === 1) p.star[G.stage] = 1; if (lives() && Math.floor(G.coins / 100) > Math.floor((G.coins - n) / 100)) G.lives++; p.clear[G.stage] = 1; delete p.at; p.open = Math.max(p.open, Math.min(15, G.stage + 1)); p.coins += G.w.coins - (G.banked || 0) + n; G.banked = G.coins; p.best = Math.max(p.best, G.score); store(); if (window.PGRank) PGRank.add('pipes', G.score - G.from, { kid: save.kid });
   $('qNext').textContent = G.stage === 15 ? '축하 잔치로!' : '다음 스테이지로'; $('qNext').hidden = false; $('qNext').focus();

@@ -511,7 +511,7 @@ function tokens(p){return p.s.split(' ').map(t=>({raw:t,say:t.replace('@',p.w).r
 const sentence=p=>tokens(p).map(t=>t.say).join(' ');
 // 말하는 글: 여기 있는 글이 그대로 소리 파일의 이름이 된다
 const TALK={paint:'색칠해요.',under:'받침',color:(f,old)=>f.k==='N'?[`숫자 ${f.call}, 색칠해요.`]:!old?[...(f.from&&f.from.length>1?[f.from+'!']:[]),...(f.k==='T'?['받침']:[]),f.call+'!','색칠해요.']:f.from?[`${f.from}의 ${eul(f.call)} 색칠해요.`]:[`${eul(f.call)} 색칠해요.`],
- trace:'점선을 따라 써 봐요.',solo:'이제 혼자 써 봐요.',drag:'찾아서 빈칸에 넣어요.',name:f=>f.call+'!',start:'초록 점에서 시작해요.',again:'다시 찾아봐요.',
+ trace:'점선을 따라 써 봐요.',solo:'이제 혼자 써 봐요.',drag:'찾아서 빈칸에 넣어요.',name:f=>f.call+'!',start:'초록 점에서 시작해요.',again:'다시 찾아봐요.',see:'정답을 봐요.',other:'다른 문제를 풀어 봐요.',
  made:(book,p,old)=>old&&book==='rin'?parts(p.w[0]).slice(0,2).map(j=>JNAME[j]).join(', ')+', '+p.w+'!':p.w+'!',
  good:['잘했어요!','와, 멋져요!','참 예쁘게 썼어요!','정말 최고예요!','그렇지, 잘한다!'],
  review:'오늘 배운 걸 찾아볼까요?',before:'지난번에 배운 것도 찾아봐요.',many:p=>`모두 몇 ${p.u}일까요?`,right:'딩동댕! 맞았어요.',stamp:'칭찬 도장을 꾹 눌러 봐요!',bye:'참 잘했어요! 내일 또 만나요.',
@@ -563,6 +563,16 @@ function round(line,prev){
    case'od':{const n=+a[0];Object.assign(q,{ask:`앞에서 ${eul(NTH[n])} 찾아요.`,ans:a[n],opt:a.slice(1),ok:'line',say:a[n]+'!'})}}
   return q}
 const prevOf=(book,i)=>{const P=BOOKS[book].pages;return P[i%2?i-1:i]};
+// 틀렸을 때 바꿔 낼 문제: 지금 쪽(k)까지 나온 같은 종류의 활동에서 답이 다른 것. 없으면 배운 낱말이나 수 세기로 낸다
+function altQ(q,b,k){const P=BOOKS[b].pages,any=a=>a[Math.random()*a.length|0],same=x=>x.line===q.line||x.ans!=='big'&&String(x.ans)===String(q.ans),W=wordsUpTo(b,Math.max(5,Math.ceil((k+1)/2))).filter(w=>ICON[w]);
+  if(q.t==='od'){const a=q.line.split(' ');a[1]=any([1,2,3,4,5].filter(n=>n!==+a[1]&&n<a.length-1&&NTH[n]));return round(a.join(' '))}
+  if(q.t==='sh')return round('sh '+any(['동그라미','세모','네모'].filter(s=>s!==q.ans)));
+  const l=[];if(q.t)for(let i=Math.min(k,P.length-1);i>=0&&l.length<6;i--)for(const s of P[i].act||[]){if(s.slice(0,2)!==q.t)continue;const x=round(s,prevOf(b,i));if(!same(x)&&!l.some(y=>y.line===x.line))l.push(x)}
+  if(l.length)return any(l);
+  if(q.ok==='num'||q.ok==='many'||q.k==='N'){const n=+(q.ans??q.ch);return round(`ct ${any(W)} ${any([2,3,4,5,6,7,8,9,10].filter(v=>v!==n&&v<=Math.max(5,n+2)))}`)}
+  const w0=q.ans??q.ch,w=any(W.filter(w=>w!==w0));return round([q.ok==='word'&&q.t!=='pw'?'lw':q.t==='pw'?'pw':'lp',w,...shuf(W.filter(x=>x!==w&&x[0]!==w[0])).slice(0,2)].join(' '))}
+// 정답을 보여 주며 읽고, 다른 문제가 나온다고 알린다
+const tellAns=q=>Promise.all([sayAll([TALK.see,...(q.say&&q.say!==TALK.right?[q.say]:[]),TALK.other]),wait(2600)]);
 // 복습 세 문제. 처음 며칠은 글자(낱말) 듣기, 숫자 듣기, 세기. 그 뒤로는 오늘의 낱말, 오늘의 수, 며칠 전에 배운 낱말
 const wordsUpTo=(book,day)=>[...new Set(BOOKS[book].pages.slice(0,day*2).filter((p,i)=>!(i%2&&i>=OLD[book])&&!p.ic).map(p=>p.w))];
 function review(book,day){const P=BOOKS[book].pages,a=P[day*2-2],b=P[day*2-1];
@@ -704,15 +714,18 @@ async function askAct(my){const R=Q.act.R,me=++turn,ok=()=>my===run&&me===turn;
   for(const t of actLine(R.q)){const mine=t===R.q.ask;const go=await say(t,{on:i=>{if(ok()&&mine){Q.read=i;drawStrip()}}});if(ok()&&Q.read>-1){Q.read=-1;drawStrip()}if(!go||!ok())return}}
 async function playActs(my,p){const sv=save[book],prev=prevOf(book,at-1),list=p.act.map(l=>round(l,prev));
   for(let i=sv.part?.at===at?Math.min(list.length-1,sv.part.i|0):0;i<list.length;i++){
-    Q.act={i,n:list.length,R:setup(list[i])};draw();const R=Q.act.R,done=new Promise(r=>Q.ok=r);
+    Q.act={i,n:list.length,R:setup(list[i])};draw();let R=Q.act.R;const done=new Promise(r=>Q.ok=r);
     if(R.cards)setTimeout(()=>{if(my===run&&Q.act?.R===R){R.cards.forEach(c=>c.up=false);R.lock=false;redrawCard()}},2600);
-    askAct(my);await done;if(my!==run)return false;turn++;Q.read=-1;Q.cheer=1;drawStrip();drawAct();
+    askAct(my);await done;if(my!==run)return false;R=Q.act.R;turn++;Q.read=-1;Q.cheer=1;drawStrip();drawAct();
     await say(R.q.say);if(my!==run)return false;if(i===list.length-1||R.q.say!==TALK.good[1]){await say(TALK.good[goodN++%TALK.good.length]);if(my!==run)return false}
     Q.cheer=0;sv.part={at,i:i+1};store()}
   Q.act=null;return true}
 function actDone(){const R=Q.act.R;if(R.end)return;R.end=true;redrawCard();beep([660,880,1100],.12);const r=Q.ok;Q.ok=null;r&&setTimeout(r,320)}
 function actMiss(){const R=Q.act.R;R.miss++;window.ISLE_PLUS?.miss(book,R.q,page());turn++;Q.read=-1;drawStrip();beep([220,180],.12,'triangle');say(TALK.again)}
-function opt(i){const R=Q.act?.R;if(!R||R.end||!R.opt)return;if(R.opt[i]===R.q.ans)return actDone();if(!R.bad.includes(i))R.bad.push(i);if(R.bad.length>=(book==='rin'?1:2))R.show=true;redrawCard();actMiss()}
+// 고르기: 틀리면 정답을 보여 준 뒤 같은 종류의 다른 문제로 바꾼다
+async function opt(i){const R=Q.act?.R;if(!R||R.end||R.lock||!R.opt)return;if(R.opt[i]===R.q.ans)return actDone();
+  const my=run;R.lock=true;R.bad.push(i);R.show=true;redrawCard();window.ISLE_PLUS?.miss(book,R.q,page());turn++;Q.read=-1;drawStrip();beep([220,180],.12,'triangle');await tellAns(R.q);
+  if(my!==run||Q.act?.R!==R)return;Q.act.R=setup(altQ(R.q,book,at-1));redrawCard();drawStrip();askAct(my)}
 function flip(i){const R=Q.act?.R,c=R?.cards?.[i];if(!c||R.lock||R.end||c.up||c.ok)return;c.up=true;turn++;Q.read=-1;redrawCard();beep([520],.08);const open=R.cards.filter(k=>k.up&&!k.ok);
   if(open.length<2){say(c.v+'!');return}
   if(open[0].v===open[1].v){open.forEach(k=>k.ok=true);redrawCard();if(R.cards.every(k=>k.ok))actDone();else{beep([660,880],.1);say(c.v+'!')}return}
@@ -1110,15 +1123,18 @@ async function count(my){const n=page().n;Q.skip=false;
 async function playReview(d){
   const my=++run;hush();mode='review';view='book';over='';day=d;at=Math.min(d*2,N());
   Q={R:(window.ISLE_PLUS?.due(book,d,review(book,d))||review(book,d)).map(q=>q.k==='R'?{...q,ch:q.ans,pick:shuf(q.opt)}:{...q,pick:choices(q)}),i:0,read:-1,busy:true};draw();keep();
-  while(Q.i<3){Q.hit=0;Q.miss=0;Q.bad=[];paint();const done=new Promise(r=>Q.ok=r),n=Q.i;
+  while(Q.i<3){Q.hit=0;Q.miss=0;Q.re=0;Q.lock=0;Q.bad=[];paint();const done=new Promise(r=>Q.ok=r),n=Q.i;
     if(n===0||n===2&&Q.R[n].k==='R'){const me=++turn;say(n?TALK.before:TALK.review).then(()=>{if(my===run&&me===turn&&!Q.hit)readAsk(my)})}else readAsk(my);
     await done;if(my!==run)return;
     Q.cheer=1;drawScene();drawBoard();await sayAll([...(Q.R[Q.i].k==='R'?[Q.R[Q.i].say]:[]),Q.i===2?TALK.good[1]:TALK.right]);if(my!==run)return;Q.cheer=0;if(Q.i===2)break;Q.i++}
   playStamp(d)}
 async function readAsk(my){const me=++turn,q=Q.R[Q.i],go=await say(q.ask,{on:i=>{if(my===run&&me===turn){Q.read=i;drawStrip()}}});if(go&&q.hear&&my===run&&me===turn){Q.read=-1;drawStrip();await say(q.hear)}if(my===run&&me===turn){Q.read=-1;drawStrip()}}
-function pick(i){const q=Q.R?.[Q.i];if(mode!=='review'||!q||Q.hit||!Q.ok)return;turn++;Q.read=-1;
-  if(q.pick[i]===q.ch){Q.hit=1;if(!Q.miss)window.ISLE_PLUS?.right(book,q);beep([660,880,1100],.12);const r=Q.ok;Q.ok=null;r()}
-  else{Q.miss=1;window.ISLE_PLUS?.miss(book,q,q.page);Q.bad.push(+i);beep([220,180],.12,'triangle');drawBoard();drawStrip();say(TALK.again)}}
+async function pick(i){const q=Q.R?.[Q.i];if(mode!=='review'||!q||Q.hit||Q.lock||!Q.ok)return;turn++;Q.read=-1;
+  if(q.pick[i]===q.ch){Q.hit=1;if(!Q.re)window.ISLE_PLUS?.right(book,q);beep([660,880,1100],.12);const r=Q.ok;Q.ok=null;r()}
+  else{ // 틀리면 정답을 보여 준 뒤 다른 문제로 바꾼다
+    const my=run,Q0=Q;Q.miss=Q.re=Q.lock=1;window.ISLE_PLUS?.miss(book,q,q.page);Q.bad.push(+i);beep([220,180],.12,'triangle');drawBoard();drawStrip();
+    await tellAns(q.k==='R'?q:{say:q.k==='N'?nSino(+q.ch)+'!':q.call?.endsWith?.('!')?q.call:q.k==='W'?q.ch+'!':''});if(my!==run||Q!==Q0)return;
+    const n=altQ(q,book,day*2-1);Q.R[Q.i]={...n,k:'R',page:q.page,ch:n.ans,pick:shuf(n.opt)};Q.miss=Q.lock=0;Q.bad=[];drawScene();drawBoard();drawStrip();readAsk(my)}}
 function playStamp(d){run++;hush();mode='stamp';view='book';over='';day=d;at=Math.min(d*2,N());Q={hit:0,read:-1,busy:true};draw();keep();say(TALK.stamp)}
 async function press(){if(mode!=='stamp'||Q.hit)return;const my=run;Q.hit=1;save[book].days[day]=today();store();paint();beep([160],.1,'square',.2);setTimeout(()=>beep([523,659,784,1047,1319],.13),160);
   await wait(450);if(my!==run)return;await say(TALK.bye,{on:i=>{if(my===run){Q.read=i;drawStrip()}}});if(my!==run)return;Q.read=-2;Q.busy=false;drawStrip()}
@@ -1153,7 +1169,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)hush()});
 const hot=window.claude?.hot;function keep(){try{hot?.snapshot(()=>({view,book,at,mode,day}))}catch(e){}}
 const start=d=>{was=innerWidth>=innerHeight?'w':'t';if(d&&d.view==='book'&&BOOKS[d.book]){book=d.book;const e=Math.min(Math.max(d.day|0,1),DAYS(book));if(d.mode==='review')playReview(e);else if(d.mode==='chap')go(d.at|0);else if(d.mode==='stamp')playStamp(e);else go(Math.min(Math.max(d.at|0,0),N()+1))}else draw()};
 // 내 섬과 새 놀이(plus.js)가 함께 쓰는 그림, 소리, 기록
-window.ISLE={BOOKS,STAGE,ICON,WHO,PAL,BG,PROP,SHAPE,DRAW,G,C,E,B,P,S,TX,LG,RG,IC,INK,CORAL,COL,btn,solid,glyph,gly,icon,crowd,word,tag,eye,smile,orb,grin,rosy,curve,parts,fills,tokens,round,prevOf,wordsUpTo,near,homo,shuf,TW,nSino,calm,
+window.ISLE={altQ,BOOKS,STAGE,ICON,WHO,PAL,BG,PROP,SHAPE,DRAW,G,C,E,B,P,S,TX,LG,RG,IC,INK,CORAL,COL,btn,solid,glyph,gly,icon,crowd,word,tag,eye,smile,orb,grin,rosy,curve,parts,fills,tokens,round,prevOf,wordsUpTo,near,homo,shuf,TW,nSino,calm,
   resume,say,sayAll,speak,beep,hush,wake,store,today,nextDay,stageOf,stageLen,DAYS,dayOf,wait,draw,redrawOver,save:()=>save,view:()=>view,L:()=>L};
 hot?.ready?hot.ready(start):start(hot?.data);
 

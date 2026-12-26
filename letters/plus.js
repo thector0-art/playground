@@ -37,6 +37,10 @@ function right(b,q){const W=data(b).wrong,e=q.line&&W[q.line];bump(b,q.ans);if(!
 function due(b,day,R){const W=data(b).wrong,t=dnum(),l=Object.keys(W).filter(k=>W[k].due<=t&&!R.some(q=>q.line===k)).sort((x,y)=>W[x].due-W[y].due)[0];
   if(!l)return R;const o=[...R];o[1]={...round(l),k:'R',page:R[0].page};return o}
 
+// 틀리면 정답을 알려 준 뒤 다른 문제로 바꾼다. 맞혀야 다음으로 넘어간다
+async function swap(talk,f){const my=turn,a=A;a.lock=true;beep([220,180],.12,'triangle');await Promise.all([(async()=>{for(const t of talk){if(typeof t==='function'){t();await wait(1500)}else if(!await say(t))break}})(),wait(2600)]);if(my===turn&&A===a)f()}
+const SEE='정답을 봐요.',OTHER='다른 문제를 풀어 봐요.';
+
 // ---------- 책 그림에 더하는 빛과 바람 ----------
 const css=document.createElement('style');css.textContent=`
 .idle{transform-box:fill-box;transform-origin:50% 100%;animation:pIdle 3.4s ease-in-out infinite}
@@ -225,7 +229,7 @@ function fishing(){enter('fish');const N=8,pool=letters(),qs=shuf(pool).slice(0,
     id('sw').innerHTML=A.fs.map((f,i)=>`<g id="f${i}" data-tap="${i}" role="button" aria-label="${f.ch}">${C(0,0,88,'transparent')}<g class="mid">${gfish(f.c,f.ch,wide?1.12:1.18)}</g></g>`).join('');
     id('ask').innerHTML=`<g class="pop">${panel(-150,-52,300,96,40)}${G(-92,-4,.72,IC.say.replace(/#fff/g,COL[1]))}${T(28,10,30,'잘 들어 봐요')}</g>`;A.say()};
   A.say=()=>say(A.q.call);
-  A.tap=async i=>{const f=A.fs[i],my=turn;if(A.lock||!f)return;if(f.ch!==A.q.ch){A.miss++;beep([220,180],.12,'triangle');anim(id('f'+i)?.firstElementChild.nextElementSibling,'pShake',400);if(A.miss>=2)id('ask').innerHTML=`<g class="pop">${panel(-90,-60,180,120,36)}${gly(A.q.ch,-60,-56,120,112,COL[1])}</g>`;A.say();return}
+  A.tap=async i=>{const f=A.fs[i],my=turn;if(A.lock||!f)return;if(f.ch!==A.q.ch){const q0=A.q;anim(id('f'+i)?.firstElementChild.nextElementSibling,'pShake',400);const j=A.fs.findIndex(k=>k.ch===q0.ch);anim(id('f'+j)?.firstElementChild.nextElementSibling,'pGlow',700,2);id('ask').innerHTML=`<g class="pop">${panel(-90,-60,180,120,36)}${gly(q0.ch,-60,-56,120,112,COL[1])}</g>`;swap([SEE,q0.call,OTHER],()=>{const l=pool.filter(x=>x.ch!==q0.ch),n=l.filter(x=>!qs.includes(x));qs[A.i]=shuf(n.length?n:l)[0];next()});return}
     A.lock=true;beep([660,880,1100],.12);const g=id('f'+i);A.fs[i].out=true;id('line').setAttribute('d',`M${W*.13+150} ${y0-170}L${f.X} ${f.Y-40}`);burst(f.X,f.Y,12);
     g.animate?.([{transform:`translate(${f.X}px,${f.Y}px)`},{transform:`translate(${(f.X+W*.2)/2}px,${y0-190}px) rotate(80deg)`,offset:.6},{transform:`translate(${W*.13}px,${y0-60}px) scale(.3) rotate(90deg)`}],{duration:calm?1:1000,easing:'ease-in-out',fill:'forwards'});
     id('ask').innerHTML=`<g class="pop">${panel(-90,-60,180,120,36,'#c9f5d8')}${gly(f.ch,-60,-56,120,112,COL[0])}</g>`;await say(f.call);if(my!==turn)return;await say(praise[A.i%4]);if(my!==turn)return;id('line').setAttribute('d',`M${W*.13+150} ${y0-170}V${y0+20}`);A.i++;step(A.i,N);A.i<N?next():finish('fish')};
@@ -236,13 +240,13 @@ function run(f){const my=turn;const k=t=>{if(my!==turn)return;f(t);loop=requestA
 function popping(){enter('pop');const s=stageOf(b,Math.max(1,...learned(b))),mx=b==='rin'?(s>=5?20:10):(s>=5?50:20),ri=(a,c)=>a+Math.floor(Math.random()*(c-a+1)),modes=['hear','count','hear','row','count','hear','row'],N=modes.length,ws=shuf(gotAll(b).concat('사과','별').filter((w,i,a)=>a.indexOf(w)===i));A={g:'pop',i:0,bs:[]};
   paint(bgFull('sky')+`<g id="sw"></g>${put(BOOKS[b].hero,wide?90:80,H-20,.9)}${put(BOOKS[b].pal,W-90,H-20,.85)}<g id="ask"></g>`+top(N));
   const cw=wide?420:480,ax=W/2-cw/2,ay=100;
-  const next=()=>{const m=modes[A.i];let o,n;A.m=m;A.miss=0;A.lock=false;step(A.i,N);
-    if(m==='row'){const a=ri(1,mx-4);o=[0,1,2,3,4].slice(0,b==='rin'?4:5).map(i=>a+i);A.want=[...o]}else{n=m==='count'?ri(2,b==='rin'?Math.min(10,5+s):12):ri(1,mx);const p=new Set([n]);while(p.size<(b==='rin'?4:5)){const v=Math.random()<.5?n+ri(-3,3):ri(1,mx);if(v>0&&v<=Math.max(mx,12))p.add(v)}o=[...p];A.want=[n]}
+  const next=()=>{const m=modes[A.i],n0=A.re?A.n:0;A.re=0;let o,n;A.m=m;A.miss=0;A.lock=false;step(A.i,N);
+    if(m==='row'){const a=ri(1,mx-4);o=[0,1,2,3,4].slice(0,b==='rin'?4:5).map(i=>a+i);A.want=[...o]}else{do n=m==='count'?ri(2,b==='rin'?Math.min(10,5+s):12):ri(1,mx);while(n===n0);const p=new Set([n]);while(p.size<(b==='rin'?4:5)){const v=Math.random()<.5?n+ri(-3,3):ri(1,mx);if(v>0&&v<=Math.max(mx,12))p.add(v)}o=[...p];A.want=[n]}
     A.n=n;A.w=ws[A.i%ws.length];const k=o.length;A.bs=shuf(o).map((v,i)=>({v,c:(i+A.i)%6,x:W*(.5+(i-(k-1)/2)*(wide?.155:.0)),y:0,p:Math.random()*6}));if(!wide)A.bs.forEach((q,i)=>{q.x=W*[.2,.5,.8,.34,.68][i];q.y=i>2?200:0});
     id('ask').innerHTML=`<g class="pop">${panel(ax,ay,cw,m==='count'?190:96,34)}${m==='count'?crowd(n,A.w,ax+20,ay+12,cw-40,166):T(W/2,ay+61,36,m==='row'?'작은 수부터 터뜨려요':'잘 듣고 터뜨려요')}</g>`;
     id('sw').innerHTML=A.bs.map((q,i)=>`<g id="f${i}" data-tap="${i}" role="button" aria-label="${q.v}">${C(0,0,82,'transparent')}<g class="mid">${balloon(q.c,q.v,wide?1.15:1.12)}</g></g>`).join('');A.say()};
   A.say=()=>say(A.m==='row'?'작은 수부터 차례대로 터뜨려요.':A.m==='count'?'모두 몇 개일까요?':nSino(A.n)+'!');
-  A.tap=async i=>{const q=A.bs[i],my=turn;if(A.lock||!q||q.out)return;if(q.v!==A.want[0]){A.miss++;beep([220,180],.12,'triangle');anim(id('f'+i)?.lastElementChild,'pShake',400);if(A.miss>=2){const j=A.bs.findIndex(k=>k.v===A.want[0]);anim(id('f'+j)?.lastElementChild,'pGlow',700,2)}else A.say();return}
+  A.tap=async i=>{const q=A.bs[i],my=turn;if(A.lock||!q||q.out)return;if(q.v!==A.want[0]){anim(id('f'+i)?.lastElementChild,'pShake',400);const j=A.bs.findIndex(k=>k.v===A.want[0]);anim(id('f'+j)?.lastElementChild,'pGlow',700,2);swap([SEE,nSino(A.want[0])+'!',OTHER],()=>{A.re=1;next()});return}
     q.out=true;A.want.shift();id('f'+i).remove();burst(q.X,q.Y,16);beep([900,300],.05,'square');if(A.want.length){say(nSino(q.v)+'!');return}
     A.lock=true;await say(nSino(q.v)+'!');if(my!==turn)return;if(A.m==='count')bump(b,A.w);await say(praise[A.i%4]);if(my!==turn)return;A.i++;step(A.i,N);A.i<N?next():finish('pop')};
   const t0=performance.now(),Y=()=>wide?H*.6:H*.46;run(t=>{const s=(t-t0)/1000;A.bs.forEach((q,i)=>{if(q.out)return;q.X=q.x+(calm?0:Math.sin(s*.8+q.p)*20);q.Y=Y()+q.y+(calm?0:Math.sin(s*1.1+q.p*2)*26);id('f'+i)?.setAttribute('transform',`translate(${q.X} ${q.Y})`)})});next()}
@@ -271,7 +275,7 @@ function eng(){enter('eng');const N=8,ok=w=>EN[w]&&!HARD.has(w)&&!EN[w].includes
     const cw=wide?230:(W-80)/3,ch=pic?wide?240:260:wide?130:140;A.box=i=>[wide?W*.58+(i-1)*(cw+22):pic?W/2+(i-1)*(cw+16):W/2,wide?H*.7:pic?620:510+i*(ch+20)];
     id('sw').innerHTML=A.o.map((v,i)=>{const[x,y]=A.box(i),bw=pic||wide?cw:460;return`<g id="f${i}" data-tap="${i}" role="button" aria-label="${pic?v:EN[v]}" transform="translate(${x} ${y})"><g class="mid">${B(-bw/2,-ch/2+7,bw,ch,30,INK,'opacity=".18"')}${B(-bw/2,-ch/2,bw,ch,30,'#fffdf4','class="bx" stroke="#7fc3ff" stroke-width="5"')}${pic?icon(v,-bw/2,-ch/2,bw,ch,.84):T(0,16,Math.min(52,(bw-30)/EN[v].length*1.75),EN[v])}</g></g>`}).join('');A.say()};
   A.say=()=>A.i<4||A.said?english(EN[A.w]):say('그림에 알맞은 영어를 찾아요.');
-  A.tap=async i=>{const v=A.o[i],my=turn,bx=id('f'+i)?.querySelector('.bx');if(A.lock||!v)return;if(v!==A.w){A.miss++;beep([220,180],.12,'triangle');bx.setAttribute('fill','#e6e4f2');anim(id('f'+i).firstElementChild,'pShake',400);await wait(350);if(my===turn&&!A.lock){english(EN[A.i<4?A.w:v]);if(A.miss>=2)id('f'+A.o.indexOf(A.w))?.querySelector('.bx').setAttribute('stroke','#1f9d55')}return}
+  A.tap=async i=>{const v=A.o[i],my=turn,bx=id('f'+i)?.querySelector('.bx');if(A.lock||!v)return;if(v!==A.w){const w0=A.w;bx.setAttribute('fill','#e6e4f2');anim(id('f'+i).firstElementChild,'pShake',400);const g=id('f'+A.o.indexOf(w0))?.querySelector('.bx');g.setAttribute('fill','#c9f5d8');g.setAttribute('stroke','#1f9d55');swap([SEE,()=>english(EN[w0]),w0+'!',OTHER],()=>{const l=pool.filter(x=>x!==w0),n=l.filter(x=>!qs.includes(x));qs[A.i]=shuf(n.length?n:l)[0];next()});return}
     A.lock=true;bx.setAttribute('fill','#c9f5d8');bx.setAttribute('stroke','#1f9d55');const[x,y]=A.box(i);burst(x,y,14);beep([660,880,1100],.12);bump(b,v);await wait(450);if(my!==turn)return;english(EN[v]);await wait(1500);if(my!==turn)return;await say(v+'!');if(my!==turn)return;A.i++;step(A.i,N);A.i<N?next():finish('eng')};next()}
 const START={fish:fishing,pop:popping,train,eng};
 
@@ -291,10 +295,11 @@ function adventure(i){i=+i;if(!stageDone(b,i)){say('이곳 공부를 다 마치�
   paint(bgFull(s.bg)+`<rect id="dark" width="${W}" height="${H}" fill="#1d1a4a" opacity=".5" style="transition:opacity .8s"/>`+`<g id="rb" opacity="0" style="transition:opacity 1.2s">${G(bx,by-20,3,ICON['무지개']())}</g><g transform="translate(${bx} ${by})"><g id="bs" class="an"><g class="bob" id="bf">${G(0,0,wide?1.25:1.15,boss(i,1))}</g></g></g>
    <g id="nm">${B(bx-120,by+92,240,50,25,'#fff','opacity=".94"')}${T(bx,by+127,29,BOSS[i][0])}</g>${put(BOOKS[b].hero,wide?W*.1:80,H*(wide?.95:.385),wide?1.15:.8)}${put(BOOKS[b].pal,wide?W*.27:180,H*(wide?.95:.385),wide?1.1:.7)}<g id="qc"></g>`+top(n));
   const drawQ=()=>{const[x,y,w,h]=card,R=A.R;id('qc').innerHTML=panel(x,y,w,h,36)+DRAW.pick(R.q,R,x+30,y+30,w-60,h-60)};
-  const next=()=>{const q=Q[A.i];A.R={q,bad:[],miss:0,end:false,show:false,opt:q.ok==='line'?q.opt:shuf(q.opt)};step(A.i,n);drawQ();A.say()};
+  const next=re=>{const q=Q[A.i];A.R={q,re,bad:[],miss:0,end:false,show:false,opt:q.ok==='line'?q.opt:shuf(q.opt)};step(A.i,n);drawQ();A.say()};
   A.say=async()=>{const my=turn,q=A.R.q;if(await say(q.ask)&&my===turn&&q===A.R.q&&!A.R.end){if(q.hear)await say(q.hear);else if(q.page)await say(tokens(q.page).map(t=>t.say))}};
-  A.opt=async k=>{const R=A.R,q=R.q,my=turn;if(R.end)return;if(R.opt[k]!==q.ans){if(!R.bad.includes(+k))R.bad.push(+k);R.miss++;if(R.miss===1)miss(b,q);if(R.miss>=(b==='rin'?1:2))R.show=true;drawQ();anim(id('bs'),'pHop',500);beep([220,180],.12,'triangle');say('다시 찾아봐요.');return}
-    R.end=true;drawQ();if(!R.miss)right(b,q);beep([660,880,1100],.12);
+  A.opt=async k=>{const R=A.R,q=R.q,my=turn;if(R.end||R.show)return;if(R.opt[k]!==q.ans){R.bad.push(+k);R.show=true;miss(b,q);drawQ();anim(id('bs'),'pHop',500);
+    swap([SEE,...(/^(ln|tl|sz|qa|qw)$/.test(q.t)?[]:[q.say]),OTHER],()=>{const l=qs.filter(x=>x.line!==q.line&&!Q.some(y=>y.line===x.line)),t=l.filter(x=>x.t===q.t);Q[A.i]=t.length?shuf(t)[0]:l.length?shuf(l)[0]:I.altQ(q,b,(s.d+stageLen(b,i))*2-3);next(1)});return}
+    R.end=true;drawQ();if(!R.re)right(b,q);beep([660,880,1100],.12);
     const star=document.createElementNS(NS,'g');star.innerHTML=G(0,0,.8,ICON['별']());id('fx').append(star);star.animate?.([{transform:`translate(${wide?W*.1:80}px,${H*(wide?.8:.3)}px) scale(.5)`},{transform:`translate(${bx}px,${by}px) scale(1.4) rotate(360deg)`}],{duration:600,easing:'ease-in',fill:'forwards'});
     await wait(600);star.remove();if(my!==turn)return;burst(bx,by,14);anim(id('bs'),'pSquish',500);A.i++;id('dark').setAttribute('opacity',(.5*(1-A.i/n)).toFixed(2));step(A.i,n);await say(q.say);if(my!==turn)return;await say(praise[A.i%4]);if(my!==turn)return;A.i<n?next():win(i,bx,by)};
   (async()=>{const my=turn;id('qc').innerHTML=`<g class="pop">${panel(card[0],card[1]+card[3]*.2,card[2],card[3]*.5,40)}${T(card[0]+card[2]/2,card[1]+card[3]*.4,40,BOSS[i][0]+' 나타났어요!',CORAL)}${T(card[0]+card[2]/2,card[1]+card[3]*.52,30,'글자 별을 던져 웃게 해 줘요')}</g>`;A.say=()=>{};beep([196,165,131],.2,'triangle');await say('글자 별을 던져 친구를 웃게 해 줘요!');if(my!==turn)return;

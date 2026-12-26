@@ -409,10 +409,13 @@ function bankQuiz(subj, lv) {
   const b = pickOne(cand); bankUsed.add(b);
   return { q: b.q, pic: b.pic || '', ans: b.a, ch: shuffle([b.a, ...b.w]), en: b.en && b.en.replace(/\.\.\./g, ' blank ') };
 }
-function makeQuiz(lv) {
-  const subj = SUBJ[quizTurn++ % SUBJ.length];
+const quizKey = q => [q.q, q.pic || '', q.ans].join('|');
+// prev: 방금 틀린 문제. 같은 과목, 같은 난이도의 다른 문제를 낸다
+function makeQuiz(lv, prev) {
+  const subj = prev ? prev.subj : SUBJ[quizTurn++ % SUBJ.length]; let q, n = 0;
   stage = ri(1, 6);   // 6살 문제: 5까지와 10까지를 섞는다
-  const q = subj === 'math' ? (lv === 'g6' ? quizG6() : lv === 'k7' ? quizK7() : quizK6()) : subj === 'ko' ? koQuiz(lv) : bankQuiz(subj, lv);
+  do q = subj === 'math' ? (lv === 'g6' ? quizG6() : lv === 'k7' ? quizK7() : quizK6()) : subj === 'ko' ? koQuiz(lv) : bankQuiz(subj, lv);
+  while (prev && quizKey(q) === quizKey(prev) && ++n < 30);
   q.subj = subj; q.lv = lv; q.ans = String(q.ans); q.ch = q.ch.map(String); return q;
 }
 const say = (t, rate = 0.9) => speakList([[koSay(t), 'ko-KR', rate]]);
@@ -483,6 +486,13 @@ function speakQuiz(q) {
   }
   speakList(items, () => Quiz.current === q && !q.done);
 }
+// 틀렸을 때: 정답을 알려 주고 다른 문제가 나온다고 말한다
+function speakMiss(q) {
+  const a = koSay(q.ans).trim(), items = [['아깝다!', 'ko-KR', 0.9]];
+  if (/[0-9A-Za-z가-힣]/.test(a)) items.push(['정답은', 'ko-KR', 0.9], isLatin(a) ? [a, 'en-US', 0.8] : [a, 'ko-KR', 0.9]);
+  items.push(['다른 문제를 풀어 봐요!', 'ko-KR', 0.9]);
+  speakList(items, () => Quiz.current === q);
+}
 const stopSpeak = () => { if (canSpeak) { speakGen++; clearTimeout(speakTimer); speechSynthesis.cancel(); } };
-Object.assign(Quiz, { make: makeQuiz, read: speakQuiz, say, stop: stopSpeak, canSpeak, plain: plainText, SUBJ_NAME, LV_NAME, KO, BANK });
+Object.assign(Quiz, { make: makeQuiz, read: speakQuiz, miss: speakMiss, say, stop: stopSpeak, canSpeak, plain: plainText, SUBJ_NAME, LV_NAME, KO, BANK });
 })();
