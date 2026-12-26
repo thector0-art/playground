@@ -26,6 +26,7 @@ const copy = (from, to) => fs.cpSync(from, to, { recursive: true, filter: f => f
 
 for (const f of ['index.html', 'games.js', 'icon.svg', 'icon-192.png']) fs.copyFileSync(path.join(root, f), path.join(out, f));
 fs.copyFileSync(path.join(root, 'icon-192.png'), path.join(out, 'favicon.ico'));
+fs.cpSync(path.join(root, 'shots'), path.join(out, 'shots'), { recursive: true });
 fs.cpSync(path.join(android, 'web'), out, { recursive: true });
 
 const versions = [], dirs = [];

@@ -76,9 +76,16 @@
   @media (hover: hover) { .card:hover { transform: translateY(-5px) rotate(-.6deg); } }
   @keyframes pop { from { opacity: 0; transform: translateY(14px) scale(.96); } to { opacity: 1; transform: none; } }
   .card .art {
-    height: 140px; display: grid; place-items: center; font-size: 76px;
-    background: linear-gradient(135deg, var(--g1), var(--g2));
-    text-shadow: 0 6px 0 rgba(0,0,0,.15);
+    aspect-ratio: 16 / 10; font-size: 76px;
+  }
+
+  /* ---------- 플레이 화면 + 구석의 작은 그림 ---------- */
+  .shot { position: relative; display: grid; place-items: center; overflow: hidden; background: linear-gradient(135deg, var(--g1), var(--g2)); }
+  .shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .shot .ic { position: relative; text-shadow: 0 6px 0 rgba(0,0,0,.15); }
+  .shot.on .ic {
+    position: absolute; left: 8px; bottom: 8px; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+    font-size: 23px; line-height: 1; text-shadow: none; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.3);
   }
   .card .body { padding: 12px 16px 16px; }
   .card h3 { margin: 0 0 4px; font-size: 22px; font-weight: 400; line-height: 1.2; }
@@ -102,15 +109,16 @@
   .shelf .wood { height: 12px; border-radius: 6px; background: linear-gradient(#c8925a, #a8743f); margin-top: -8px; box-shadow: 0 4px 0 rgba(0,0,0,.1); }
 
   /* ---------- 3. 큰 버튼 나열 ---------- */
-  .bigbtns { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; }
+  .bigbtns { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; }
   .bigbtn {
-    aspect-ratio: 1; border-radius: 32px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
-    background: linear-gradient(135deg, var(--g1), var(--g2)); color: #fff; text-align: center; padding: 10px;
+    border-radius: 28px; overflow: hidden; display: flex; flex-direction: column;
+    background: linear-gradient(135deg, var(--g1), var(--g2)); color: #fff; text-align: center;
     box-shadow: 0 8px 0 rgba(0,0,0,.15); animation: pop .35s ease both; text-shadow: 0 2px 0 rgba(0,0,0,.2);
   }
   .bigbtn:active { transform: translateY(4px); box-shadow: 0 4px 0 rgba(0,0,0,.15); }
-  .bigbtn .e { font-size: 64px; }
-  .bigbtn .t { font-size: 18px; line-height: 1.2; }
+  .bigbtn .shot { aspect-ratio: 16 / 11; font-size: 64px; }
+  .bigbtn .t { font-size: 20px; line-height: 1.2; flex: 1; display: grid; place-items: center; padding: 10px 10px 13px; min-height: 62px; }
+  @media (max-width: 480px) { .bigbtns { grid-template-columns: 1fr 1fr; gap: 12px; } .bigbtn .t { font-size: 17px; } }
 
   /* ---------- 4. 우주 지도 ---------- */
   .space {
@@ -124,22 +132,26 @@
     position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; color: #fff; font-size: 18px;
   }
   .space .home .e { font-size: 70px; display: block; animation: bob 3s ease-in-out infinite; }
+  .space.rows .home { top: 82px; }
   .planet {
     position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 6px; color: #fff; text-align: center;
     width: 150px; animation: bob 4s ease-in-out infinite;
   }
   .planet .ball {
-    width: 96px; height: 96px; border-radius: 50%; display: grid; place-items: center; font-size: 48px;
-    background: radial-gradient(circle at 35% 30%, #fff8 0 8%, transparent 9%), linear-gradient(135deg, var(--g1), var(--g2));
+    position: relative; width: 112px; height: 112px; border-radius: 50%; font-size: 48px; overflow: visible;
     box-shadow: 0 0 0 6px rgba(255,255,255,.12), 0 0 30px var(--g2);
   }
+  .planet .ball img { border-radius: 50%; }
+  .planet .ball.on .ic { left: -4px; bottom: -2px; width: 36px; height: 36px; font-size: 20px; }
   .planet:active .ball { transform: scale(.92); }
+  .card h3, .bigbtn .t, .planet .t, .hero h2 { word-break: keep-all; }
   .planet .t { font-size: 16px; line-height: 1.2; text-shadow: 0 2px 4px #000; }
   @keyframes bob { 0%,100% { margin-top: 0; } 50% { margin-top: -8px; } }
   @media (max-width: 640px) {
     .space { min-height: 640px; }
     .planet { width: 100px; }
-    .planet .ball { width: 70px; height: 70px; font-size: 34px; }
+    .planet .ball { width: 74px; height: 74px; font-size: 34px; }
+    .planet .ball.on .ic { width: 28px; height: 28px; font-size: 15px; }
     .planet .t { font-size: 13px; }
     .space .home .e { font-size: 48px; }
     .kids { gap: 6px; }
@@ -152,7 +164,8 @@
     display: grid; grid-template-columns: 1.1fr 1fr; border-radius: 32px; overflow: hidden; background: #fff;
     box-shadow: 0 8px 0 rgba(0,0,0,.12); margin-bottom: 24px; animation: pop .4s ease both;
   }
-  .hero .art { min-height: 240px; display: grid; place-items: center; font-size: 120px; background: linear-gradient(135deg, var(--g1), var(--g2)); }
+  .hero .art { aspect-ratio: 16 / 10; font-size: 120px; }
+  .hero .art.on .ic { width: 56px; height: 56px; font-size: 32px; left: 14px; bottom: 14px; }
   .hero .info { padding: 24px; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
   .hero .badge { align-self: flex-start; background: #ffe27a; padding: 4px 12px; border-radius: 999px; font-size: 16px; }
   .hero h2 { margin: 0; font-size: 32px; font-weight: 400; }
@@ -160,9 +173,31 @@
   .hero .go { align-self: flex-start; margin-top: 6px; background: var(--grass); color: #fff; font-size: 24px; padding: 12px 28px; border-radius: 999px; box-shadow: 0 5px 0 #4f9a52; }
   .sub { font-size: 22px; margin: 6px 4px 12px; font-weight: 400; }
   .mini { display: flex; gap: 12px; overflow-x: auto; padding: 4px 4px 14px; }
-  .mini a { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 999px; padding: 6px 16px 6px 6px; box-shadow: 0 4px 0 rgba(0,0,0,.1); font-size: 17px; }
-  .mini a span { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; background: linear-gradient(135deg, var(--g1), var(--g2)); }
-  @media (max-width: 640px) { .hero { grid-template-columns: 1fr; } .hero .art { min-height: 160px; font-size: 90px; } }
+  .mini a { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 20px; padding: 6px 16px 6px 6px; box-shadow: 0 4px 0 rgba(0,0,0,.1); font-size: 17px; }
+  .mini a .shot { width: 84px; height: 54px; border-radius: 14px; font-size: 24px; }
+  .mini a .shot.on .ic { left: 3px; bottom: 3px; width: 22px; height: 22px; font-size: 13px; }
+  @media (max-width: 640px) { .hero { grid-template-columns: 1fr; } .hero .art { font-size: 90px; } }
+
+  /* ---------- 6. 게임 설명 (한 줄에 하나씩) ---------- */
+  .open-guide {
+    display: flex; align-items: center; justify-content: center; gap: 8px; width: fit-content; max-width: 100%; margin: 0 auto 20px;
+    border: 0; border-radius: 999px; background: #fff; color: #3f7f43; font-size: 20px; padding: 11px 24px; box-shadow: 0 5px 0 rgba(0,0,0,.12);
+  }
+  .open-guide:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,.12); }
+  .guide { display: grid; gap: 20px; }
+  .row-game { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); background: #fff; border-radius: 30px; overflow: hidden; box-shadow: 0 7px 0 rgba(0,0,0,.1); }
+  .row-game .shot { aspect-ratio: 16 / 10; font-size: 110px; }
+  .row-game .shot.on .ic { width: 54px; height: 54px; font-size: 30px; left: 12px; bottom: 12px; }
+  .row-game .txt { padding: 20px 24px; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+  .row-game h2 { margin: 0; font-size: clamp(25px, 3.2vw, 34px); font-weight: 400; line-height: 1.15; word-break: keep-all; }
+  .row-game .say { display: flex; align-items: center; gap: 12px; }
+  .row-game .say p { margin: 0; font-size: clamp(19px, 2.2vw, 23px); line-height: 1.35; word-break: keep-all; }
+  .row-game .say button { flex: 0 0 auto; width: 52px; height: 52px; border: 0; border-radius: 50%; background: #ffe27a; font-size: 25px; box-shadow: 0 4px 0 #d9b94a; }
+  .row-game .say button.on { background: var(--grass); }
+  .row-game .go { align-self: flex-start; background: var(--grass); color: #fff; font-size: 22px; padding: 10px 26px; border-radius: 999px; box-shadow: 0 5px 0 #4f9a52; }
+  .row-game .parent { border-top: 1px dashed #dccfbf; padding-top: 10px; font-family: system-ui, sans-serif; font-size: 14px; line-height: 1.5; color: #6b5a50; word-break: keep-all; }
+  .row-game .parent p { margin: 0; } .row-game .parent b { color: #4c3d35; }
+  @media (max-width: 640px) { .row-game { grid-template-columns: 1fr; } .row-game .txt { padding: 16px 18px 20px; } }
 
   /* ---------- 보기 바꾸기 ---------- */
   .views {
@@ -175,7 +210,7 @@
   }
   .views button[aria-pressed="true"] { background: var(--grass); color: #fff; }
   .views button .n { display: none; }
-  @media (min-width: 560px) { .views button .n { display: inline; } }
+  @media (min-width: 860px) { .views button .n { display: inline; } }
 
   .hidden { display: none !important; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
@@ -193,6 +228,7 @@
 
 <main>
   <div class="kids" id="kids" role="group" aria-label="누가 놀까요?"></div>
+  <button class="open-guide" id="openGuide" type="button">🖼️ 그림 보고 고르기 · 게임 설명</button>
   <section id="stage"></section>
 </main>
 
@@ -212,7 +248,8 @@
     { id: 'shelf', icon: '🗂️', name: '종류별 선반' },
     { id: 'big',   icon: '🔲', name: '큰 버튼' },
     { id: 'space', icon: '🪐', name: '우주 지도' },
-    { id: 'today', icon: '🌟', name: '오늘의 추천' }
+    { id: 'today', icon: '🌟', name: '오늘의 추천' },
+    { id: 'guide', icon: '🖼️', name: '게임 설명' }
   ];
 
   let state = { view: store.get('view', 'kid'), kid: store.get('kid', 'all') };
@@ -234,6 +271,15 @@
   }
   const grad = (g) => ({ '--g1': g.bg[0], '--g2': g.bg[1] });
 
+  // 플레이 화면은 크게, 그림은 구석에 작게. 캡처가 없거나 안 열리면 그림만 크게
+  function shot(g, cls, alt) {
+    const box = el('div', { class: 'shot on ' + (cls || '') });
+    const img = el('img', { src: 'shots/' + g.id + '.webp', alt: alt || '', loading: 'lazy', decoding: 'async', width: '800', height: '500' });
+    img.addEventListener('error', () => { img.remove(); box.classList.remove('on'); });
+    box.append(img, el('span', { class: 'ic', text: g.emoji, 'aria-hidden': 'true' }));
+    return box;
+  }
+
   // 게임을 열 때 기록 (최근 놀이)
   function link(g, cls, children) {
     const a = el('a', { href: g.url, class: cls, style: grad(g), 'aria-label': g.title }, children);
@@ -253,7 +299,7 @@
       ...g.kids.map(k => el('span', { class: 'tag', text: kidOf(k).emoji + ' ' + kidOf(k).name }))
     ]);
     const a = link(g, 'card', [
-      el('div', { class: 'art', text: g.emoji }),
+      shot(g, 'art'),
       el('span', { class: 'play', text: '▶ 놀기' }),
       el('div', { class: 'body' }, [el('h3', { text: g.title }), el('p', { text: g.desc }), tags])
     ]);
@@ -288,7 +334,7 @@
   function viewBig(list) {
     if (!list.length) return emptyMsg();
     return el('div', { class: 'bigbtns' }, list.map((g, i) => {
-      const a = link(g, 'bigbtn', [el('span', { class: 'e', text: g.emoji }), el('span', { class: 't', text: g.title })]);
+      const a = link(g, 'bigbtn', [shot(g), el('span', { class: 't', text: g.title })]);
       a.style.animationDelay = (i * 0.05) + 's';
       return a;
     }));
@@ -304,13 +350,23 @@
       box.appendChild(s);
     }
     box.appendChild(el('div', { class: 'home' }, [el('span', { class: 'e', text: '🏡' }), el('span', { text: '슈연린팜' })]));
-    const n = list.length;
+    const n = list.length, narrow = window.innerWidth < 640;
+    // 휴대폰에서 많으면 세 줄로 엇갈리게, 넓은 화면에서 많으면 궤도를 둘로 나눠 이름이 겹치지 않게
+    const rows = narrow && n > 6, inner = !narrow && n > 11 ? Math.round(n / 3) : 0, outer = n - inner;
+    if (rows) { box.classList.add('rows'); box.style.minHeight = (170 + Math.ceil(n / 3) * 136 + 40) + 'px'; }
+    else if (inner) box.style.minHeight = '860px';
     list.forEach((g, i) => {
-      const ang = (i / Math.max(n, 1)) * Math.PI * 2 - Math.PI / 2;
-      const p = link(g, 'planet', [el('span', { class: 'ball', text: g.emoji }), el('span', { class: 't', text: g.title })]);
-      const narrow = window.innerWidth < 640;
-      p.style.left = (50 + Math.cos(ang) * (narrow ? 33 : 36)) + '%';
-      p.style.top = (50 + Math.sin(ang) * (narrow ? 39 : 37)) + '%';
+      const p = link(g, 'planet', [shot(g, 'ball'), el('span', { class: 't', text: g.title })]);
+      if (rows) {
+        const col = i % 3;
+        p.style.left = (18 + col * 32) + '%';
+        p.style.top = (210 + Math.floor(i / 3) * 136 + (col === 1 ? 26 : 0)) + 'px';
+      } else {
+        const inn = i >= outer, k = inn ? i - outer : i, m = inn ? inner : outer;
+        const ang = (k / Math.max(m, 1)) * Math.PI * 2 + (inn ? Math.PI / 2 : -Math.PI / 2);
+        p.style.left = (50 + Math.cos(ang) * (inn ? 19 : narrow ? 33 : 40)) + '%';
+        p.style.top = (50 + Math.sin(ang) * (inn ? 20 : narrow ? 39 : inner ? 40 : 37)) + '%';
+      }
       p.style.animationDelay = (i * 0.4) + 's';
       box.appendChild(p);
     });
@@ -326,7 +382,7 @@
     const pick = list[seed % list.length];
     const wrap = el('div');
     const hero = link(pick, 'hero', [
-      el('div', { class: 'art', text: pick.emoji }),
+      shot(pick, 'art'),
       el('div', { class: 'info' }, [
         el('span', { class: 'badge', text: '🌟 오늘의 추천 놀이' }),
         el('h2', { text: pick.title }),
@@ -338,14 +394,50 @@
     const recent = store.get('recent', []).map(id => list.find(g => g.id === id)).filter(Boolean);
     if (recent.length) {
       wrap.appendChild(el('h2', { class: 'sub', text: '🕒 최근에 놀았어요' }));
-      wrap.appendChild(el('div', { class: 'mini' }, recent.map(g => link(g, '', [el('span', { text: g.emoji }), document.createTextNode(g.title)]))));
+      wrap.appendChild(el('div', { class: 'mini' }, recent.map(g => link(g, '', [shot(g), document.createTextNode(g.title)]))));
     }
     wrap.appendChild(el('h2', { class: 'sub', text: '🎮 다른 놀이' }));
     wrap.appendChild(el('div', { class: 'grid' }, list.filter(g => g !== pick).map(card)));
     return wrap;
   }
 
-  const RENDER = { kid: viewKid, shelf: viewShelf, big: viewBig, space: viewSpace, today: viewToday };
+  // 읽어 주기: 구글 한국어 목소리 먼저, 빠르기 0.9
+  const synth = window.speechSynthesis;
+  let saying = null;
+  function hush() { if (synth) synth.cancel(); if (saying) saying.classList.remove('on'); saying = null; }
+  function speak(text, btn) {
+    const again = saying === btn; hush(); if (again || !synth) return;
+    const u = new SpeechSynthesisUtterance(text), ko = synth.getVoices().filter(v => /^ko/i.test(v.lang));
+    const v = ko.find(x => /google/i.test(x.name)) || ko[0]; if (v) u.voice = v;
+    u.lang = 'ko-KR'; u.rate = 0.9; u.pitch = 1;
+    u.onend = u.onerror = () => { if (saying === btn) { btn.classList.remove('on'); saying = null; } };
+    saying = btn; btn.classList.add('on'); synth.speak(u);
+  }
+  if (synth) synth.getVoices();   // 목소리 목록을 미리 불러 둔다
+  addEventListener('pagehide', hush);
+
+  // 6. 게임 설명: 왼쪽에 큰 플레이 화면, 오른쪽에 제목과 설명
+  function viewGuide(list) {
+    if (!list.length) return emptyMsg();
+    return el('div', { class: 'guide' }, list.map(g => {
+      const b = el('button', { type: 'button', 'aria-label': g.title + ' 설명 듣기', text: '🔊' });
+      b.addEventListener('click', () => speak(g.title + '. ' + (g.say || g.desc), b));
+      return el('article', { class: 'row-game' }, [
+        link(g, '', [shot(g, '', g.title + ' 플레이 화면')]),
+        el('div', { class: 'txt' }, [
+          el('h2', { text: g.title }),
+          el('div', { class: 'say' }, [b, el('p', { text: g.say || g.desc })]),
+          link(g, 'go', [document.createTextNode('▶ 놀기')]),
+          el('div', { class: 'parent' }, [
+            el('p', {}, [el('b', { text: '배우는 것 ' }), document.createTextNode(g.learn || g.desc)]),
+            el('p', {}, [el('b', { text: '맞는 아이 ' }), document.createTextNode(g.kids.map(k => kidOf(k).name).join(', '))])
+          ])
+        ])
+      ]);
+    }));
+  }
+
+  const RENDER = { kid: viewKid, shelf: viewShelf, big: viewBig, space: viewSpace, today: viewToday, guide: viewGuide };
 
   function renderKids() {
     const box = $('#kids'); box.textContent = '';
@@ -358,18 +450,22 @@
     });
   }
 
+  function go(view) { state.view = view; store.set('view', view); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  $('#openGuide').addEventListener('click', () => go('guide'));
+
   function renderViews() {
     const nav = $('#views'); nav.textContent = '';
     VIEWS.forEach((v, i) => {
       const b = el('button', { 'aria-pressed': String(state.view === v.id), title: v.name }, [
         document.createTextNode(v.icon + ' '), el('span', { class: 'n', text: v.name })
       ]);
-      b.addEventListener('click', () => { state.view = v.id; store.set('view', v.id); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+      b.addEventListener('click', () => go(v.id));
       nav.appendChild(b);
     });
   }
 
   function render() {
+    hush(); $('#openGuide').classList.toggle('hidden', state.view === 'guide');
     const k = kidOf(state.kid);
     const h = new Date().getHours();
     const greet = h < 12 ? '좋은 아침!' : h < 18 ? '신나는 오후!' : '즐거운 저녁!';
