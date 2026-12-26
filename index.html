@@ -184,6 +184,7 @@
     border: 0; border-radius: 999px; background: #fff; color: #3f7f43; font-size: 20px; padding: 11px 24px; box-shadow: 0 5px 0 rgba(0,0,0,.12);
   }
   .open-guide:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,.12); }
+  .open-rank { background: #ffe27a; color: var(--ink); margin-bottom: 14px; }
   .guide { display: grid; gap: 20px; }
   .row-game { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); background: #fff; border-radius: 30px; overflow: hidden; box-shadow: 0 7px 0 rgba(0,0,0,.1); }
   .row-game .shot { aspect-ratio: 16 / 10; font-size: 110px; }
@@ -228,6 +229,7 @@
 
 <main>
   <div class="kids" id="kids" role="group" aria-label="누가 놀까요?"></div>
+  <a class="open-guide open-rank" href="rank/index.html">🏆 이번 주 등수</a>
   <button class="open-guide" id="openGuide" type="button">🖼️ 그림 보고 고르기 · 게임 설명</button>
   <section id="stage"></section>
 </main>

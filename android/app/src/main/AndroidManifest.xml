@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 인터넷 권한을 넣지 않았어요. 게임이 모두 앱 안에 있어서 밖으로 나가는 정보가 없어요. -->
+<!-- 게임은 모두 앱 안에 있어요. 인터넷은 부모님이 등수판을 연결했을 때 별명과 점수를 주고받는 데만 써요. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- 그림책에서 목소리를 녹음할 때만 물어봐요. 녹음은 기기 안에만 저장돼요. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />

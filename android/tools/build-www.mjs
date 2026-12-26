@@ -29,6 +29,7 @@ fs.copyFileSync(path.join(root, 'icon-192.png'), path.join(out, 'favicon.ico'));
 fs.cpSync(path.join(root, 'shots'), path.join(out, 'shots'), { recursive: true });
 fs.cpSync(path.join(android, 'web'), out, { recursive: true });
 
+copy(path.join(root, 'rank'), path.join(out, 'rank'));   // 이번 주 등수
 const versions = [], dirs = [];
 for (const g of ctx.window.GAMES) {
   if (!g.url.startsWith(SITE)) throw new Error(`${g.title}: 모르는 주소 ${g.url}`);
@@ -56,15 +57,15 @@ const inApp = s => s
   .replace(/<link[^>]*rel="manifest"[^>]*>/g, '');
 
 const problems = [];
-// 앱에는 인터넷 권한이 없어요. 그림책의 AI 연결·QR 옮기기 칸을 숨기고, 물감 번지기만 된다고 알려 줘요
+// 앱은 인터넷을 등수판에만 써요. 그림책의 AI 연결·QR 옮기기 칸을 숨기고, 물감 번지기만 된다고 알려 줘요
 const APP_ONLY = {
   'makePictureBook/magic.js': [
-    ['<div class="ai-set"><h3>✨ 그림 마법 (무료 AI)</h3>', '<div class="ai-set in-app"><style>.ai-set.in-app > :not(h3):not(.app-note) { display: none !important; }</style><h3>🎨 그림 마법</h3><p class="lim app-note">앱은 인터넷을 쓰지 않아서 기기 안 <b>물감 번지기</b>만 할 수 있어요. AI 그림 마법은 인터넷 브라우저로 여는 웹 그림책에서 쓸 수 있어요.</p>'],
+    ['<div class="ai-set"><h3>✨ 그림 마법 (무료 AI)</h3>', '<div class="ai-set in-app"><style>.ai-set.in-app > :not(h3):not(.app-note) { display: none !important; }</style><h3>🎨 그림 마법</h3><p class="lim app-note">앱에서는 기기 안 <b>물감 번지기</b>만 할 수 있어요. AI 그림 마법은 인터넷 브라우저로 여는 웹 그림책에서 쓸 수 있어요.</p>'],
     [' 그림을 알아보고 새로 그려 주는 무료 마법은 어른 설정(⚙️ 길게 누르기)에서 연결할 수 있어요.', ''],
     ['const aiReady = () => !!st().aiUrl;', 'const aiReady = () => false;']
   ]
 };
-for (const d of ['', ...dirs]) {
+for (const d of ['', 'rank', ...dirs]) {
   for (const f of fs.readdirSync(path.join(out, d))) {
     if (!/\.(html|js|css)$/.test(f) || f === 'app-bridge.js' || /^three/.test(f)) continue;
     const file = path.join(out, d, f);
