@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#c79f78">
+<title>시우의 큐브 연구소</title>
+<meta name="claude:search" content="3×3 큐브 맞추기 놀이. 큐브 맞추는 법을 처음부터 배우고, 문제를 맞히면 힌트를 받는다. 3D cube puzzle for children with lessons and quiz hints.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="cv" aria-label="3D 큐브. 큐브를 밀면 층이 돌고, 바깥을 밀면 큐브 전체가 돌아요"></canvas>
+
+<section id="home">
+  <a class="btn" id="pg-home" href="https://thector0-art.github.io/playground/">🏠 메인</a>
+  <h1>시우의 <br>큐브 연구소</h1>
+  <nav id="menu"></nav>
+  <p id="record"></p>
+</section>
+
+<section id="lessons" hidden>
+  <button class="btn" id="b-back">← 처음으로</button>
+  <h2>큐브 맞추는 법 배우기</h2>
+  <p>한 칸씩 배우면 이 면이 색으로 가득 차요. 문제를 풀지 않아도 언제든 볼 수 있어요.</p>
+  <div id="face"></div>
+</section>
+
+<div id="hud" hidden>
+  <div id="top"><button class="btn" id="b-exit">← 나가기</button><div id="steps"></div><div id="count"></div></div>
+  <div id="tools">
+    <button class="btn" id="b-undo">↩ 되돌리기</button>
+    <button class="btn" id="b-flip">🔄 뒤집어 보기</button>
+    <button class="btn" id="b-new">🔀 새로 섞기</button>
+    <button class="btn go" id="b-hint">💡 힌트</button>
+  </div>
+</div>
+<aside id="panel" hidden></aside>
+<div id="modal" hidden></div>
+<div id="toast" role="status"></div>
+
+<script src="three.global.js"></script>
+<script src="logic.js"></script>
+<script src="cube3d.js"></script>
+<script src="quiz.js"></script>
+<script src="lessons.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

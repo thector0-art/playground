@@ -82,5 +82,9 @@ window.GAMES = [
   { id: 'darts',     title: '다트 게임',                emoji: '🎯', url: 'https://thector0-art.github.io/playground/darts/',
     desc: '조준하고 위로 휙! 카운트업·크리켓 대결과 혼자 연습까지', kids: ['siwoo'], cat: 'move', bg: ['#1f6b4a', '#e0593f'],
     say: '다트판을 보고 휙! 가운데를 맞혀요!',
-    learn: '집중과 힘 조절, 점수 더하기. 혼자 기록에 도전하거나 가족과 겨룰 수 있습니다.' }
+    learn: '집중과 힘 조절, 점수 더하기. 혼자 기록에 도전하거나 가족과 겨룰 수 있습니다.' },
+  { id: 'cube',      title: '시우의 큐브 연구소',       emoji: '🟧', url: 'https://thector0-art.github.io/playground/cube/',
+    desc: '진짜 같은 3×3 큐브를 배우고 맞춰요. 문제를 맞히면 힌트!', kids: ['siwoo'], cat: 'think', bg: ['#8a5a34', '#f05a00'],
+    say: '큐브를 요리조리 돌려서 색깔을 맞춰요!',
+    learn: '공간 감각과 순서대로 생각하기. 큐브 맞추는 법을 아홉 칸으로 배우고, 힌트는 초6 수준 문제를 맞혔을 때만 나옵니다.' }
 ];
