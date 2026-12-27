@@ -86,5 +86,9 @@ window.GAMES = [
   { id: 'cube',      title: '시우의 큐브 연구소',       emoji: '🟧', url: 'https://thector0-art.github.io/playground/cube/',
     desc: '진짜 같은 3×3 큐브를 배우고 맞춰요. 문제를 맞히면 힌트!', kids: ['siwoo'], cat: 'think', bg: ['#8a5a34', '#f05a00'],
     say: '큐브를 요리조리 돌려서 색깔을 맞춰요!',
-    learn: '공간 감각과 순서대로 생각하기. 큐브 맞추는 법을 아홉 칸으로 배우고, 힌트는 초6 수준 문제를 맞혔을 때만 나옵니다.' }
+    learn: '공간 감각과 순서대로 생각하기. 큐브 맞추는 법을 아홉 칸으로 배우고, 힌트는 초6 수준 문제를 맞혔을 때만 나옵니다.' },
+  { id: 'curie',     title: '큐리 키우기 3D',           emoji: '🌿', url: 'https://thector0-art.github.io/playground/curie/',
+    desc: '진짜 시간으로 자라는 크레스티드 게코를 돌보고 일지도 써요', kids: ['siwoo', 'yeonwoo', 'rinwoo'], cat: 'study', bg: ['#4f9fd8', '#e0843f'],
+    say: '배고픈 큐리에게 먹이를 주고, 칙칙 물도 뿌려 줘요!',
+    learn: '먹이와 온도, 습도를 맞추며 생명을 돌보는 책임감. 동생을 위한 쉬운 모드와 돌보기 가이드가 있고, 일지는 그 기기에만 저장됩니다.' },
 ];
