@@ -6,7 +6,7 @@ const ease = t => { t = clamp(t); return t * t * (3 - 2 * t); };
 
 // ================= 재질 =================
 const std = (color, metalness, roughness, o = {}) => new T.MeshStandardMaterial({ color, metalness, roughness, ...o });
-const paint = color => new T.MeshPhysicalMaterial({ color, metalness: .25, roughness: .36, clearcoat: 1, clearcoatRoughness: .1 });
+const paint = color => new T.MeshPhysicalMaterial({ color, metalness: .42, roughness: .3, clearcoat: 1, clearcoatRoughness: .08 });
 const MAT = {
   metal: std(0xaeb7c2, .92, .32), chrome: std(0xeef3f8, 1, .12), dark: std(0x2b313c, .65, .48), joint: std(0x596270, .85, .4),
   rubber: std(0x17191d, 0, .86), glass: new T.MeshPhysicalMaterial({ color: 0x12324d, metalness: .3, roughness: .06, clearcoat: 1, clearcoatRoughness: .03 }),
@@ -117,7 +117,7 @@ class Robot {
     this.update(0);
   }
   part(name, region, parent) { const g = new T.Group(); g.userData.part = name; g.userData.region = region; parent.add(g); this.parts[name] = g; return g; }
-  setColor(region, c) { this.colors[region] = c; const m = this.mats[region]; if (!m) return; const gold = c === 0xe8b030, silver = c === 0xc9d1da; m.color.set(c); m.metalness = gold || silver ? .95 : .25; m.roughness = gold || silver ? .2 : .36; }
+  setColor(region, c) { this.colors[region] = c; const m = this.mats[region]; if (!m) return; const gold = c === 0xe8b030, silver = c === 0xc9d1da; m.color.set(c); m.metalness = gold || silver ? .95 : .42; m.roughness = gold || silver ? .2 : .3; }
 
   torso() {
     const g = this.part('body', 'body', this.hip), b = new Build(), m = this.mats.body, s = this.sub, id = this.id, A = MAT;
@@ -357,25 +357,26 @@ class Robot {
     this.time += dt; const t = this.t, w = (a, b) => ease((t - a) / (b - a)), H = this.hip, p = this.parts, tm = this.time, rb = 1 - w(0, .3);
     const wh = w(0, .16), wt = w(.08, .34), wa = w(.08, .4), wi = w(.38, .6), wl = w(.32, .76), wf = w(.62, .86), ww = w(.5, .86), wp = w(.6, .95), wn = w(.6, .9);
     // 자세 부드럽게 따라가기
-    const want = { aLx: 0, aRx: 0, aLz: .1, aRz: .1, eL: -.12, eR: -.12, lL: 0, lR: 0, kL: 0, kR: 0, hy: 0, hx: 0, tw: 0, bob: 0, lz: .05, ...this.pose }, c = this.cur, f = dt ? 1 - Math.exp(-dt * (this.snap || 10)) : 1;
+    const hr = 1 - w(.04, .4), L1 = 1 + .24 * hr, L2 = 1.45 + .25 * hr, B = Robot.BODY; // hr: 로봇일 때 1. 다리는 길게, 가슴은 높게 펴진다
+    const want = { aLx: .06, aRx: -.1, aLz: .24, aRz: .26, eL: -.3, eR: -.5, lL: 0, lR: 0, kL: 0, kR: 0, hy: 0, hx: 0, tw: 0, bob: 0, lz: .13, ...this.pose }, c = this.cur, f = dt ? 1 - Math.exp(-dt * (this.snap || 10)) : 1;
     for (const k in want) c[k] = c[k] === undefined || !dt ? want[k] : lerp(c[k], want[k], f);
     const on = this.power ? 1 : 0, br = Math.sin(tm * 2.2) * .018 * on * rb;
-    const th = wl * PI / 2, stand = 2.45 * Math.cos(th);
-    let drop = 0; if (rb > 0) { const l = (a, k) => 1.0 * Math.cos(a) + 1.45 * Math.cos(a + k); drop = 2.45 - Math.max(l(c.lL, c.kL), l(c.lR, c.kR)); }
+    const th = wl * PI / 2, tall = L1 + L2, stand = tall * Math.cos(th);
+    let drop = 0; if (rb > 0) { const l = (a, k) => L1 * Math.cos(a) + L2 * Math.cos(a + k); drop = tall - Math.max(l(c.lL, c.kL), l(c.lR, c.kR)); }
     H.position.set(0, Math.max(.8, stand - drop * rb) + Math.sin(PI * clamp(t)) * .45 + c.bob * rb + (this.moving && t > .98 ? Math.sin(tm * 21) * .012 : 0), .65 * wl); H.rotation.set(0, c.tw * rb, (t > .98 ? -this.steer * .05 : 0));
-    p.body.position.set(0, lerp(-.02 + br, -.42, wt), .72 * wt);
+    p.body.position.set(0, lerp(-.02 + br + B.y * hr, -.42, wt), .72 * wt); p.body.scale.set(lerp(1, B.sx, hr), lerp(1, B.sy, hr), lerp(1, B.sz, hr));
     if (this.nose && this.pol) this.nose.position.z = lerp(0, .62, w(.55, .82));
     if (this.flip) this.pol ? this.flip.rotation.x = lerp(-PI / 2 - .12, 0, w(.62, .9)) : this.flip.rotation.x = lerp(0, 0, wn);
     if (this.flip && this.id === 'digger') { this.flip.position.set(0, lerp(1.02, .1, w(.6, .88)), lerp(.62, .84, w(.6, .88))); this.flip.scale.setScalar(lerp(.62, 1, w(.6, .88))); }
-    p.head.position.set(0, lerp(1.66 + br, .25, wh), lerp(-.12, .72, wt)); p.head.rotation.set(c.hx * rb, c.hy * rb, 0); p.head.visible = p.head.userData.off ? false : t < .5;
+    p.head.position.set(0, lerp(1.92 + br, .25, wh), lerp(-.06, .72, wt)); p.head.scale.setScalar(1.04); p.head.rotation.set(c.hx * rb, c.hy * rb, 0); p.head.visible = p.head.userData.off ? false : t < .2;
     for (const [L, sd] of [['L', -1], ['R', 1]]) {
       const a = p['arm' + L], ax = c['a' + L + 'x'], az = c['a' + L + 'z'];
-      a.position.set(sd * lerp(1.45, .42, wi), lerp(1.3 + br, .79, wi), lerp(0, -.32, wa)); a.rotation.set(lerp(ax, PI / 2, wa), 0, sd * lerp(az, 0, wa)); a.userData.elbow.rotation.x = lerp(c['e' + L], 0, wa); a.userData.hand.position.y = lerp(-1.16, -.72, wa); a.userData.hand.scale.setScalar(lerp(1, .8, wa)); a.userData.hand.visible = t < .6; if (this.gun) this.gun.visible = t < .6; a.userData.elbow.position.y = lerp(-.74, -.27, wi);
-      const l = p['leg' + L]; l.position.set(sd * .5, 0, 0); l.rotation.set(lerp(c['l' + L], PI / 2, wl), 0, sd * lerp(c.lz, 0, wl)); l.userData.knee.rotation.x = lerp(c['k' + L], 0, wl); l.userData.knee.position.y = lerp(-.98, -.68, wf); const ft = l.userData.foot; ft.rotation.set(lerp(-(c['l' + L] + c['k' + L]), PI / 2, wf), 0, 0); ft.position.set(0, lerp(-1.13, -1.0, wf), lerp(0, .42, wf)); ft.scale.set(1, 1, lerp(1, .42, wf)); if (this.def.slim) { a.scale.set(this.def.slim, 1, this.def.slim); l.scale.set(lerp(this.def.slim, 1, wl), 1, this.def.slim); }
+      a.position.set(sd * lerp(1.54, .42, wi), lerp(1.56 + br, .79, wi), lerp(0, -.32, wa)); a.rotation.set(lerp(ax, PI / 2, wa), 0, sd * lerp(az, 0, wa)); a.userData.elbow.rotation.x = lerp(c['e' + L], 0, wa); a.userData.hand.position.y = lerp(-1.16, -.72, wa); a.userData.hand.scale.setScalar(lerp(1, .8, wa)); a.userData.hand.visible = t < .6; if (this.gun) this.gun.visible = t < .6; a.userData.elbow.position.y = lerp(-.74, -.27, wi); a.scale.set(lerp(1, .84, hr), 1, lerp(1, .84, hr));
+      const l = p['leg' + L]; l.position.set(sd * (.5 + .08 * hr), 0, 0); l.rotation.set(lerp(c['l' + L], PI / 2, wl), 0, sd * lerp(c.lz, 0, wl)); l.userData.knee.rotation.x = lerp(c['k' + L], 0, wl); l.userData.knee.position.y = lerp(-.98 - .24 * hr, -.68, wf); for (const o of l.children) if (o.isMesh) o.scale.set(1 - .1 * hr, 1 + .24 * hr, 1 - .08 * hr); for (const o of l.userData.knee.children) if (o.isMesh && !o.material.map) o.scale.set(1 - .08 * hr, 1 + .2 * hr, 1 - .06 * hr); const rw = p['wheelR' + L]; rw.position.set(sd * lerp(.5, .56, hr), lerp(-.55, -.72, hr), lerp(.38, -.2, hr)); rw.scale.setScalar(rw.userData.big * lerp(1, .8, hr)); const ft = l.userData.foot; ft.rotation.set(lerp(-(c['l' + L] + c['k' + L]), PI / 2, wf), 0, -sd * lerp(c.lz, 0, wl)); ft.position.set(0, lerp(-1.13 - .25 * hr, -1.0, wf), lerp(0, .42, wf)); ft.scale.set(1, 1, lerp(1, .42, wf)); if (this.def.slim) { a.scale.set(this.def.slim, 1, this.def.slim); l.scale.set(lerp(this.def.slim, 1, wl), 1, this.def.slim); }
       // 앞바퀴: 로봇 어깨 <-> 자동차 앞
-      const wg = p['wheelF' + L], sc = wg.userData.big; a.updateMatrix(); V1.set(sd * .54, .02, 0).applyMatrix4(a.matrix); V2.set(sd * .93, -.38 + (sc - 1) * .4, .78); wg.position.lerpVectors(V1, V2, ww); wg.position.x += sd * Math.sin(PI * ww) * .5; wg.quaternion.slerpQuaternions(a.quaternion, Q0.setFromEuler(E.set(0, -this.steer * .35 * (t > .98 ? 1 : 0), 0)), ww); wg.scale.setScalar(sc * lerp(.86, 1, ww));
+      const wg = p['wheelF' + L], sc = wg.userData.big; a.updateMatrix(); V1.set(sd * lerp(.54, .1, hr), lerp(.02, .26, hr), -.62 * hr).applyMatrix4(a.matrix); V2.set(sd * .93, -.38 + (sc - 1) * .4, .78); wg.position.lerpVectors(V1, V2, ww); wg.position.x += sd * Math.sin(PI * ww) * .5; wg.quaternion.slerpQuaternions(a.quaternion, Q0.setFromEuler(E.set(0, -this.steer * .35 * (t > .98 ? 1 : 0), 0)), ww); wg.scale.setScalar(sc * lerp(lerp(.86, .74, hr), 1, ww));
     }
-    const R = this.topK.R, C = this.topK.C, g = p.top; g.position.set(lerp(R[0], C[0], wp), lerp(R[1] + br, C[1], wp) + Math.sin(PI * wp) * .7, lerp(R[2], C[2], wp)); g.rotation.x = lerp(R[3], C[3], wp);
+    const R = this.topK.R, C = this.topK.C, g = p.top; g.position.set(lerp(R[0], C[0], wp), lerp(R[1] + br + .42 * hr, C[1], wp) + Math.sin(PI * wp) * .7, lerp(R[2] - .12 * hr, C[2], wp)); g.rotation.x = lerp(R[3], C[3], wp);
     if (this.boom1) { const d = this.dig; this.boom1.rotation.x = lerp(lerp(-.32, .55, d), .5, wp); this.boom2.rotation.x = lerp(lerp(1.5, 1.35, d), 1.75, wp); this.boom3.rotation.x = lerp(lerp(.7, 1.3, d), .9, wp); }
     if (this.moving) this.wheelSpin += dt * this.moving * 2.2; for (const n of ['FL', 'FR', 'RL', 'RR']) { p['wheel' + n].userData.spin.rotation.x = n[0] === 'R' ? this.wheelSpin * w(.9, 1) : this.wheelSpin * w(.9, 1); }
     const bl = on && Math.sin(tm * 1.7) > .995 ? .2 : 1; this.eye.emissiveIntensity = on ? 1.7 * bl : .02; this.core.emissiveIntensity = on ? 1.2 + Math.sin(tm * 3) * .35 : .15;
