@@ -3,6 +3,7 @@
 시우·연우·린우가 만든 게임을 한곳에서 여는 메인 페이지예요.
 
 - 주소: https://thector0-art.github.io/playground/
+- 앱 내려받기(늘 최신판): https://github.com/thector0-art/playground/raw/main/app/playground.apk
 - 앱으로 만들기: [앱_만들기_가이드.md](앱_만들기_가이드.md)
 
 ## 보기 방식 6가지 (아래 메뉴에서 바꾸면 기억해요)
