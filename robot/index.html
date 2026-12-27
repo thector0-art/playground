@@ -42,11 +42,19 @@
 <div id="tray" hidden></div>
 <div id="deco" hidden><div id="tabs"></div><div id="opts"></div></div>
 <div id="hub" hidden>
-  <div class="mini"><button class="sb" id="h-paint"><svg viewBox="0 0 24 24"><path d="M14.500 4.500l5 5L10 19H5v-5zM12 7l5 5"/></svg>꾸미기</button><button class="sb" id="h-again"><svg viewBox="0 0 24 24"><path d="M14.500 6.500a4 4 0 005 5l-8 8a2.500 2.500 0 01-4-4l8-8zM5 5l5 5"/></svg>다시 조립</button></div>
+  <div class="mini"><button class="sb" id="h-paint"><svg viewBox="0 0 24 24"><path d="M14.500 4.500l5 5L10 19H5v-5zM12 7l5 5"/></svg>꾸미기</button><button class="sb" id="h-again"><svg viewBox="0 0 24 24"><path d="M14.500 6.500a4 4 0 005 5l-8 8a2.500 2.500 0 01-4-4l8-8zM5 5l5 5"/></svg>다시 조립</button><button class="sb" id="h-name" hidden>이름 짓기</button></div>
   <div class="bigs"><button class="bb morph" id="h-morph">변신!</button><button class="bb go" id="h-go">출동!</button></div>
 </div>
 <div id="fuse" hidden><div id="f-cards"></div><div id="f-pick" hidden><div id="f-slots"></div><div id="f-list"></div></div></div>
-<div id="ghub" hidden><button class="sb" id="g-split">흩어지기</button><button class="bb go" id="g-go">출동!</button></div>
+<div id="ghub" hidden><div class="mini"><button class="sb" id="g-split">흩어지기</button><button class="sb" id="g-name" hidden>이름 짓기</button></div><button class="bb go" id="g-go">출동!</button></div>
+<!-- 자동차를 끼울 자리 이름표 -->
+<div id="plugs" hidden></div>
+<!-- 이름 짓기 -->
+<div id="name" hidden>
+  <div id="n-word"></div>
+  <div class="keys"><small>첫소리</small><div id="n-c"></div><small>가운뎃소리</small><div id="n-v"></div><small>받침</small><div id="n-b"></div><small>바로 넣기</small><div id="n-t"></div></div>
+  <div class="row"><button class="sb" id="n-org">처음 이름</button><button class="sb" id="n-new">새로 짓기</button><button class="sb" id="n-del">지우기</button><button class="bb go" id="n-ok">좋아요!</button></div>
+</div>
 <div id="drive" hidden><div id="prog"><i></i><b></b></div><button class="bb morph" id="d-morph">변신!</button><button class="sb" id="d-siren">삐뽀삐뽀</button></div>
 <div id="stagebtn" hidden><button class="bb morph" id="s-morph">변신!</button></div>
 <div id="win" hidden><div class="panel"><div id="w-medal"></div><h2 id="w-title"></h2><p id="w-sub"></p><div id="w-new"></div><div class="row"><button class="bb morph" id="w-home">정비소로</button><button class="bb go" id="w-again">또 출동!</button></div></div></div>
@@ -56,9 +64,11 @@
 <script src="three.global.js"></script>
 <script src="models.js"></script>
 <script src="forms.js"></script>
+<script src="friends.js"></script>
 <script src="sound.js"></script>
 <script src="bench.js"></script>
 <script src="repair.js"></script>
+<script src="name.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
