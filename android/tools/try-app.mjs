@@ -44,6 +44,7 @@ await wait(2000);
 note('사진 저장: ' + adb('shell', 'ls', '-R', '/sdcard/Pictures').toString().replace(/\s+/g, ' '));
 
 const games = await run('GAMES.map(g=>g.url)');
+adb('shell', 'cmd', 'connectivity', 'airplane-mode', 'enable'); await wait(3000);     // 게임과 목소리는 인터넷 없이도 돼야 해요
 let bad = 0;
 for (const [i, g] of games.entries()) {
   errors = [];
@@ -56,9 +57,20 @@ for (const [i, g] of games.entries()) {
   }
   await wait(10000);
   const ok = state === 'complete ' + g;
+  // 캐릭터 목소리: 이 게임의 대사 하나를 말하게 해서, 만들어 둔 소리로 끝까지 말하는지 봐요 (인터넷을 끈 채로)
+  const said = ok ? await run(`(async()=>{
+    const tag=document.querySelector('script[data-game]');if(!tag)return '';
+    const out=[];
+    for(const m of tag.dataset.game.split(' ').filter(Boolean)){
+      const all=Object.keys(await (await fetch(FarmVoice.base+m+'.json')).json()),t=all.find(k=>k.length>5)||all[0],miss=FarmVoice.miss.length;let clip=null;FarmVoice.log=(x,p)=>clip=p[0][0];
+      const r=await new Promise(ok=>{const ev=[],u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';for(const k of ['start','end','error'])u['on'+k]=()=>{ev.push(k);if(k!=='start')ok(ev.join())};speechSynthesis.cancel();speechSynthesis.speak(u);setTimeout(()=>ok(ev.join()+' (시간 넘음)'),25000)});
+      out.push(m+' '+(clip&&r==='start,end'?'나옴 '+clip:'안 나옴 '+r+' '+(FarmVoice.miss.length-miss)));
+    }
+    return out.join(', ')})()`) : '';
+  if (/안 나옴/.test(said)) bad++;
   shot(String(i + 1).padStart(2, '0') + '-' + name);
   if (!ok || errors.length) bad++;
-  note(`${ok ? '열림' : '안 열림(' + state + ')'} ${name} ${JSON.stringify([...new Set(errors)])}`);
+  note(`${ok ? '열림' : '안 열림(' + state + ')'} ${name} ${JSON.stringify([...new Set(errors)])}${said ? ' 목소리: ' + said : ''}`);
 }
 adb('shell', 'input', 'keyevent', 'BACK'); await wait(4000); shot('90-back');
 adb('shell', 'am', 'force-stop', PKG);

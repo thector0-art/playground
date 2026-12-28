@@ -121,7 +121,7 @@
     if (document.hidden) {
       ctxs.forEach(c => { if (c.state === 'closed') ctxs.delete(c); else if (c.state === 'running') { slept.add(c); c.suspend(); } });
       document.querySelectorAll('audio,video').forEach(m => { if (!m.paused) { media.add(m); m.pause(); } });
-      synth.cancel();
+      window.speechSynthesis.cancel();                            // 캐릭터 목소리(voice.js)까지 함께 멈춰요
     } else {
       slept.forEach(c => c.resume().catch(() => { })); slept.clear();
       media.forEach(m => m.play().catch(() => { })); media.clear();
