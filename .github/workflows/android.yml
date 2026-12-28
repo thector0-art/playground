@@ -1,7 +1,7 @@
 # 슈연린팜 놀이터 안드로이드 앱 만들기
 name: 안드로이드 앱
 concurrency:
-  group: android-test
+  group: android-${{ github.run_id }}
   cancel-in-progress: false
 # 직접 눌렀을 때만 돌아요. 저장소가 공개라서, 여기서 만든 파일(Artifacts)은 GitHub에 로그인한 누구나 받을 수 있어요.
 on:
