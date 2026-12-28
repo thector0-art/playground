@@ -43,7 +43,8 @@ await run(`(()=>{const c=document.createElement('canvas');c.width=c.height=64;c.
 await wait(2000);
 note('사진 저장: ' + adb('shell', 'ls', '-R', '/sdcard/Pictures').toString().replace(/\s+/g, ' '));
 
-const games = await run('GAMES.map(g=>g.url)');
+const only = (process.env.ONLY || '').split(',').filter(Boolean);
+const games = (await run('GAMES.map(g=>g.url)')).filter(g => !only.length || only.includes(g.split('/')[1]));
 adb('shell', 'cmd', 'connectivity', 'airplane-mode', 'enable'); await wait(3000);     // 게임과 목소리는 인터넷 없이도 돼야 해요
 let bad = 0;
 for (const [i, g] of games.entries()) {

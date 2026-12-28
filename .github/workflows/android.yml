@@ -6,6 +6,8 @@ concurrency:
 # 직접 눌렀을 때만 돌아요. 저장소가 공개라서, 여기서 만든 파일(Artifacts)은 GitHub에 로그인한 누구나 받을 수 있어요.
 on:
   workflow_dispatch:
+    inputs:
+      only: { description: '이 게임만 시험 (폴더 이름, 쉼표로). 비우면 모두', required: false, default: '' }
 permissions:
   contents: read
 jobs:
@@ -52,6 +54,7 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - name: 가상 태블릿에서 게임 모두 열어 보기
         uses: reactivecircus/android-emulator-runner@v2
+        env: { ONLY: '${{ inputs.only }}' }
         with:
           api-level: 35
           target: google_apis
