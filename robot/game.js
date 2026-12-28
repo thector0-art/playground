@@ -69,6 +69,8 @@ function partTick(dt) { for (let i = 0; i < PN; i++) { const o = ps[i]; if (o.l 
 
 // ================= 카메라 =================
 let scene = S1, bot = null, mode = 'home'; S1.add(pG);
+// 로봇마다 다른 목소리 (놀이터 voice 폴더의 역할 이름)
+const VOICE = { yeonwoo: 'rh', siwoo: 'rf', rinwoo: 'rk', papa: 'rb', mama: 'rm', curi: 'mo', fire: 'rb', police: 'rh', ambul: 'rg', digger: 'rb', racer: 'rf', tiger: 'mb', dump: 'rb', dino: 'mb', giant: 'rb', rescue: 'rb', wild: 'mb', mix: 'rf', haneul: 'rh', degul: 'rf', yeodeol: 'rg', jipge: 'rb', ppul: 'rk', kkomul: 'mo', allok: 'rh', haetsal: 'rf', dalbam: 'rg', kkambak: 'rb', ttallang: 'rk', dolgae: 'mo', bingle: 'rh', sseuksak: 'rf', euracha: 'rg', mongsil: 'rb', jjirit: 'rk', sonsong: 'mo', beacon: 'rg', builder: 'rb', sky: 'rh', mega: 'rb' }; if (window.FarmVoice) FarmVoice.who = () => bot && VOICE[bot.id] || '';
 const orb = { yaw: .45, pitch: .17, dist: 13, ty: 2.6, yaw0: .45 }, camP = V3(0, 5, 14), camL = V3(0, 2.6, 0), wantP = V3(), wantL = V3(); let camK = 5;
 function camOrbit() { const f = portrait() ? 1.02 + (1 - cam.aspect) * 1.12 : 1.02, z = bot ? Math.max(.92, DEFS[bot.id].size || 1) : 1, ty = orb.ty * z, d = orb.dist * f * z, sh = orb.low ? d * (portrait() ? .055 : .035) : mode === 'home' ? d * (portrait() ? .06 : .085) : 0; wantL.set(0, ty - sh, 0); wantP.set(Math.sin(YAW) * Math.cos(orb.pitch) * d, ty - sh * .5 + Math.sin(orb.pitch) * d, Math.cos(YAW) * Math.cos(orb.pitch) * d); if (bot && scene === S1) bot.root.rotation.y = YAW - orb.yaw; wantP.y = Math.max(.6, wantP.y); }
 const YAW = .42; // 카메라는 앞에 두고 회전판이 돈다
