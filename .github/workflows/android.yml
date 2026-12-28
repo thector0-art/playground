@@ -61,6 +61,8 @@ jobs:
           arch: x86_64
           profile: pixel_tablet
           disable-animations: true
+          # 기본 설정(swiftshader_indirect)에서는 큐브 연구소의 3D를 그리다 가상 기기가 꺼져요
+          emulator-options: -no-window -gpu guest -no-snapshot -noaudio -no-boot-anim
           script: node android/tools/try-app.mjs app-debug.apk shots
       - uses: actions/upload-artifact@v4
         if: always()
