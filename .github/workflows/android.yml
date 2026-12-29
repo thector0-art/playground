@@ -8,10 +8,13 @@ on:
   workflow_dispatch:
     inputs:
       only: { description: '이 게임만 시험 (폴더 이름, 쉼표로). 비우면 모두', required: false, default: '' }
+      ready: { description: '새로 만들지 않고 app/playground.apk를 시험', type: boolean, required: false, default: false }
+      api: { description: '가상 태블릿의 안드로이드 API', required: false, default: '35' }
 permissions:
   contents: read
 jobs:
   build:
+    if: ${{ !inputs.ready }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -41,22 +44,26 @@ jobs:
           path: android/app/build/outputs/bundle/release/app-release.aab
   try:
     needs: build
+    if: ${{ !cancelled() && (inputs.ready || needs.build.result == 'success') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - uses: actions/download-artifact@v4
+        if: ${{ !inputs.ready }}
         with: { name: apk }
+      - if: ${{ inputs.ready }}
+        run: cp app/playground.apk app-debug.apk
       - name: 가상 기기 빠르게
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - name: 가상 태블릿에서 게임 모두 열어 보기
         uses: reactivecircus/android-emulator-runner@v2
-        env: { ONLY: '${{ inputs.only }}' }
+        env: { ONLY: '${{ inputs.only }}', OLD: '${{ inputs.ready && 'app/playground-13.apk' || '' }}' }
         with:
-          api-level: 35
+          api-level: ${{ inputs.api || '35' }}
           target: google_apis
           arch: x86_64
           profile: pixel_tablet

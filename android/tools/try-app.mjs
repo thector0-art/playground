@@ -9,6 +9,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 fs.mkdirSync(out, { recursive: true });
 const shot = n => fs.writeFileSync(`${out}/${n}.png`, adb('exec-out', 'screencap', '-p'));
 
+if (process.env.OLD && fs.existsSync(process.env.OLD)) adb('install', process.env.OLD);       // 예전 앱 위에 덮어 설치되는지
 adb('install', '-r', apk);
 adb('logcat', '-c');
 adb('shell', 'settings', 'put', 'secure', 'immersive_mode_confirmations', 'confirmed');
@@ -73,6 +74,17 @@ for (const [i, g] of games.entries()) {
   if (!ok || errors.length) bad++;
   note(`${ok ? '열림' : '안 열림(' + state + ')'} ${name} ${JSON.stringify([...new Set(errors)])}${said ? ' 목소리: ' + said : ''}`);
 }
+// 태블릿을 세로로 들어도 그림책은 가로로 열리고, 메인은 세로로 돌아와야 해요 (픽셀 태블릿은 가로가 기본이라 1이 세로)
+adb('shell', 'settings', 'put', 'system', 'accelerometer_rotation', '0');
+adb('shell', 'settings', 'put', 'system', 'user_rotation', '1');
+for (const [u, want] of [['/index.html', false], ['/makePictureBook/index.html', true], ['/index.html', false]]) {
+  await send('Page.navigate', { url: ORIGIN + u }); await wait(9000);
+  const land = await run('innerWidth>innerHeight'), turned = await run('!!(window.Rot&&Rot.on)');
+  if (land !== want || turned) bad++;
+  note(`세로로 들었을 때 ${u}: ${land ? '가로' : '세로'}${turned ? ' (내용만 돌림)' : ''}`);
+  shot('80-' + (want ? 'book' : 'home'));
+}
+adb('shell', 'settings', 'put', 'system', 'user_rotation', '0'); await wait(3000);
 adb('shell', 'input', 'keyevent', 'BACK'); await wait(4000); shot('90-back');
 adb('shell', 'am', 'force-stop', PKG);
 note('앱 멈춤 기록: ' + (adb('logcat', '-d', '-b', 'crash').toString().slice(0, 1500) || '없음'));
