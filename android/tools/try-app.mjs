@@ -15,22 +15,25 @@ adb('logcat', '-c');
 adb('shell', 'settings', 'put', 'secure', 'immersive_mode_confirmations', 'confirmed');
 adb('shell', 'am', 'start', '-n', `${PKG}/.MainActivity`);
 await wait(12000);
-const pid = adb('shell', 'pidof', PKG).toString().trim();
-adb('forward', 'tcp:9222', `localabstract:webview_devtools_remote_${pid}`);
-const page = (await (await fetch('http://127.0.0.1:9222/json')).json()).find(t => t.type === 'page');
-const ws = new WebSocket(page.webSocketDebuggerUrl);
-await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
-let id = 0, errors = [];
+let ws, id = 0, errors = [];
 const waiting = new Map();
-ws.onmessage = m => {
-  const d = JSON.parse(m.data);
-  if (d.id) { waiting.get(d.id)?.(d.result); waiting.delete(d.id); }
-  if (d.method === 'Runtime.exceptionThrown') errors.push(d.params.exceptionDetails.exception?.description?.slice(0, 300) || d.params.exceptionDetails.text);
-  if (d.method === 'Log.entryAdded' && d.params.entry.level === 'error') errors.push(d.params.entry.text.slice(0, 200) + ' ' + (d.params.entry.url || ''));
-};
+async function connect() {
+  const pid = adb('shell', 'pidof', PKG).toString().trim();
+  adb('forward', 'tcp:9222', `localabstract:webview_devtools_remote_${pid}`);
+  const page = (await (await fetch('http://127.0.0.1:9222/json')).json()).find(t => t.type === 'page');
+  ws = new WebSocket(page.webSocketDebuggerUrl);
+  await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
+  ws.onmessage = m => {
+    const d = JSON.parse(m.data);
+    if (d.id) { waiting.get(d.id)?.(d.result); waiting.delete(d.id); }
+    if (d.method === 'Runtime.exceptionThrown') errors.push(d.params.exceptionDetails.exception?.description?.slice(0, 300) || d.params.exceptionDetails.text);
+    if (d.method === 'Log.entryAdded' && d.params.entry.level === 'error') errors.push(d.params.entry.text.slice(0, 200) + ' ' + (d.params.entry.url || ''));
+  };
+  await send('Runtime.enable'); await send('Log.enable'); await send('Page.enable');
+}
 const send = (method, params = {}) => new Promise(r => { waiting.set(++id, r); ws.send(JSON.stringify({ id, method, params })); });
-const run = async js => (await send('Runtime.evaluate', { expression: js, awaitPromise: true, returnByValue: true })).result?.value;
-await send('Runtime.enable'); await send('Log.enable'); await send('Page.enable');
+const run = async js => (await send('Runtime.evaluate', { expression: js, awaitPromise: true, returnByValue: true, userGesture: true })).result?.value;
+await connect();
 
 const report = [];
 const note = s => { console.log(s); report.push(s); };
@@ -86,6 +89,60 @@ for (const [u, want] of [['/index.html', false], ['/makePictureBook/index.html',
 }
 adb('shell', 'settings', 'put', 'system', 'user_rotation', '0'); await wait(3000);
 adb('shell', 'input', 'keyevent', 'BACK'); await wait(4000); shot('90-back');
+// 피아노 타자 극장: 소리, 기기의 파일 고르기로 음원 넣기, 앱을 껐다 켠 뒤 남는지, 악보, 메인으로 가기
+if (!only.length || only.includes('piano')) {
+  const say = (ok, t) => { if (!ok) bad++; note(`피아노 ${ok ? '됨' : '안 됨'}: ${t}`); };
+  const dir = new URL('./try/', import.meta.url).pathname;
+  for (const f of ['song-mp3.mp3', 'song-midi.mid']) {
+    adb('push', dir + f, '/sdcard/Download/' + f);
+    adb('shell', 'am', 'broadcast', '-a', 'android.intent.action.MEDIA_SCANNER_SCAN_FILE', '-d', 'file:///sdcard/Download/' + f);
+  }
+  const lobby = async () => {
+    await send('Page.navigate', { url: ORIGIN + '/piano/index.html' }); await wait(6000);
+    await run(`(()=>{const c=AudioNode.prototype.connect;AudioNode.prototype.connect=function(d,...a){if(d instanceof AudioDestinationNode){const n=window.__an=d.context.createAnalyser();n.fftSize=32768;c.call(this,n)}return c.call(this,d,...a)}})()`);
+    await run(`document.querySelector('.kid[data-k=siwoo]').click()`); await wait(1500);
+    await run(`document.querySelector('[data-w=piano]').click()`); await wait(800);
+  };
+  const names = () => run(`[...document.querySelectorAll('[data-my] b')].map(b=>b.textContent).join()`);
+  const peak = () => run(`(()=>{const d=new Float32Array(__an.fftSize);__an.getFloatTimeDomainData(d);return [Sound.ctx.state,+Math.max(...d.map(Math.abs)).toFixed(3)]})()`);
+  const tap = async re => {                                     // 안드로이드 화면에서 글자를 찾아 눌러요
+    for (let t = 0; t < 6; t++) {
+      let x = ''; try { adb('shell', 'uiautomator', 'dump', '/sdcard/ui.xml'); x = adb('shell', 'cat', '/sdcard/ui.xml').toString(); } catch (e) { }
+      const n = (x.match(/<node[^>]*>/g) || []).find(n => re.test((n.match(/ (?:text|content-desc)="[^"]*"/g) || []).join(' ')));
+      if (n) { const [a, b, c, d] = n.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/).slice(1).map(Number); adb('shell', 'input', 'tap', String((a + c) >> 1), String((b + d) >> 1)); return true; }
+      await wait(2500);
+    }
+    return false;
+  };
+  errors = [];
+  await lobby(); await run('Sound.piano(60);Sound.piano(67)'); await wait(400);
+  const p = await peak(); say(p && p[0] === 'running' && p[1] > .01, '건반 소리 ' + JSON.stringify(p));
+  for (const f of ['song-mp3', 'song-midi']) {
+    await run(`document.querySelector('#f-my').click()`); await wait(5000); shot('70-pick-' + f);
+    let ok = await tap(new RegExp(f));
+    if (!ok && await tap(/Show roots|Open navigation/i)) { await wait(1500); await tap(/"Downloads"/); await wait(2500); ok = await tap(new RegExp(f)); }
+    await wait(9000); const n = await names(); shot('71-' + f);
+    say(ok && n && n.includes(f), `${f} 고르기 (${ok ? '파일 누름' : '파일을 못 찾음'}, 목록: ${n}) ${await run(`document.querySelector('#modal').hidden?'':document.querySelector('#modal').innerText`)}`);
+    if (!ok) { adb('shell', 'input', 'keyevent', 'BACK'); await wait(2000); }
+  }
+  adb('shell', 'am', 'force-stop', PKG); await wait(2000);
+  adb('shell', 'am', 'start', '-n', `${PKG}/.MainActivity`); await wait(10000);
+  ws.close(); await connect(); await lobby();
+  const kept = await names(); say(kept && kept.includes('song-mp3') && kept.includes('song-midi'), '껐다 켠 뒤 음원 ' + kept);
+  await run(`[...document.querySelectorAll('[data-my]')].find(b=>/mp3/.test(b.textContent)).click()`); await wait(6000); shot('72-ready');
+  await run(`document.querySelector('#modal #b-show').click()`); await wait(7000);
+  const q = await peak(); shot('73-play'); say(q && q[1] > .01 && !await run(`document.querySelector('#play').hidden`), '넣은 MP3로 공연 ' + JSON.stringify(q));
+  await lobby(); await run(`document.querySelector('[data-w=sheet]').click()`); await wait(800);
+  await run(`[...document.querySelectorAll('[data-my]')].find(b=>/midi/.test(b.textContent)).click()`); await wait(5000); shot('74-sheet');
+  say(await run(`!document.querySelector('#sheet').hidden&&document.querySelectorAll('#sheet svg path').length>20`), 'MIDI 악보 보기');
+  adb('shell', 'settings', 'put', 'system', 'user_rotation', '1'); await wait(4000); shot('75-portrait');
+  say(await run('innerHeight>innerWidth&&document.documentElement.scrollWidth<=innerWidth+1'), '세로 화면');
+  adb('shell', 'settings', 'put', 'system', 'user_rotation', '0'); await wait(3000);
+  await send('Page.navigate', { url: ORIGIN + '/piano/index.html' }); await wait(5000);
+  await run(`document.querySelector('#pg-home').click()`); await wait(5000);
+  say(await run(`location.pathname==='/index.html'&&!!document.querySelector('#openGuide')`), '메인으로 가기 ' + await run('location.pathname'));
+  say(!errors.length, '오류 ' + JSON.stringify([...new Set(errors)]));
+}
 adb('shell', 'am', 'force-stop', PKG);
 note('앱 멈춤 기록: ' + (adb('logcat', '-d', '-b', 'crash').toString().slice(0, 1500) || '없음'));
 fs.writeFileSync(`${out}/report.txt`, report.join('\n') + '\n');
