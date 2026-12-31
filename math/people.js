@@ -1,7 +1,7 @@
 /* 사실적인 어린이 캐릭터: 모델 파일을 읽어 뼈대가 있는 몸을 만든다 */
 (function (root) {
 'use strict';
-const T = THREE, DIR = 'kids/', data = {}, tex = {};
+const T = THREE, DIR = 'kids2/', data = {}, tex = {};
 const TA = { u16: Uint16Array, i8: Int8Array, u8: Uint8Array, f32: Float32Array, i16: Int16Array };
 function img(n, srgb, rep) { const k = n + (srgb ? 's' : ''); if (tex[k]) return tex[k]; const t = new T.TextureLoader().load(DIR + n, () => 0); t.colorSpace = srgb ? T.SRGBColorSpace : T.NoColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = T.RepeatWrapping; return tex[k] = t; }
 const ready = t => new Promise((r, no) => { let n = 0; const f = () => t.image && t.image.complete !== false && t.image.width ? r() : ++n > 900 ? no(new Error('그림을 받지 못함')) : setTimeout(f, 30); f(); });
@@ -35,13 +35,13 @@ function pose(A, t, w) { const b = A.b, on = w < 2, br = Math.sin(t * 1.9), R = 
   R('spine02', br * .006, 0, Math.sin(t * .7) * .008); R('spine04', -br * .01, 0, 0); R('neck02', Math.sin(t * .8) * .02, Math.sin(t * .5) * .07, 0); R('head', .02 + Math.sin(t * .9) * .025, Math.sin(t * .5) * .09, Math.sin(t * .65) * .035);
   for (const [s, k] of [['L', 1], ['R', -1]]) { const wave = on && s === 'L', e = wave ? Math.min(1, w * 3.5, (2 - w) * 3.5) : 0, hold = A.holding && s === 'R' ? 1 : 0, L = (a, c) => a + (c - a) * e; R('clavicle.' + s, 0, 0, L(-.05, .12) * k); R('upperarm01.' + s, L(.1, 0) - hold * .28, L(.04, 0) * k, L(-.53 + br * .012, .55) * k); R('lowerarm01.' + s, L(.2, -.2) - hold * 1.25, L(-.05, 0) * k, L(-.06, 1.25 + Math.sin(w * 13) * .28) * k); R('wrist.' + s, 0, L(.5, -.3) * k * 0, L(0, .1) * k);
     for (let f = 2; f <= 5; f++) for (let q = 1; q <= 3; q++) R(`finger${f}-${q}.${s}`, 0, 0, -k * (hold ? 1.05 : L(.2 + f * .035, .03))); R('finger1-2.' + s, 0, -k * (hold ? .7 : .1), 0); R('upperleg01.' + s, 0, 0, -.085 * k); R('foot.' + s, 0, 0, .085 * k); }
-  const bl = t % 3.9, v = bl > 3.72 ? Math.sin((bl - 3.72) / .18 * Math.PI) : 0, sm = on ? 1 : .5 + .15 * Math.sin(t * .4); for (const m of A.morph) m.geometry.userData.mo.forEach((n, i) => m.morphTargetInfluences[i] = n === 'blink' ? v : sm);
+  const bl = t % 3.9, v = bl > 3.72 ? Math.sin((bl - 3.72) / .18 * Math.PI) : 0, sm = on ? 1 : .7 + .15 * Math.sin(t * .4); for (const m of A.morph) m.geometry.userData.mo.forEach((n, i) => m.morphTargetInfluences[i] = n === 'blink' ? v : sm);
 }
 /* ---------- 사람 캐릭터에 옷과 물건 입히기 (좌표는 미터, 서 있는 몸 기준) ---------- */
 const CFG = {
   siwoo: { name: '시우', H: 2.5, hair: '#3a2a22', shirt: '#e9edf2', rib: '#2f4f8f', shoe: 'blue', lash: 'lash2' },
-  yeonwoo: { name: '연우', H: 2.32, hair: '#44301f', shirt: '#4f9d6a', rib: '#f2efe2', shoe: 'green', lash: 'lash2' },
-  rinwoo: { name: '린우', H: 2.16, hair: '#523a2a', shirt: '#f3a9bd', rib: '#fff3f5', shoe: 'pink', lash: 'lash1' }
+  yeonwoo: { name: '연우', H: 2.32, hair: '#44301f', shirt: '#4f9d6a', rib: '#f2efe2', art: 'robot', shoe: 'green', lash: 'lash2' },
+  rinwoo: { name: '린우', H: 2.16, hair: '#523a2a', shirt: '#fff6f8', rib: '#f28aae', shoe: 'pink', skirt: 1, art: 'heart', lash: 'lash1' }
 };
 const COMMON = { eye: 1, brow: 1, lash1: 1, lash2: 1, strand: 1, jeans: 1, work: 1, shoe_blue: 1, shoe_green: 1, shoe_pink: 1, shoe_red: 1, n_tee: 0, n_long: 0, n_work: 0, ao_tee: 0, ao_long: 0 };
 const loaded = {}, waiting = {};
@@ -57,9 +57,18 @@ function print(kind, a, b, size) { const k = 'print' + kind + a + b + size; if (
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(1 / size, 1 / size); t.channel = 1; t.anisotropy = 8; return tex[k] = t; }
 const fabric = (kind, color, map, o, cut, puff) => M(['fab', kind, color, map && map.uuid, JSON.stringify(o || 0), cut, puff].join(), () => { const m = cloth(kind, map || null, Object.assign({ color: map ? '#ffffff' : color }, o || {})); m.normalScale.set(1.5, 1.5); return cut || puff ? tailor(m, cut, puff) : m; });
 
+/* 옷에 넣는 그림. 모두 이 앱을 위해 새로 그린 것 */
+function drawing(n) { const key = 'draw' + n; if (tex[key]) return tex[key]; const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'); x.lineJoin = x.lineCap = 'round';
+  const R = (a, b, w, h, r, f) => { x.beginPath(); x.roundRect(a, b, w, h, r); x.fillStyle = f; x.fill(); x.lineWidth = 9; x.strokeStyle = '#23304a'; x.stroke(); }, O = (a, b, r, f, l) => { x.beginPath(); x.arc(a, b, r, 0, 7); x.fillStyle = f; x.fill(); if (l !== 0) { x.lineWidth = 8; x.strokeStyle = '#23304a'; x.stroke(); } };
+  if (n === 'robot') { x.lineWidth = 10; x.strokeStyle = '#23304a'; x.beginPath(); x.moveTo(256, 70); x.lineTo(256, 36); x.stroke(); O(256, 32, 17, '#ffd34d');
+    R(70, 262, 62, 112, 28, '#f7f9fc'); R(380, 262, 62, 112, 28, '#f7f9fc'); O(101, 392, 30, '#ff8a3d'); O(411, 392, 30, '#ff8a3d'); R(170, 400, 66, 72, 16, '#f7f9fc'); R(276, 400, 66, 72, 16, '#f7f9fc'); R(154, 452, 88, 42, 18, '#ff8a3d'); R(270, 452, 88, 42, 18, '#ff8a3d');
+    R(140, 242, 232, 172, 34, '#ff8a3d'); R(186, 276, 140, 92, 20, '#fff3dc'); x.beginPath(); [[266, 284], [222, 330], [252, 330], [242, 362], [290, 314], [260, 314]].forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.closePath(); x.fillStyle = '#ffc928'; x.fill(); x.lineWidth = 6; x.stroke();
+    R(92, 118, 40, 66, 14, '#ffd34d'); R(380, 118, 40, 66, 14, '#ffd34d'); R(122, 72, 268, 166, 52, '#f7f9fc'); R(154, 104, 204, 86, 40, '#23304a'); O(212, 146, 22, '#6fe3ff', 0); O(300, 146, 22, '#6fe3ff', 0); O(219, 139, 7, '#fff', 0); O(307, 139, 7, '#fff', 0); x.beginPath(); x.arc(256, 196, 26, .35, Math.PI - .35); x.lineWidth = 8; x.stroke(); }
+  if (n === 'heart') { x.beginPath(); x.moveTo(256, 440); x.bezierCurveTo(40, 290, 70, 80, 190, 90); x.bezierCurveTo(230, 94, 250, 130, 256, 156); x.bezierCurveTo(262, 130, 282, 94, 322, 90); x.bezierCurveTo(442, 80, 472, 290, 256, 440); x.fillStyle = '#f2668f'; x.fill(); x.beginPath(); x.ellipse(170, 180, 30, 46, .5, 0, 7); x.fillStyle = 'rgba(255,255,255,.55)'; x.fill(); }
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return tex[key] = t; }
 function person(id, look) {
   const K = root.AvatarKit, { mesh: P, group: G, at, cloth: C, shiny, metal, mat, tor, tube, cyl, sph, rbox, cap, star, flower, numberOn, ITEMS } = K, F = CFG[id], d = loaded[id], A = body(id, d), J = d.j, R = A.rest, box = n => { const e = J.mesh.find(m => m.name === n); return { lo: e.lo, hi: e.lo.map((v, i) => v + e.sz[i]) }; };
-  const k = J.height / 1.33, S = F.H / J.height; A.rig.scale.setScalar(S); A.scale = S; A.b.head.scale.setScalar(1.05);
+  const k = J.height / 1.33, S = F.H / J.height; A.rig.scale.setScalar(S); A.scale = S; A.b.head.scale.setScalar(1.17);
   const ey = J.eye[1], hs = J.height - ey, hb = box('hair'), top = hb.hi[1], zc = (hb.lo[2] + hb.hi[2]) / 2, hw = hb.hi[0], hd = (hb.hi[2] - hb.lo[2]) / 2, ny = R.neck01[1], nz = R.neck01[2] + .008, ch = R['upperarm01.L'][1], tb = box('tee'), knee = R['lowerleg01.L'][1];
   /* 몸에 물건을 대려면 옷 겉면을 찾아야 한다 */
   const probe = {}, ray = new T.Raycaster(); const hit = (o, dir, n) => { const p = probe[n] || (probe[n] = new T.Mesh(d.geo[n], new T.MeshBasicMaterial({ side: T.DoubleSide }))); ray.set(new T.Vector3(...o), new T.Vector3(...dir).normalize()); const r = ray.intersectObject(p); return r.length ? r[r.length - 1] : null; };
@@ -73,10 +82,16 @@ function person(id, look) {
   /* 살갗과 얼굴 */
   A.part('head', skin(id, 'face')); A.part('neck', skin(id)); A.part('arms', skin(id)); A.part('eyes', eye(), 0); A.part('cornea', cornea(), 0); A.part('brow', soft('brow'), 0); A.part('lash', soft(F.lash), 0); const hair = A.part('hair', hairMat(F.hair));
   /* 옷 */
-  const w = look.top, jeans = () => A.part('jeans', col && w ? fabric('tee', col, null, sheen) : M('jeans', () => phys({ map: img('jeans.webp', 1), normalMap: img('n_tee.webp'), roughness: .9 })));
+  const w = look.top, jeans = () => F.skirt ? skirt(w === 'hoodie' ? 'long' : 'tee') : A.part('jeans', col && w ? fabric('tee', col, null, sheen) : M('jeans', () => phys({ map: img('jeans.webp', 1), normalMap: img('n_tee.webp'), roughness: .9 })));
   const shorts = c => { A.part('jeans', fabric('tee', c, null, 0, knee + .03 * k)); A.part('legs', M('legs' + id, () => tailor(skin(id).clone(), 0, 0, .135 * k))); }; let shoeTint = null;
+  /* 윗옷 밑단에서 퍼지는 주름치마. 안에는 늘 흰 속바지를 입는다 */
+  const skirt = kind => { shorts('#ffffff'); const wy = box(kind).lo[1] + .022 * k, hy = knee + .06 * k, a0 = hit([0, wy, 0], [0, 0, 1], kind), b0 = hit([0, wy, 0], [0, 0, -1], kind), zf = a0 ? a0.point.z : tb.hi[2], zz = b0 ? b0.point.z : tb.lo[2], mz = (zf + zz) / 2, e = hit([0, wy, mz], [1, 0, 0], kind), sx = (e ? e.point.x : tb.hi[0] * .7) - .004, sz = (zf - zz) / 2 - .004;
+    const geo = new T.CylinderGeometry(1, 1, 1, 192, 24, true), q = geo.attributes.position; for (let i = 0; i < q.count; i++) { const a = Math.atan2(q.getX(i), q.getZ(i)), v = .5 - q.getY(i), wd = .1 * k * Math.pow(v, .75), rp = 1 + .06 * Math.min(1, v * 2.5) * Math.sin(a * 18); q.setXYZ(i, Math.sin(a) * (sx + wd) * rp, wy + (hy - wy) * v, mz + Math.cos(a) * (sz + wd) * rp); } geo.computeVertexNormals();
+    const c = w && col ? col : '#f28aae'; hip.add(P(geo, M('pleat' + c, () => { const t = print('flower', c, '#fff7fa', .085).clone(); t.channel = 0; t.repeat.set(11, 2.4); t.needsUpdate = true; return phys({ map: t, roughness: .85, side: T.DoubleSide, sheen: .4, sheenColor: 0xffffff }); }))); };
+  /* 가슴 그림: 옷 겉면을 따라 휘어진 얇은 천 */
+  const art = n => { const W = (n === 'robot' ? .17 : .075) * k, cy = ch - (n === 'robot' ? .125 : .1) * k, geo = new T.PlaneGeometry(W, W, 14, 14), q = geo.attributes.position; for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = q.getY(i) + cy; q.setXYZ(i, x, y, front(x, y).z + .0025); } geo.computeVertexNormals(); const o = P(geo, M('art' + n, () => phys({ map: drawing(n), transparent: true, roughness: .8, polygonOffset: true, polygonOffsetFactor: -2 }))); o.castShadow = false; chest.add(o); };
   const shirt = (kind, m, rib) => { A.part(kind, m); A.part('rib_' + kind, M('rib' + rib, () => phys({ color: rib, roughness: .95 }))); };
-  if (!w) { shirt('tee', fabric('tee', col || F.shirt, null, sheen), F.rib); jeans(); }
+  if (!w) { shirt('tee', fabric('tee', col || F.shirt, null, sheen), F.rib); if (F.art) art(F.art); jeans(); }
   if (w === 'tee') { shirt('tee', fabric('tee', 0, print('stripe', '#ffffff', '#2f64d8', .042)), '#2f64d8'); jeans(); }
   if (w === 'overall') { A.part('work', M('work', () => phys({ map: img('work.webp', 1), normalMap: img('n_work.webp'), roughness: .9, side: T.DoubleSide }))); shoeTint = col; }
   if (w === 'hoodie') { const c = '#d0433b', m = C('#c03a33'); shirt('long', fabric('long', c), '#b3352f'); jeans(); neck.add(P(tor(.066 * k, .021 * k), m, [0, ny + .012 * k, nz - .012 * k], [Math.PI / 2 + .34, 0, 0], [1.12, 1, 1]), P(sph(.062 * k), m, [0, ny - .022 * k, tb.lo[2] - .002], 0, [1.25, .95, .55])); put(belly, P(rbox(.19 * k, .1 * k, .012, .03 * k), m), 0, tb.lo[1] + .12 * k, .001, 'long'); for (const s of [1, -1]) put(chest, P(cap(.0032, .07 * k), C('#ffffff')), s * .026 * k, ny - .075 * k, .004, 'long'); }
@@ -98,6 +113,7 @@ function person(id, look) {
   if (look.hat === 'party') { const Q = stub(), o = ITEMS.hat.list.party[2](Q); o.position.set(0, .11, 0); head.add(at(G(o), [0, top - .018, zc], [-.1, 0, .12], .165)); head.add(P(tube([[-hw - .002, by(.75), zc + .02], [-J.headW * 1.02, by(-.2), zc + .035], [0, ny + .09 * k, J.faceZ - .02], [J.headW * 1.02, by(-.2), zc + .035], [hw + .002, by(.75), zc + .02]], .0012), C('#ffffff'))); }
   if (look.hat === 'flower') { const cy = by(.2), ry = top - cy + .003, arc = a => [Math.sin(a) * (hw + .003), cy + Math.cos(a) * ry, zc + .022]; head.add(P(tube(Array.from({ length: 13 }, (_, i) => arc((i - 6) * .24)), .0035), C('#6faa5c'))); ['#ff8fb1', '#ffffff', '#ffb74d', '#9bd3ff', '#ff8fb1'].forEach((c, i) => { const a = (i - 2) * .42, q = arc(a); head.add(at(flower(c, .13), [q[0], q[1] + .002, q[2] + .012], [-.35, 0, -a], .19)); }); }
   if (look.hat === 'space') { const r = Math.max(hw, hd) + .058 * k, cy = by(.12), b = P(sph(r), mat('#dff1ff', { transparent: true, opacity: .16, roughness: .02, clearcoat: 1, depthWrite: false }), [0, cy, zc]); b.castShadow = false; head.add(b, P(tor(r * .72, .014 * k), shiny('#f4f6fb'), [0, cy - r * .7, zc], [Math.PI / 2, 0, 0])); for (const s of [1, -1]) head.add(P(cyl(.026 * k, .026 * k, .018), shiny('#ff8a3d'), [s * r, cy, zc], [0, 0, Math.PI / 2])); }
+  if (F.skirt && !look.hat) { const b = G(P(sph(.0075), C('#ff7fa8'))); for (const q of [1, -1]) b.add(P(new T.ConeGeometry(.014, .03, 24), C('#ff7fa8'), [q * .017, 0, 0], [0, 0, q * Math.PI / 2], [1, 1, .55])); head.add(at(b, [hw * .74, by(.6), zc + hd * .66], [.1, .7, -.5], .95)); }
   /* 안경 */
   if (look.face) { const [ex, , ez] = J.eye, z = ez + .021, y = ey - .002, u = look.face, frame = shiny(u === 'sun' ? '#15171f' : u === 'star' ? '#ff7a59' : '#3b2f2f'), dark = mat('#1b1e28', { transparent: true, opacity: .86, roughness: .06, clearcoat: 1 }), clear = mat('#eaf5ff', { transparent: true, opacity: .13, roughness: .03, clearcoat: 1, depthWrite: false });
     if (u === 'goggle') { head.add(P(rbox(ex * 4.5, .05, .012, .023), shiny('#2ea7c9'), [0, y, z + .001]), P(rbox(ex * 4.05, .04, .008, .018), mat('#d6f6ff', { transparent: true, opacity: .62, roughness: .04, clearcoat: 1, depthWrite: false }), [0, y, z + .008]), P(tor(1, .035), C('#1f5f78'), [0, y, zc], [Math.PI / 2, 0, 0], [hw + .002, hd + .003, .17])); }
