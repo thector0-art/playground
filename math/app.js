@@ -17,10 +17,10 @@ let st; try { st = JSON.parse(localStorage.getItem(KEY)); } catch (e) { } if (!s
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { for (const k of IDS) st.kids[k].log = st.kids[k].log.slice(-800); try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e2) { } } };
 const unitsOf = k => KIDS[k].units.filter(u => k !== 'yeonwoo' || !st.set.term || !u[2] || u[2] === st.set.term).map(u => u[0]);
 const newSeed = () => (Math.random() * 4294967296) >>> 0;
-/* 연우는 여러 단원을 섞을 때 다섯 문제 중 하나는 곱하기 */
-function pickList(k, units, n) { if (k !== 'yeonwoo' || units.length < 2) return sheet(k, units, n, newSeed(), st.set.max); const m = Math.ceil(n / 5), l = sheet(k, units.filter(u => u !== 'c1'), n - m, newSeed(), 0); sheet(k, ['c1'], m, newSeed(), 0).forEach((x, i) => l.splice(Math.min(l.length, i * 5 + 1 + Math.floor(Math.random() * 4)), 0, x)); return l; }
+/* 연우는 여러 단원을 섞을 때 열 문제 중 셋은 곱하기 (둘은 두 자리 × 한 자리, 하나는 2~5단) */
+function pickList(k, units, n) { if (k !== 'yeonwoo' || units.length < 2) return sheet(k, units, n, newSeed(), st.set.max); const m = Math.ceil(n * .3), two = Math.ceil(m / 2), q = (u, c) => c ? sheet(k, [u], c, newSeed(), 0) : [], l = sheet(k, units.filter(u => u[0] !== 'c'), n - m, newSeed(), 0), a = q('c2', two), b = q('c1', m - two), gap = n / m; for (let i = 0; i < m; i++) l.splice(Math.min(l.length, Math.floor(i * gap + Math.random() * (gap - 1))), 0, i % 2 ? b.pop() : a.pop()); return l; }
 const newSheet = (k, units, n) => ({ list: pickList(k, units, n).map(x => ({ ...x, max: st.set.max })), i: 0, tries: 0, wrong: [], sim: null, got: 0, first: 0 });
-function today(k) { const K = st.kids[k], d = day(); if (!K.day || K.day.date !== d || (K.day.i === 0 && !K.day.tries && !K.day.sim && K.day.list.length !== st.set.n[k])) { K.day = { date: d, ...newSheet(k, unitsOf(k), st.set.n[k]) }; save(); } return K.day; }
+function today(k) { const K = st.kids[k], d = day(); if (!K.day || K.day.date !== d || (K.day.i === 0 && !K.day.tries && !K.day.sim && (K.day.list.length !== st.set.n[k] || K.day.rev !== 2))) { K.day = { date: d, rev: 2, ...newSheet(k, unitsOf(k), st.set.n[k]) }; save(); } return K.day; }
 
 /* ---------- 읽어 주기 ---------- */
 const syn = window.speechSynthesis; let voice = null;
