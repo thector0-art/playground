@@ -36,8 +36,8 @@ const hush = () => { if (syn) syn.cancel(); };
 /* ---------- 캐릭터 사진 ---------- */
 let shots = null, shotsBad = false;
 function camera() { if (!shots && !shotsBad) { try { shots = new Stage(document.createElement('canvas')); } catch (e) { shotsBad = true; } } return shots; }
-const picKey = k => 'p4' + JSON.stringify(st.kids[k].look);
-function portrait(k) { const K = st.kids[k], key = picKey(k), hu = People.is(K.look.base); if (K.pic && K.pic.key === key) return K.pic.src; const c = camera(); if (!c) return ''; const src = c.shot({ ...K.look, bg: null }, 440, 460, hu ? { p: [0, 1.6, 5.9], l: [0, 1.32, 0], yaw: .2 } : { p: [0, 1.75, 7.2], l: [0, 1.36, 0], yaw: .16 }, true); K.pic = { key, src }; save(); return src; }
+const picKey = k => 'p5' + JSON.stringify(st.kids[k].look);
+function portrait(k) { const K = st.kids[k], key = picKey(k), hu = People.is(K.look.base); if (K.pic && K.pic.key === key) return K.pic.src; const c = camera(); if (!c) return ''; const src = c.shot({ ...K.look, bg: null }, 440, 460, hu ? (e => ({ p: [0, 1.6 + e / 2, 5.9 + e * 2.1], l: [0, 1.32 + e / 2, 0], yaw: .2 }))({ wizard: .75, party: .5, beanie: .3, crown: .25 }[K.look.hat] || .15) : { p: [0, 1.75, 7.2], l: [0, 1.36, 0], yaw: .16 }, true); K.pic = { key, src }; save(); return src; }
 function fillPics() { app.querySelectorAll('img[data-k]').forEach((im, i) => { const K = st.kids[im.dataset.k]; if (K.pic && K.pic.key === picKey(im.dataset.k)) im.src = K.pic.src; else setTimeout(async () => { try { await Avatar.prep(K.look.base); } catch (e) { return; } if (!im.isConnected) return; const s = portrait(im.dataset.k); if (s) im.src = s; else im.remove(); }, 30 + i * 60); }); }
 const pic = k => `<img data-k="${k}" alt="${KIDS[k].name}의 캐릭터" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">`;
 
