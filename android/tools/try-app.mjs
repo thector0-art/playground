@@ -31,7 +31,7 @@ async function connect() {
   };
   await send('Runtime.enable'); await send('Log.enable'); await send('Page.enable');
 }
-const send = (method, params = {}) => new Promise(r => { waiting.set(++id, r); ws.send(JSON.stringify({ id, method, params })); });
+const send = (method, params = {}) => new Promise(r => { waiting.set(++id, r); setTimeout(r, 60000, {}); ws.send(JSON.stringify({ id, method, params })); });
 const run = async js => (await send('Runtime.evaluate', { expression: js, awaitPromise: true, returnByValue: true, userGesture: true })).result?.value;
 await connect();
 
@@ -105,11 +105,17 @@ if (!only.length || only.includes('piano')) {
   };
   const names = () => run(`[...document.querySelectorAll('[data-my] b')].map(b=>b.textContent).join()`);
   const peak = () => run(`(()=>{const d=new Float32Array(__an.fftSize);__an.getFloatTimeDomainData(d);return [Sound.ctx.state,+Math.max(...d.map(Math.abs)).toFixed(3)]})()`);
+  const seen = () => {                                          // 지금 안드로이드 화면에 보이는 글자
+    let x = ''; try { adb('shell', 'uiautomator', 'dump', '--compressed', '/sdcard/ui.xml'); x = adb('shell', 'cat', '/sdcard/ui.xml').toString(); } catch (e) { }
+    return x;
+  };
+  const words = x => [...x.matchAll(/ (?:text|content-desc)="([^"]+)"/g)].map(m => m[1]).join(' | ').slice(0, 700);
+  const front = () => (adb('shell', 'dumpsys', 'activity', 'activities').toString().match(/(?:topResumedActivity|ResumedActivity)[^\n]*/) || [''])[0];
   const tap = async re => {                                     // 안드로이드 화면에서 글자를 찾아 눌러요
-    for (let t = 0; t < 6; t++) {
-      let x = ''; try { adb('shell', 'uiautomator', 'dump', '/sdcard/ui.xml'); x = adb('shell', 'cat', '/sdcard/ui.xml').toString(); } catch (e) { }
+    for (let t = 0; t < 3; t++) {
+      const x = seen(); if (t === 0) note(`  화면(${front()}): ${words(x)}`);
       const n = (x.match(/<node[^>]*>/g) || []).find(n => re.test((n.match(/ (?:text|content-desc)="[^"]*"/g) || []).join(' ')));
-      if (n) { const [a, b, c, d] = n.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/).slice(1).map(Number); adb('shell', 'input', 'tap', String((a + c) >> 1), String((b + d) >> 1)); return true; }
+      if (n) { const [a, b, c, d] = n.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/).slice(1).map(Number); note(`  누름 ${n.slice(0, 400)}`); adb('shell', 'input', 'tap', String((a + c) >> 1), String((b + d) >> 1)); return true; }
       await wait(2500);
     }
     return false;
@@ -121,16 +127,17 @@ if (!only.length || only.includes('piano')) {
     await run(`document.querySelector('#f-my').click()`); await wait(5000); shot('70-pick-' + f);
     let ok = await tap(new RegExp(f));
     if (!ok && await tap(/Show roots|Open navigation/i)) { await wait(1500); await tap(/"Downloads"/); await wait(2500); ok = await tap(new RegExp(f)); }
-    await wait(9000); const n = await names(); shot('71-' + f);
+    await wait(9000); note(`  고른 뒤(${front()}) ${await run("location.pathname+' '+document.visibilityState+' '+(document.querySelector('#f-my')?document.querySelector('#f-my').files.length:'없음')+' '+Sound.ctx.state+' '+MySongs.list.length")}`); const n = await names(); shot('71-' + f);
     say(ok && n && n.includes(f), `${f} 고르기 (${ok ? '파일 누름' : '파일을 못 찾음'}, 목록: ${n}) ${await run(`document.querySelector('#modal').hidden?'':document.querySelector('#modal').innerText`)}`);
     if (!ok) { adb('shell', 'input', 'keyevent', 'BACK'); await wait(2000); }
   }
+  note(adb('logcat', '-d').toString().split('\n').filter(l => /chromium|MediaProvider.*song|documentsui.*(rror|xception)|WIN DEATH|has died/i.test(l)).slice(-15).join('\n'));
   adb('shell', 'am', 'force-stop', PKG); await wait(2000);
   adb('shell', 'am', 'start', '-n', `${PKG}/.MainActivity`); await wait(10000);
   ws.close(); await connect(); await lobby();
   const kept = await names(); say(kept && kept.includes('song-mp3') && kept.includes('song-midi'), '껐다 켠 뒤 음원 ' + kept);
   await run(`[...document.querySelectorAll('[data-my]')].find(b=>/mp3/.test(b.textContent)).click()`); await wait(6000); shot('72-ready');
-  await run(`document.querySelector('#modal #b-show').click()`); await wait(7000);
+  await run(`document.querySelector('#modal [data-m=show]').click()`); await wait(7000);
   const q = await peak(); shot('73-play'); say(q && q[1] > .01 && !await run(`document.querySelector('#play').hidden`), '넣은 MP3로 공연 ' + JSON.stringify(q));
   await lobby(); await run(`document.querySelector('[data-w=sheet]').click()`); await wait(800);
   await run(`[...document.querySelectorAll('[data-my]')].find(b=>/midi/.test(b.textContent)).click()`); await wait(5000); shot('74-sheet');
