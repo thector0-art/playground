@@ -52,5 +52,5 @@ window.Sound = (() => {
       else if (st === 'chip') for (let o = 0, i = 0; o < n; o += .5, i++) { add(o, 'q', [up[i % 3]], .2, .5); if (i % 2 === 0) { add(o, 'b', [bass + 12], .4, .6); add(o, (c.t + o) % 2 ? 'snare' : 'kick'); } else add(o, 'hat'); }
     } return ev.sort((a, b) => a.t - b.t);
   }
-  return { init, piano, play, backing, now: () => ctx ? ctx.currentTime : 0, get on() { return on; }, set on(v) { on = v; if (out) out.gain.value = v ? .8 : 0; }, clap() { for (let i = 0; i < 46; i++) noise((ctx ? ctx.currentTime : 0) + .05 + Math.random() * 1.7, .04, .05 + Math.random() * .07, 1100 + Math.random() * 900); }, hush() { if (!ctx) return; const g = out.gain, t = ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(0, t); g.setValueAtTime(on ? .8 : 0, t + .35); } };
+  return { init, piano, play, backing, tick: (when, hi) => osc('square', hi ? 1500 : 1000, when, .05, hi ? .22 : .13), now: () => ctx ? ctx.currentTime : 0, get on() { return on; }, set on(v) { on = v; if (out) out.gain.value = v ? .8 : 0; }, clap() { for (let i = 0; i < 46; i++) noise((ctx ? ctx.currentTime : 0) + .05 + Math.random() * 1.7, .04, .05 + Math.random() * .07, 1100 + Math.random() * 900); }, hush() { if (!ctx) return; const g = out.gain, t = ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(0, t); g.setValueAtTime(on ? .8 : 0, t + .35); } };
 })();

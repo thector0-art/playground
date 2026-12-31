@@ -61,3 +61,15 @@ table { border-collapse: collapse; width: 100%; font-size: 15px; } td, th { text
 #board .m { font-size: clamp(15px, 2.5vh, 20px); color: #f7e6bd; margin-top: 4px; } #board .say { font-size: clamp(22px, 4.6vh, 38px); }
 @media (max-width: 640px) { .kids { padding: 0 3% 22px; gap: 9px; } .stage { padding-inline: 8px; } .stage .side { width: 6%; } .kid small { font-size: 13px; } #board { top: 62px; } .songs { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+.tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px; }
+.tabs button { background: var(--wall2); color: var(--ivory); border-radius: 20px; padding: 14px 8px; min-height: 84px; display: grid; grid-template-columns: auto auto; column-gap: 12px; justify-content: center; align-content: center; text-align: left; } .tabs span { grid-row: 1 / 3; font-size: 42px; line-height: 1.1; } .tabs b { font-weight: 400; font-size: clamp(20px, 2.6vw, 27px); } .tabs small { font-size: 15px; color: #cfe0dc; }
+.tabs button[aria-pressed=true] { background: var(--gold); color: var(--ink); } .tabs button[aria-pressed=true] small { color: #4c3c12; }
+
+/* 악보 보기 */
+#sheet { position: fixed; inset: 0; background: var(--wall2); display: flex; flex-direction: column; z-index: 10; }
+#sheet header { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px max(10px, env(safe-area-inset-left)); } #sheet .btn { font-size: 17px; padding: 8px 14px; } #sheet .sp { display: flex; gap: 6px; align-items: center; margin-left: auto; color: var(--ivory); } #sheet output { min-width: 104px; text-align: center; font-size: 17px; font-variant-numeric: tabular-nums; }
+#paperbox { flex: 1; min-height: 0; overflow-y: auto; background: #fffdf5; padding-bottom: 20px; } #paper { padding: 0 12px; } #paper svg { display: block; margin: 0 auto; }
+#strip { position: relative; height: clamp(54px, 11vh, 88px); background: #17110f; border-top: 6px solid var(--curtain2); } #strip i, #strip b { position: absolute; top: 0; } #strip i { height: 100%; background: #fbf9f3; border: 1px solid #8f887b; border-top: 0; border-radius: 0 0 5px 5px; } #strip b { height: 60%; background: #22282a; border-radius: 0 0 4px 4px; } #strip .on { background: var(--gold); } #strip s { position: absolute; bottom: 3px; left: 50%; transform: translateX(-50%); text-decoration: none; font-size: 12px; font-style: normal; color: #6a5b3c; white-space: nowrap; }
+#s-count { position: absolute; inset: 0; display: grid; place-items: center; font-size: 180px; color: var(--curtain); pointer-events: none; text-shadow: 0 0 0 6px #fff; }
+@media (max-width: 640px) { .tabs { gap: 7px; } .tabs button { grid-template-columns: 1fr; text-align: center; padding: 10px 4px; } .tabs span { grid-row: auto; font-size: 32px; } .tabs small { font-size: 13px; } #sheet .btn { padding: 6px 10px; font-size: 15px; } #sheet .sp { margin-left: 0; } }

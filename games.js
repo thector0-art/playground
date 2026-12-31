@@ -92,7 +92,7 @@ window.GAMES = [
     say: '배고픈 큐리에게 먹이를 주고, 칙칙 물도 뿌려 줘요!',
     learn: '먹이와 온도, 습도를 맞추며 생명을 돌보는 책임감. 동생을 위한 쉬운 모드와 돌보기 가이드가 있고, 일지는 그 기기에만 저장됩니다.' },
   { id: 'piano',     title: '삼남매 피아노 타자 극장',   emoji: '🎹', url: 'https://thector0-art.github.io/playground/piano/',
-    desc: '글자를 맞게 누르면 피아노가 울려요. 동요부터 영화 속 명곡까지 44곡', kids: ['siwoo', 'yeonwoo', 'rinwoo'], cat: 'study', bg: ['#c8433f', '#f0b13e'],
+    desc: '글자 연습, 피아노 치기, 악보 보기. 동요부터 영화 속 명곡까지 44곡', kids: ['siwoo', 'yeonwoo', 'rinwoo'], cat: 'study', bg: ['#c8433f', '#f0b13e'],
     say: '글자를 누르면 피아노가 울려요!',
     learn: '한글 타자와 리듬. 린우는 글자 찾기, 연우는 낱말과 곱하기를 화면 피아노로 하고, 시우는 블루투스 키보드로 열 손가락 자리와 사자성어, 과학 용어를 칩니다. 한글에 익숙해지면 영어가 열립니다.' },
 ];

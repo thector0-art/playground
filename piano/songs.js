@@ -3,6 +3,7 @@
 //  m  가락: 음이름+옥타브:길이(박). 옥타브와 길이는 안 쓰면 앞의 것을 이어 써요. R은 쉼표, |는 마디.
 //  c  마디마다 화음(한 마디에 둘이면 쉼표). 못갖춘마디가 있으면 첫 화음은 '-'.
 //  st 반주 모양: arp 펼침 · waltz 왈츠 · march 행진 · pop 드럼 · soft 잔잔 · rag 래그타임 · chip 8비트
+//  key 조표(없으면 C) · ts 박자표(없으면 bar로 정해요)
 //  src 저작권 근거
 window.SONGS = [
   // ───────── 동요
@@ -26,7 +27,7 @@ window.SONGS = [
   { id: 'macdonald', g: 'kids', t: '맥도날드 아저씨네 농장', by: '미국 옛 노래', bpm: 116, bar: 4, st: 'march', easy: 1, src: '구전 동요',
     m: 'C5:1 C C G4 | A A G:2 | E5:1 E D D | C:3 G4:1 | C5 C C G4 | A A G:2 | E5:1 E D D | C:3 G4:.5 G | C5:1 C C G4:.5 G | C5:1 C C:2 | C:.5 C C:1 C:.5 C C:1 | C:.5 C C C C:1 C | C C C G4 | A A G:2 | E5:1 E D D | C:4',
     c: 'C F,C C,G C C F,C C,G C C C C C C F,C C,G C' },
-  { id: 'rowboat', g: 'kids', t: '노를 저어라', by: '미국 옛 노래', bpm: 108, bar: 3, st: 'waltz', easy: 1, rep: 2, src: '1852년에 출판된 돌림노래',
+  { id: 'rowboat', g: 'kids', t: '노를 저어라', by: '미국 옛 노래', bpm: 108, ts: '6/8', bar: 3, st: 'waltz', easy: 1, rep: 2, src: '1852년에 출판된 돌림노래',
     m: 'C4:1.5 C | C:1 D:.5 E:1.5 | E:1 D:.5 E:1 F:.5 | G:3 | C5:.5 C C G4 G G | E E E C C C | G:1 F:.5 E:1 D:.5 | C:3', c: 'C C C C C C G C' },
 
   // ───────── 클래식
@@ -39,7 +40,7 @@ window.SONGS = [
   { id: 'turkish', g: 'classic', t: '터키 행진곡', by: '모차르트', bpm: 104, bar: 2, st: 'march', seen: '만화 블루이', src: '작곡가가 1791년에 세상을 떠나 보호기간이 끝남', rep: 2,
     m: 'B4:.25 A G# A | C5:1 D:.25 C B4 C5 | E:1 F:.25 E D# E | B A G# A B A G# A | C6:1 A5:.5 C6 | B5 A G A | B A G A | B A G F# | E:1',
     c: '- Am Am Am Am Em Em Em,B Em' },
-  { id: 'minuet', g: 'classic', t: '미뉴에트', by: '페촐트', bpm: 120, bar: 3, st: 'waltz', src: '작곡가가 1733년에 세상을 떠나 보호기간이 끝남',
+  { id: 'minuet', g: 'classic', t: '미뉴에트', by: '페촐트', bpm: 120, key: 'G', bar: 3, st: 'waltz', src: '작곡가가 1733년에 세상을 떠나 보호기간이 끝남',
     m: 'D5:1 G4:.5 A B C5 | D:1 G4 G | E5:1 C:.5 D E F# | G:1 G4 G | C5:1 D:.5 C B4 A | B:1 C5:.5 B4 A G | F#:1 G:.5 A B G | A:3 | D5:1 G4:.5 A B C5 | D:1 G4 G | E5:1 C:.5 D E F# | G:1 G4 G | C5:1 D:.5 C B4 A | B:1 C5:.5 B4 A G | A:1 B:.5 A G F# | G:3',
     c: 'G G C G Am G D D G G C G Am G D G' },
   { id: 'spring', g: 'classic', t: '사계 중 봄', by: '비발디', bpm: 100, bar: 4, st: 'march', rep: 2, src: '작곡가가 1741년에 세상을 떠나 보호기간이 끝남',
@@ -65,7 +66,7 @@ window.SONGS = [
     m: 'C4:1 | C E G | G:2 G5:1 | G:2 E:1 | E:2 C4:1 | C E G | G:2 G5:1 | G:2 F:1 | F:2 B3:1 | B D4 A | A:2 A5:1 | A:2 F:1 | F:2 B3:1 | B D4 A | A:2 A5:1 | A:2 E:1 | E:2 C4:1 | C E G | C5:2 C6:1 | C:2 G5:1 | G:2 C4:1 | C E G | C5:2 C6:1 | C:2 A5:1 | A:2 D4:1 | D F A | A:2 F#:.5 G | E5:2 C:1 | E4:2 D:1 | A:2 G:1 | C:3',
     c: '- C C C C C C G G G G G G G G C C C C C C C C F F Dm Dm C G G C' },
   { id: 'mountain', g: 'movie', t: '산왕의 궁전에서', by: '그리그', bpm: 126, bar: 4, st: 'march', seen: '애니메이션 트롤헌터', src: '작곡가가 1907년에 세상을 떠나 보호기간이 끝남',
-    m: 'A3:.5 B C4 D E C E:1 | D#:.5 B3 D#4:1 D:.5 A#3 D4:1 | A3:.5 B C4 D E C E A | G E C E G:2 | A3:.5 B C4 D E C E:1 | D#:.5 B3 D#4:1 D:.5 A#3 D4:1 | A3:.5 B C4 D E C E A | G E C E G:2 | E:.5 F# G# A B G# B:1 | C5:.5 G#4 C5:1 B4:.5 G# B:1 | E:.5 F# G# A B G# B:1 | C5:.5 G#4 C5:1 B4:2 | A:.5 B C5 D E C E:1 | D#:.5 B4 D#5:1 D:.5 A#4 D5:1 | A4:.5 B C5 D E C E A | G E C E A:2',
+    m: 'A3:.5 B C4 D E C E:1 | D#:.5 B3 D#4:1 D:.5 Bb3 D4:1 | A3:.5 B C4 D E C E A | G E C E G:2 | A3:.5 B C4 D E C E:1 | D#:.5 B3 D#4:1 D:.5 Bb3 D4:1 | A3:.5 B C4 D E C E A | G E C E G:2 | E:.5 F# G# A B G# B:1 | C5:.5 G#4 C5:1 B4:.5 G# B:1 | E:.5 F# G# A B G# B:1 | C5:.5 G#4 C5:1 B4:2 | A:.5 B C5 D E C E:1 | D#:.5 B4 D#5:1 D:.5 Bb4 D5:1 | A4:.5 B C5 D E C E A | G E C E A:2',
     c: 'Am B,A# Am C Am B,A# Am C E G#,E E G#,E Am B,A# Am C,Am' },
   { id: 'tell', g: 'movie', t: '윌리엄 텔 서곡', by: '로시니', bpm: 126, bar: 2, st: 'march', seen: '미키 마우스 만화 악단 연주회(1935)', src: '작곡가가 1868년에 세상을 떠나 보호기간이 끝남', rep: 2,
     m: 'G4:.25 G | G:.5 G:.25 G G:.5 G:.25 G | G:.5 C5 D E | G4 G:.25 G G:.5 C5 | E:.5 D B4 G:.25 G | G:.5 G:.25 G G:.5 G:.25 G | G:.5 C5 D E:.25 E | G:1 F:.25 E D:.5 | C E C',
@@ -82,14 +83,14 @@ window.SONGS = [
   { id: 'jupiter', g: 'movie', t: '목성', by: '홀스트', bpm: 80, bar: 3, st: 'soft', seen: '만화 블루이의 잠자는 시간 편', src: '작곡가가 1934년에 세상을 떠나 보호기간이 끝남',
     m: 'E4:.5 G | A:1.5 C5:.5 B4:.75 G:.25 | C5:.5 D C:1 B4 | A:.5 B A:1 G | E:2 E:.5 G | A:1.5 C5:.5 B4:.75 G:.25 | C5:.5 D E:1 E | E:.5 D C:1 D | C:2 G:.5 E | D:1 D C:.5 E | D:1 G4 G5:.5 E | D:1 D E:.5 G | A:2 A:.5 B | C6:1 B5 A | G C6 E5 | D:.5 C D:1 E | G:2 E:.5 G | A:1.5 C6:.5 B5:.75 G:.25 | C6:.5 D C:1 B5 | A:.5 B A:1 G | E:2 E:.5 G | A:1.5 C6:.5 B5:.75 G:.25 | C6:.5 D E:1 E | E:.5 D C:1 D | C:2',
     c: '- F G F,G C Am C F,G C G G G F F C G C F G F,G C Am C F,G C' },
-  { id: 'aloha', g: 'movie', t: '알로하 오에', by: '릴리우오칼라니 여왕', bpm: 84, bar: 4, st: 'arp', easy: 1, seen: '애니메이션 릴로 앤 스티치', src: '1878년 곡, 작곡가가 1917년에 세상을 떠나 보호기간이 끝남',
+  { id: 'aloha', g: 'movie', t: '알로하 오에', by: '릴리우오칼라니 여왕', bpm: 84, key: 'G', bar: 4, st: 'arp', easy: 1, seen: '애니메이션 릴로 앤 스티치', src: '1878년 곡, 작곡가가 1917년에 세상을 떠나 보호기간이 끝남',
     m: 'G4:.5 G F# | E:1 G C5:.5 E4 E E | D:1 G B G:.5 G | F# F# F# G A G# A C5 | B4:2 G:1.5 F#:.5 | E:1 G C5:1.5 E4:.5 | D D G G B:1.5 G:.5 | F#:1.5 G:.5 B A:1 F#:.5 | G:4', c: '- C G D G C G D G' },
 
   // ───────── 옛 가요와 세계의 노래
-  { id: 'saui', g: 'oldpop', t: '사의 찬미', by: '이바노비치 (다뉴브강의 잔물결)', bpm: 138, bar: 3, st: 'waltz', src: '1926년 윤심덕이 부른 노래의 원곡. 작곡가가 1902년에 세상을 떠나 보호기간이 끝남',
-    m: 'A4:3 | A:1 C#5 D | E:3 | E:1 C# A4 | F5:3 | F:1 E D | A:3 | A:3 | B:3 | B:1 A G | A:3 | A:1 G F | E:3 | E:1 F E | D:3 | D:3 | D:1 D:1.5 D:.5 | D:1 D:1.5 D:.5 | D:1 C:1.5 B4:.5 | C5:3 | B4:1 B:1.5 B:.5 | B:1 B:1.5 B:.5 | B:1 A:1.5 G#:.5 | A:3 | G:1 G:1.5 G:.5 | G:1 G:1.5 G:.5 | G:1 F:1.5 E:.5 | D:2 D5:1 | B4 G E | F:2 E:1 | D:3 | D:3',
-    c: 'A A A A Dm Dm Dm Dm Gm Gm Dm Dm A A Dm Dm Gm Gm Gm Am Gm Gm E A Em Em A Dm Gm A Dm Dm' },
-  { id: 'arirang', g: 'oldpop', t: '아리랑', by: '우리 민요', bpm: 92, bar: 3, st: 'soft', easy: 1, seen: '영화 아리랑(1926)', src: '구전 민요',
+  { id: 'saui', g: 'oldpop', t: '사의 찬미', by: '이바노비치 (다뉴브강의 잔물결)', bpm: 138, key: 'F', bar: 3, st: 'waltz', src: '1926년 윤심덕이 부른 노래의 원곡. 작곡가가 1902년에 세상을 떠나 보호기간이 끝남',
+    m: 'A4:3 | A:1 C#5 D | E:3 | E:1 C# A4 | F5:3 | F:1 E D | A:3 | A:3 | Bb:3 | Bb:1 A G | A:3 | A:1 G F | E:3 | E:1 F E | D:3 | D:3 | D:1 D:1.5 D:.5 | D:1 D:1.5 D:.5 | D:1 C:1.5 Bb4:.5 | C5:3 | Bb4:1 Bb:1.5 Bb:.5 | Bb:1 Bb:1.5 Bb:.5 | Bb:1 A:1.5 G#:.5 | A:3 | G:1 G:1.5 G:.5 | G:1 G:1.5 G:.5 | G:1 F:1.5 E:.5 | D:2 D5:1 | Bb4 G E | F:2 E:1 | D:3 | D:3',
+    c: 'A A A A Dm Dm Dm Dm Gm Gm Dm Dm A A Dm Dm Gm Gm Gm F Gm Gm Gm A A A A Dm Gm A Dm Dm' },
+  { id: 'arirang', g: 'oldpop', t: '아리랑', by: '우리 민요', bpm: 92, key: 'G', bar: 3, st: 'soft', easy: 1, seen: '영화 아리랑(1926)', src: '구전 민요',
     m: 'D4:1.5 E:.5 D E | G:1.5 A:.5 G A | B:1 A:.5 B G E | D:1.5 E:.5 D E | G:1.5 A:.5 G A | B A G E D E | G:1.5 A:.5 G:1 | G:3 | D5:2 D:1 | D B4 A | B A:.5 B G E | D:1.5 E:.5 D E | G:1.5 A:.5 G A | B A G E D E | G:1.5 A:.5 G:1 | G:3',
     c: 'G G G D G G C,G G G G G D G G C,G G' },
   { id: 'clementine', g: 'oldpop', t: '클레멘타인 (넓고 넓은 바닷가에)', by: '미국 옛 노래', bpm: 104, bar: 3, st: 'waltz', easy: 1, src: '19세기 미국 노래, 보호기간이 끝남', rep: 2,
@@ -122,7 +123,7 @@ window.SONGS = [
     m: 'A4:1 A:.5 B C5:1 E | D:1.5 C:.5 A4:2 | F:1 A C5 A4 | B:1.5 A:.5 G:2 | A:1 A:.5 B C5:1 E | G:1.5 E:.5 D:2 | F:1 E D C | B4:2 E5 | E:1.5 D:.5 C:1 D | E G E:2 | D:1.5 C:.5 B4:1 G | B D5 C:2 | A4:1 C5 F E | D C D:2 | E:.5 E E:1 D B4 | A:4',
     c: 'Am G F G Am C Dm E C C G Am F G E Am' },
   { id: 'o_star', g: 'new', t: '별바다 항해', by: '새로 지은 우주 영화풍', bpm: 104, bar: 4, st: 'march', easy: 1, src: '이 게임을 위해 새로 지음',
-    m: 'G4:1 C5:2 G4:1 | E5:1.5 D:.5 C:2 | A4:1 C5 F E | D:4 | G4:1 C5:2 G4:1 | G5:1.5 E:.5 C:2 | F:1 E D B4 | C5:4 | G#4:1 C5 D#:2 | D:1 A#4 F:2 | G#:1 C5 D#:1.5 D:.5 | D:4 | G4:1 C5:2 G4:1 | G5:1.5 E:.5 C:2 | F:1 E D G | C6:4',
+    m: 'G4:1 C5:2 G4:1 | E5:1.5 D:.5 C:2 | A4:1 C5 F E | D:4 | G4:1 C5:2 G4:1 | G5:1.5 E:.5 C:2 | F:1 E D B4 | C5:4 | Ab4:1 C5 Eb:2 | D:1 Bb4 F:2 | Ab:1 C5 Eb:1.5 D:.5 | D:4 | G4:1 C5:2 G4:1 | G5:1.5 E:.5 C:2 | F:1 E D G | C6:4',
     c: 'C C F G C C G C G# A# G# G C C F,G C' },
   { id: 'o_moon', g: 'new', t: '달빛 마법 왈츠', by: '새로 지은 마법 영화풍', bpm: 132, bar: 3, st: 'waltz', rep: 2, src: '이 게임을 위해 새로 지음',
     m: 'E4:1 | A:1.5 C5:.5 B4:1 | A:2 E5:1 | D#:3 | B4:2 E:1 | G:1.5 B:.5 A:1 | F:2 A:1 | G#:3 | E:2 E:1 | A:1.5 C5:.5 B4:1 | A:2 E5:1 | G:2 F#:1 | F:2 D:1 | F:1.5 E:.5 D:1 | C B4 G# | A:3 | A:2',
