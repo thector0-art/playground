@@ -63,7 +63,6 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         env:
           ONLY: ${{ inputs.only }}
-          OLD: ${{ inputs.ready && 'app/old.apk' || '' }}
         with:
           api-level: ${{ inputs.api || '35' }}
           target: google_apis

@@ -99,7 +99,7 @@ if (!only.length || only.includes('piano')) {
   }
   const lobby = async () => {
     await send('Page.navigate', { url: ORIGIN + '/piano/index.html' }); await wait(6000);
-    await run(`(()=>{const c=AudioNode.prototype.connect;AudioNode.prototype.connect=function(d,...a){if(d instanceof AudioDestinationNode){const n=window.__an=d.context.createAnalyser();n.fftSize=32768;c.call(this,n)}return c.call(this,d,...a)}})()`);
+    await run(`(()=>{const c=AudioNode.prototype.connect;AudioNode.prototype.connect=function(d,...a){if(d instanceof AudioDestinationNode){const n=window.__an=d.context.createAnalyser();n.fftSize=32768;c.call(this,n);c.call(n,d);return d}return c.call(this,d,...a)}})()`);
     await run(`document.querySelector('.kid[data-k=siwoo]').click()`); await wait(1500);
     await run(`document.querySelector('[data-w=piano]').click()`); await wait(800);
   };
