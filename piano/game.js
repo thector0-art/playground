@@ -4,9 +4,9 @@
   const $ = s => document.querySelector(s), L = window.LESSONS, S = window.Sound, SONGS = window.SONGS, GROUPS = window.SONG_GROUPS;
   const menu = $('#menu'), modal = $('#modal'), playEl = $('#play'), cv = $('#cv'), g = cv.getContext('2d'), board = $('#board');
   const KIDS = {
-    siwoo: { n: '시우', f: '🚀', c: '#4f8df5', s: '화면 피아노와 블루투스 키보드', gap: .5, win: .24, rate: .85, star: [.95, .8] },
-    yeonwoo: { n: '연우', f: '⭐', c: '#f5a623', s: '낱말과 곱하기를 피아노로', gap: .85, win: .4, rate: .75, star: [.9, .7] },
-    rinwoo: { n: '린우', f: '🎀', c: '#f06fa4', s: '큰 건반으로 글자 찾기', gap: 1.25, win: .6, rate: .7, star: [.85, .6] }
+    siwoo: { n: '시우', f: '🚀', c: '#4f8df5', s: '화면 피아노와 블루투스 키보드', gap: .45, tgap: 1, whites: 15, pick: 4, win: .26, rate: .85, star: [.95, .8] },
+    yeonwoo: { n: '연우', f: '⭐', c: '#f5a623', s: '낱말과 곱하기를 피아노로', tgap: 1.35, whites: 10, pick: 3, win: .5, rate: .75, star: [.9, .7] },
+    rinwoo: { n: '린우', f: '🎀', c: '#f06fa4', s: '노래하며 글자와 숫자 찾기', tgap: 1.7, whites: 8, pick: 3, win: .7, rate: .7, star: [.85, .6] }
   };
   const GC = { kids: '#f0b13e', movie: '#c8433f', new: '#7a5bc4', oldpop: '#1f8a86', classic: '#3f6fb5' };
   const ZOO = '🐰🐻🐼🦊🐯🐨🐸🐵🐥🦁🐮🐷🐹🐶🐱🐺🦄🐲🦉🐧🐙🦋🐢🐳🦒🐘🦔🦦🐿️🦜🦩🐞'.match(/\p{Emoji_Presentation}\uFE0F?|\p{Emoji}\uFE0F/gu);
@@ -81,25 +81,28 @@
   // ───── 칠 거리 만들기
   const rnd = n => Math.floor(Math.random() * n), shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const VOW = 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅛㅜㅠㅡㅣaeiou', isV = k => VOW.includes(k);
-  // 자음은 왼쪽, 모음은 오른쪽: 진짜 두벌식 자판과 같은 방향
-  const order = ks => [...ks].sort((a, b) => (isV(a) - isV(b)) || (isNaN(a) || isNaN(b) ? (a < b ? -1 : 1) : a - b));
   function material(st, count, touch) {
-    const err = rec(cur.kid).err, out = []; let keys = null;
+    const err = rec(cur.kid).err, out = [];
     if (st.kind === 'letter') {
-      keys = touch ? st.set : null; let last = '', twice = 0;
+      let last = '', twice = 0;
       while (out.length < count) { const pool = st.set.flatMap(c => Array(1 + Math.min(3, Math.round(err[c] || 0))).fill(c)); let c = out.length < st.set.length ? st.set[out.length] : pool[rnd(pool.length)]; if (c === last && (cur.kid !== 'rinwoo' || ++twice > 1)) { c = st.set.filter(x => x !== last)[rnd(st.set.length - 1)]; } if (c !== last) twice = 0; last = c; out.push({ k: c, lab: c, wi: -1 }); }
-      return { items: out, keys, words: null };
+      return { items: out, words: null };
     }
     if (st.kind === 'calc') {
-      const as = shuffle([...new Set(st.pool.map(x => x.a))]).slice(0, st.keys), pool = st.pool.filter(x => as.includes(x.a)); keys = as.sort((a, b) => a - b).map(String); let last = null;
-      while (out.length < count) { let x = pool[rnd(pool.length)]; if (x === last && pool.length > 1) continue; last = x; out.push({ k: String(x.a), lab: x.w, wi: -1 }); } return { items: out, keys, words: null };
+      const pool = st.pool.flatMap(x => Array(1 + Math.min(3, Math.round(err[x.w] || 0))).fill(x)); let last = null;
+      while (out.length < count) { const x = pool[rnd(pool.length)]; if (x === last) continue; last = x; out.push({ k: String(x.a), lab: x.w, wi: -1 }); } return { items: out, words: null };
     }
-    // 낱말: 화면 건반 수에 맞게 글자가 겹치는 낱말끼리 모아요. 자주 틀린 글자가 든 낱말이 먼저 나와요
+    // 낱말: 자주 틀린 글자가 든 낱말이 먼저 나와요
     let pool = shuffle(st.pool); const score = x => [...x.w].flatMap(L.keysOf).reduce((a, k) => a + (err[k] || 0), 0); pool = pool.map(x => [x, score(x) + Math.random() * 4]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
-    let use = pool;
-    if (touch) { const have = new Set(); use = []; let rest = [...pool]; while (rest.length) { rest = rest.map(x => [x, new Set([...x.w].flatMap(L.keysOf).filter(k => !have.has(k))).size]).filter(x => have.size + x[1] <= st.keys).sort((a, b) => a[1] - b[1] || 0).map(x => x[0]); if (!rest.length) break; const x = use.length ? rest[0] : pool.find(z => rest.includes(z)); use.push(x); [...x.w].flatMap(L.keysOf).forEach(k => have.add(k)); rest = rest.filter(z => z !== x); } keys = order(have); }
-    const words = []; let wi = 0; while (out.length < count) { const x = use[wi % use.length]; words.push(x); [...x.w].forEach((ch, ci) => { for (const k of L.keysOf(ch)) out.push({ k, lab: k === ' ' ? '띄어쓰기' : k, wi, ci }); }); if (!touch) out.push({ k: ' ', lab: '띄어쓰기', wi, ci: x.w.length }); wi++; }
-    return { items: out, keys, words };
+    const words = []; let wi = 0; while (out.length < count) { const x = pool[wi % pool.length]; words.push(x); [...x.w].forEach((ch, ci) => { for (const k of L.keysOf(ch)) out.push({ k, lab: k === ' ' ? '띄어쓰기' : k, wi, ci }); }); if (!touch) out.push({ k: ' ', lab: '띄어쓰기', wi, ci: x.w.length }); wi++; }
+    return { items: out, words };
+  }
+  // 화면 피아노: 정답 글자는 노래의 진짜 음 자리에, 다른 글자는 옆 건반에 함께 내려와요
+  function choices(n) {
+    const st = cur.stage, k = n.it.k, others = st.kind === 'letter' ? st.set : st.kind === 'calc' ? [...new Set(st.pool.map(x => String(x.a)))].sort((a, b) => Math.abs(a - k) - Math.abs(b - k)).slice(0, 7) : [...new Set(st.pool.flatMap(x => [...x.w].flatMap(L.keysOf)))].filter(x => isV(x) === isV(k));
+    const wrong = shuffle(others.filter(x => x !== k)).slice(0, G.K.pick - 1), i = G.white.reduce((a, m, j) => Math.abs(m - n.m) < Math.abs(G.white[a] - n.m) ? j : a, 0);
+    const spots = shuffle(G.white.map((m, j) => [m, Math.abs(j - i)]).filter(x => x[0] !== n.m && x[1] > 0 && x[1] <= 5 && Math.abs(x[0] - n.m) > 1)).slice(0, wrong.length);
+    n.ch = [{ m: n.m, k }, ...spots.map((x, j) => ({ m: x[0], k: wrong[j] }))]; n.hint = false;
   }
 
   // ───── 놀이
@@ -112,46 +115,62 @@
 
   function start() {
     waitKey = null; modal.hidden = true; menu.hidden = true; playEl.hidden = false; hush(); S.init();
-    const K = KIDS[cur.kid], touch = !(cur.kid === 'siwoo' && cur.input === 'keys'), ps = window.parseSong(cur.song), spb = 60 / (cur.song.bpm * K.rate * cur.speed), lead = 2.6;
-    const calc = cur.stage.kind === 'calc', gap = (calc ? 2.4 : K.gap) / cur.speed * (touch ? 1 : .9); let last = -9; const notes = ps.notes.map(n => ({ t: lead + n.t * spb, d: n.d * spb, p: n.p, tap: false }));
-    notes.forEach((n, i) => { if (n.t - last >= gap - 1e-3 || i === 0) { n.tap = true; last = n.t; } });
+    const K = KIDS[cur.kid], touch = !(cur.kid === 'siwoo' && cur.input === 'keys'), spb = 60 / (cur.song.bpm * K.rate * cur.speed), lead = 2.6; let ps = window.parseSong(cur.song); if (touch && ps.len * spb < 30) ps = window.parseSong({ ...cur.song, rep: (cur.song.rep || 1) * 2 });   // 짧은 곡은 두 번
+    
+    const calc = cur.stage.kind === 'calc', gap = (calc ? 2.4 : touch ? K.tgap : K.gap) / cur.speed; let last = -9; const notes = ps.notes.map(n => ({ t: lead + n.t * spb, d: n.d * spb, p: n.p, tap: false }));
+    const white = [], many = Math.max(8, Math.min(K.whites, Math.floor(innerWidth / 56))), isW = m => [0, 2, 4, 5, 7, 9, 11].includes(m % 12);
+    if (touch) {   // 이 노래의 음이 가장 많이 들어가는 자리의 건반만 크게 보여 줘요. 밖의 음은 저절로 울려요
+      const all = []; for (let m = 48; m <= 96; m++) if (isW(m)) all.push(m); const hi = n => n.p[n.p.length - 1]; let best = -1, at = 0;
+      for (let i = 0; i + many <= all.length; i++) { const c = notes.filter(n => hi(n) >= all[i] && hi(n) <= all[i + many - 1]).length * 10 + (all[i] % 12 === 0 ? 5 : 0) - Math.abs(all[i] + all[i + many - 1] - 134) / 40; if (c > best) { best = c; at = i; } }
+      white.push(...all.slice(at, at + many)); notes.forEach(n => { n.m = hi(n); n.can = n.m >= white[0] && n.m <= white[white.length - 1] && (cur.kid === 'siwoo' || isW(n.m)); });
+    }
+    notes.forEach(n => { if ((!touch || n.can) && n.t - last >= gap - 1e-3) { n.tap = true; last = n.t; } });
     const taps = notes.filter(n => n.tap), mat = material(cur.stage, taps.length, touch); taps.forEach((n, i) => Object.assign(n, { it: mat.items[i], st: 0, wrong: 0 }));
     const ev = [...S.backing(ps.chords, cur.song.st, cur.song.bar).map(e => ({ ...e, t: lead + e.t * spb, d: (e.d || 0) * spb })), ...notes.filter(n => !n.tap).map(n => ({ t: n.t, k: 'p', p: n.p, d: n.d, v: .62 }))].sort((a, b) => a.t - b.t);
-    G = { K, touch, taps, ev, ei: 0, ni: 0, pos: 0, end: lead + ps.len * spb + 1.6, keys: mat.keys, words: mat.words, mode: cur.mode, hit: 0, wrong: 0, miss: 0, combo: 0, best: 0, press: {}, fx: [], paused: false, t0: 0, t1: 0, idle: 0, look: calc ? 4.2 : touch ? (cur.kid === 'rinwoo' ? 3.4 : 2.8) : 2.6, win: (calc ? .9 : K.win) / Math.max(1, cur.speed), calc, reveal: null, meet: cur.kid === 'rinwoo' && cur.stage.kind === 'letter' ? 0 : -1, glow: 0, done: false, tip: 0 };
-    size(); drawBoard(); if (G.meet >= 0) { say('글자를 만나요. 반짝이는 건반을 눌러요.'); setTimeout(() => G && G.meet === 0 && sayKey(G.keys[0]), 3600); } else newWord(0);
+    G = { K, touch, taps, ev, ei: 0, ni: 0, pos: 0, end: lead + ps.len * spb + 1.6, white, swap: touch && cur.stage.kind !== 'word', words: mat.words, mode: cur.mode, hit: 0, wrong: 0, miss: 0, combo: 0, best: 0, press: {}, fx: [], paused: false, t0: 0, t1: 0, idle: 0, look: calc ? 4.2 : touch ? 3.6 : 2.6, win: (calc ? .9 : K.win) / Math.max(1, cur.speed), calc, reveal: null, meet: cur.kid === 'rinwoo' && cur.stage.kind === 'letter' ? 0 : -1, glow: 0, done: false, tip: 0 };
+    if (touch) { taps.forEach(choices); G.meetAt = [0, 2, 4, 1, 3, 5].map(i => white[i + 1]); }
+    size(); drawBoard(); if (G.meet >= 0) { say('글자를 만나요. 반짝이는 건반을 눌러요.'); setTimeout(() => G && G.meet === 0 && sayKey(cur.stage.set[0]), 3600); } else newWord(0);
     cancelAnimationFrame(raf); lastT = 0; raf = requestAnimationFrame(loop);
   }
   const next = () => G.taps[G.ni];
-  function newWord(i) { const n = G.taps[i]; if (!n || !G.words || n.it.wi < 0) return; if (i && G.taps[i - 1].it.wi === n.it.wi) return; const x = G.words[n.it.wi]; if (cur.kid === 'yeonwoo' && G.mode === 'practice') say(x.w, cur.stage.lang === 'en' ? 'en-US' : 'ko-KR'); }
+  function newWord(i) { const n = G.taps[i]; if (!n) return; if (G.swap && !G.calc && low() && G.mode === 'practice') return sayKey(n.it.k); if (!G.words || n.it.wi < 0) return; if (i && G.taps[i - 1].it.wi === n.it.wi) return; const x = G.words[n.it.wi]; if (cur.kid === 'yeonwoo' && G.mode === 'practice') say(x.w, cur.stage.lang === 'en' ? 'en-US' : 'ko-KR'); }
 
   function drawBoard() {
     const n = next(); $('#bar i').style.width = Math.round(G.ni / G.taps.length * 100) + '%'; $('#combo').textContent = G.combo > 2 ? G.combo + '번 연속' : '';
-    if (G.meet >= 0) { board.innerHTML = `<div class="w say"><span class="ok">반짝이는 건반을 눌러 글자를 만나요</span></div>`; return; }
+    if (G.meet >= 0) { board.innerHTML = `<div class="w say"><span class="ok">글자를 만나요. 반짝이는 건반을 눌러요</span></div>`; return; }
     if (!n) { board.innerHTML = ''; return; }
     if (G.words && n.it.wi >= 0) { const x = G.words[n.it.wi]; board.innerHTML = `<div class="w">${[...x.w].map((c, i) => `<span class="${i < n.it.ci ? 'ok' : i === n.it.ci ? 'now' : ''}${c === ' ' ? ' sp' : ''}">${c === ' ' ? '␣' : c}</span>`).join('')}${G.touch ? '' : `<span class="sp ${n.it.ci === x.w.length ? 'now' : ''}">␣</span>`}</div>${x.m ? `<div class="m">${x.m}</div>` : ''}`; }
-    else if (G.reveal) board.innerHTML = `<div class="w"><span class="ok">${G.reveal.lab} = ${G.reveal.k}</span></div><div class="m">다른 문제로 다시 해 봐요</div>`;
+    else if (G.reveal) board.innerHTML = `<div class="w"><span class="ok">${G.calc ? G.reveal.lab + ' = ' + G.reveal.k : up(G.reveal.k) + ' 여기 있어요'}</span></div><div class="m">다른 문제로 다시 해 봐요</div>`;
     else if (cur.stage.kind === 'calc') board.innerHTML = `<div class="w"><span class="now" style="text-decoration:none">${n.it.lab} = ?</span></div>`;
+    else if (G.touch) board.innerHTML = `<div class="w one"><span class="tar">${up(n.it.lab)}</span> 어디 있을까?</div>`;
     else board.innerHTML = '';
+    if (G.touch && G.words && n.it.wi >= 0) board.innerHTML += `<div class="m">다음 글자 <span class="tar s">${n.it.k}</span></div>`;
   }
 
-  function press(k) {   // k: 글자, 돌려주는 값: 맞았는지
-    if (!G || G.paused || G.done) return;
-    if (G.meet >= 0) { if (k === G.keys[G.meet]) { S.piano(60 + [0, 4, 7, 12, 16, 19][G.meet % 6], 0, .8); sayKey(k); burst(k, 14); G.meet++; if (G.meet >= G.keys.length) { G.meet = -1; } else { const m = G.meet; setTimeout(() => G && G.meet === m && sayKey(G.keys[m]), 1500); } drawBoard(); } else S.piano(48, 0, .2, .3); return; }
-    const n = next(); if (!n) return; let hit = null;
-    if (G.mode === 'practice') { if (n.t - G.pos <= G.look) hit = n; else { S.piano(60, 0, .2, .3); return; } }
-    else { const near = G.taps.slice(G.ni, G.ni + 3).filter(x => !x.st && Math.abs(x.t - G.pos) <= G.win); if (!near.length) { S.piano(60, 0, .15, .2); return; } hit = near.find(x => x.it.k === k) || near[0]; }
-    const err = rec(cur.kid).err;
-    if (G.reveal) return;
-    if (hit.it.k !== k) { G.wrong++; hit.wrong++; G.combo = 0; err[hit.it.k] = Math.min(9, (err[hit.it.k] || 0) + 1); S.piano(41, 0, .25, .2); S.piano(42, 0, .2, .2); G.fx.push({ bad: k, a: 1 }); if (low() && G.mode === 'practice' && hit.wrong < 3) cur.stage.kind === 'letter' ? sayKey(hit.it.k) : cur.stage.kind === 'word' && cur.stage.lang === 'ko' && sayKey(hit.it.k);
-      if (G.calc) { G.reveal = { k: hit.it.k, lab: hit.it.lab, until: performance.now() + (cur.kid === 'siwoo' ? 1600 : 2600) }; if (low()) say(hit.it.lab.replace('×', ' 곱하기 ') + '는 ' + hit.it.k); const o = cur.stage.pool.filter(x => G.keys.includes(String(x.a)) && x.w !== hit.it.lab), x = o[rnd(o.length)]; if (x) hit.it = { k: String(x.a), lab: x.w, wi: -1 }; if (G.mode === 'show') { hit.st = 2; G.ni = G.taps.indexOf(hit) + 1; } }
-      drawBoard(); return; }
+  function press(v) {   // v: 키보드는 글자, 화면 피아노는 누른 건반의 음(미디 번호)
+    if (!G || G.paused || G.done) return; const T = G.touch;
+    if (G.meet >= 0) { if (v === G.meetAt[G.meet]) { S.piano(v, 0, .8); sayKey(cur.stage.set[G.meet]); burst(v, 14); G.meet++; const m = G.meet; if (m >= cur.stage.set.length) { G.meet = -1; setTimeout(() => G && G.ni === 0 && newWord(0), 1200); } else setTimeout(() => G && G.meet === m && sayKey(cur.stage.set[m]), 1500); drawBoard(); } else S.piano(T ? v : 48, 0, .35, .6); return; }
+    const n = next(), free = () => S.piano(T ? v : 60, 0, T ? .4 : .2, T ? .8 : .3); if (!n || G.reveal) return free(); let hit = null; const has = x => T ? x.ch.some(c => c.m === v) : true, good = x => T ? x.m === v : x.it.k === v;
+    if (G.mode === 'practice') { if (n.t - G.pos <= G.look && has(n)) hit = n; }
+    else { const near = G.taps.slice(G.ni, G.ni + 3).filter(x => !x.st && Math.abs(x.t - G.pos) <= G.win); hit = near.find(good) || near.find(has); }
+    if (!hit) return free(); const err = rec(cur.kid).err, ek = G.calc ? hit.it.lab : hit.it.k;
+    if (!good(hit)) {
+      G.wrong++; hit.wrong++; G.combo = 0; err[ek] = Math.min(9, (err[ek] || 0) + 1); T ? S.piano(v, 0, .35, .4) : (S.piano(41, 0, .25, .2), S.piano(42, 0, .2, .2)); G.fx.push({ bad: v, a: 1 }); hit.hint = true;
+      if (G.swap) {   // 틀리면 정답을 보여 주고 다른 문제
+        G.reveal = { m: hit.m, k: hit.it.k, lab: hit.it.lab, until: performance.now() + (cur.kid === 'siwoo' ? 1600 : 2600) }; (hit.bad = hit.bad || []).push(ek);
+        if (low()) G.calc ? say(hit.it.lab.replace('×', ' 곱하기 ') + '는 ' + hit.it.k) : sayKey(hit.it.k);
+        if (G.mode === 'show') { hit.st = 2; G.ni = G.taps.indexOf(hit) + 1; }
+        else { const o = G.calc ? cur.stage.pool.filter(x => x.w !== hit.it.lab).map(x => ({ k: String(x.a), lab: x.w, wi: -1 })) : cur.stage.set.filter(x => x !== hit.it.k).map(x => ({ k: x, lab: x, wi: -1 })); hit.it = o[rnd(o.length)]; choices(hit); }
+      } else if (T && low() && hit.wrong < 3 && cur.stage.lang === 'ko') sayKey(hit.it.k);
+      drawBoard(); return;
+    }
     // 공연에서 앞의 음을 건너뛰고 쳤으면 앞의 음은 놓친 것
     while (next() !== hit) { next().st = 2; G.miss++; G.combo = 0; G.ni++; }
-    hit.st = 1; G.hit++; G.combo++; G.best = Math.max(G.best, G.combo); if (err[k]) err[k] = Math.max(0, err[k] - .34); const now = performance.now(); if (!G.t0) G.t0 = now; G.t1 = now; G.glow = Math.min(1, G.combo / 20);
+    hit.st = 1; G.hit++; G.combo++; G.best = Math.max(G.best, G.combo); if (err[ek]) err[ek] = Math.max(0, err[ek] - .34); const now = performance.now(); if (!G.t0) G.t0 = now; G.t1 = now; G.glow = Math.min(1, G.combo / 20);
     if (G.mode === 'practice' && hit.t > G.pos) { G.pos = hit.t; while (G.ei < G.ev.length && G.ev[G.ei].t < G.pos - .02) G.ei++; }
-    hit.p.forEach(p => S.piano(p, 0, .85, Math.max(.5, hit.d))); burst(k, 10); G.ni++; G.idle = 0; if (cur.kid === 'rinwoo' && G.mode === 'practice' && cur.stage.kind === 'letter') sayKey(k); newWord(G.ni); drawBoard();
+    hit.p.forEach(p => S.piano(p, 0, .85, Math.max(.5, hit.d))); burst(v, 10); G.ni++; G.idle = 0; newWord(G.ni); drawBoard();
   }
-  function burst(k, n) { const r = rectOf(k); if (!r) return; for (let i = 0; i < n; i++) G.fx.push({ x: r.x + r.w / 2, y: lineY(), vx: (Math.random() - .5) * 260, vy: -160 - Math.random() * 260, a: 1, c: colorOf(k), s: 4 + Math.random() * 8, n: Math.random() < .3 }); G.press[k] = 1; }
+  function burst(k, n) { const r = rectOf(k); if (!r) return; for (let i = 0; i < n; i++) G.fx.push({ x: r.x + r.w / 2, y: lineY(), vx: (Math.random() - .5) * 260, vy: -160 - Math.random() * 260, a: 1, c: G.touch ? toneOf(k) : colorOf(k), s: 4 + Math.random() * 8, n: Math.random() < .3 }); G.press[k] = 1; }
 
   // ───── 시간
   let lastT = 0;
@@ -160,19 +179,19 @@
     if (!G.paused && G.meet < 0 && !G.done) step(dt); for (const k in G.press) { G.press[k] -= dt * 4; if (G.press[k] <= 0) delete G.press[k]; } G.fx = G.fx.filter(f => { f.a -= dt * (f.bad ? 3 : 1.5); if (!f.bad) { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 620 * dt; } return f.a > 0; }); draw(ts / 1000);
   }
   function step(dt) {
-    if (G.reveal && performance.now() > G.reveal.until) { G.reveal = null; drawBoard(); }
-    const n = next(), stall = G.mode === 'practice' && n ? n.t : Infinity, was = G.pos; G.pos = Math.min(G.pos + dt, stall); if (G.pos === was && dt) { G.idle += dt; if (G.idle > 7 && low()) { G.idle = -6; if (n && cur.stage.kind === 'letter') sayKey(n.it.k); } }
+    if (G.reveal && performance.now() > G.reveal.until) { G.reveal = null; drawBoard(); newWord(G.ni); }
+    const n = next(), stall = G.mode === 'practice' && n ? n.t : Infinity, was = G.pos; G.pos = Math.min(G.pos + dt, stall); if (G.pos === was && dt) { G.idle += dt; if (n && G.idle > (low() ? 6 : 9)) { G.idle = 0; n.hint = true; if (low() && G.swap && !G.calc) sayKey(n.it.k); } }
     const now = S.now(), hz = Math.min(G.pos + .1, stall - 1e-4); while (G.ei < G.ev.length && G.ev[G.ei].t <= hz) { const e = G.ev[G.ei++]; S.play(e, now + Math.max(0, e.t - G.pos)); }
-    if (G.mode === 'show') while (next() && G.pos - next().t > G.win) { const m = next(); m.st = 2; G.miss++; G.combo = 0; G.glow *= .5; const e = rec(cur.kid).err; e[m.it.k] = Math.min(9, (e[m.it.k] || 0) + .3); G.ni++; drawBoard(); }
+    if (G.mode === 'show') while (next() && G.pos - next().t > G.win) { const m = next(); m.st = 2; G.miss++; G.combo = 0; G.glow *= .5; const e = rec(cur.kid).err, k = G.calc ? m.it.lab : m.it.k; e[k] = Math.min(9, (e[k] || 0) + .3); G.ni++; drawBoard(); }
     if (G.pos >= G.end) finish();
   }
   function finish() {
-    G.done = true; const acc = G.hit / Math.max(1, G.hit + G.wrong + G.miss), [a, b] = G.K.star, stars = acc >= a ? 3 : acc >= b ? 2 : 1, r = rec(cur.kid), min = (G.t1 - G.t0) / 60000, cpm = cur.kid === 'siwoo' && cur.stage.kind !== 'calc' && min > .05 ? Math.round((G.hit - 1) / min) : 0, fresh = !db.heard[cur.song.id], was = enOpen(set()), pb = cpm && cpm > (r.cpm[set()] || 0);
+    G.done = true; const acc = G.hit / Math.max(1, G.hit + G.wrong + G.miss), [a, b] = G.K.star, stars = acc >= a ? 3 : acc >= b ? 2 : 1, r = rec(cur.kid), min = (G.t1 - G.t0) / 60000, cpm = cur.input === 'keys' && cur.kid === 'siwoo' && min > .05 ? Math.round((G.hit - 1) / min) : 0, fresh = !db.heard[cur.song.id], was = enOpen(set()), pb = cpm && cpm > (r.cpm[set()] || 0);
     r.stage[cur.stage.id] = Math.max(r.stage[cur.stage.id] || 0, stars); r.song[cur.song.id] = Math.max(r.song[cur.song.id] || 0, stars); if (pb) r.cpm[set()] = cpm; db.heard[cur.song.id] = 1; const d = new Date(); r.log.push({ d: `${d.getMonth() + 1}/${d.getDate()}`, s: cur.song.t, g: cur.stage.t, a: Math.round(acc * 100), c: cpm }); r.log = r.log.slice(-40); save(); S.clap(); inRow++;
-    const who = Object.keys(db.heard).length, zoo = fresh && who <= ZOO.length ? ZOO[who - 1] : '', opened = !was && enOpen(set()), weak = {}; G.taps.forEach(n => { if (n.wrong || n.st === 2) weak[n.it.k] = (weak[n.it.k] || 0) + 1; }); const wk = Object.entries(weak).sort((x, y) => y[1] - x[1]).slice(0, 4), rest = low() && inRow >= 3;
+    const who = Object.keys(db.heard).length, zoo = fresh && who <= ZOO.length ? ZOO[who - 1] : '', opened = !was && enOpen(set()), weak = {}; G.taps.forEach(n => { for (const k of n.bad || (n.wrong || n.st === 2 ? [G.calc ? n.it.lab : n.it.k] : [])) weak[k] = (weak[k] || 0) + 1; }); const wk = Object.entries(weak).sort((x, y) => y[1] - x[1]).slice(0, 4), rest = low() && inRow >= 3;
     if (low()) say(rest ? '참 잘했어요. 이제 손을 쉬어요.' : opened ? '참 잘했어요. 영어가 열렸어요.' : '참 잘했어요.');
     open(`<h2>${['끝까지 연주했어요', '멋진 연주였어요', '완벽한 연주예요'][stars - 1]}</h2><div class="big">${'★'.repeat(stars)}<i>${'★'.repeat(3 - stars)}</i></div><div class="nums"><div><b>${Math.round(acc * 100)}%</b><small>정확도</small></div><div><b>${G.best}</b><small>가장 긴 연속</small></div>${cpm ? `<div><b>${cpm}</b><small>분당 타수${pb ? ' · 새 기록' : ''}</small></div>` : ''}</div>
-    ${wk.length ? `<p>다음 곡에 더 자주 나올 글자<br>${wk.map(x => `<span class="weak">${x[0] === ' ' ? '띄어쓰기' : x[0]}</span>`).join('')}</p>` : ''}${zoo ? `<p>새 관객이 왔어요 <span style="font-size:44px;vertical-align:middle">${zoo}</span></p>` : ''}${opened ? '<p>🔓 영어 단계가 열렸어요!</p>' : ''}${rest ? '<p>세 곡이나 연주했어요. 손을 쭉 펴고 잠깐 쉬어요.</p>' : ''}<div class="row"><button class="btn" id="b-again">한 번 더</button>${G.mode === 'practice' ? '<button class="btn" id="b-show">🎤 공연하기</button>' : ''}<button class="btn go" id="b-next">다른 노래</button></div>`);
+    ${wk.length ? `<p>${G.calc ? '다음 곡에 더 자주 나올 문제' : '다음 곡에 더 자주 나올 글자'}<br>${wk.map(x => `<span class="weak">${x[0] === ' ' ? '띄어쓰기' : x[0]}</span>`).join('')}</p>` : ''}${zoo ? `<p>새 관객이 왔어요 <span style="font-size:44px;vertical-align:middle">${zoo}</span></p>` : ''}${opened ? '<p>🔓 영어 단계가 열렸어요!</p>' : ''}${rest ? '<p>세 곡이나 연주했어요. 손을 쭉 펴고 잠깐 쉬어요.</p>' : ''}<div class="row"><button class="btn" id="b-again">한 번 더</button>${G.mode === 'practice' ? '<button class="btn" id="b-show">🎤 공연하기</button>' : ''}<button class="btn go" id="b-next">다른 노래</button></div>`);
     if (rest) inRow = 0; on('#b-again', start); on('#b-show', () => { cur.mode = 'show'; start(); }); on('#b-next', leave);
   }
   function leave() { hush(); S.hush(); cancelAnimationFrame(raf); G = null; lobby(); }
@@ -182,13 +201,23 @@
   // ───── 그리기
   function size() { D = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * D; cv.height = H * D; }
   addEventListener('resize', () => { if (G) size(); });
-  const pianoH = () => G.touch ? Math.min(H * .38, 330) : Math.min(H * .4, 320), lineY = () => H - pianoH() - 10;
+  const pianoH = () => G.touch ? Math.min(H * .38, 330) : Math.min(H * .46, 380), lineY = () => H - pianoH() - 10;
+  // 실제 키보드 배치 (키 하나를 1로 본 너비). [자판 위치, 너비, 이름]
+  const BOARD = [
+    [['`'], ...'1234567890-='.split('').map(c => [c]), ['back', 2, 'Backspace']],
+    [['tab', 1.5, 'Tab'], ...L.ROW[0].split('').map(c => [c]), ['['], [']'], ['\\', 1.5]],
+    [['caps', 1.75, 'Caps'], ...L.ROW[1].split('').map(c => [c]), [';'], ["'"], ['enter', 2.25, 'Enter']],
+    [['shiftL', 2.25, 'Shift'], ...L.ROW[2].split('').map(c => [c]), [','], ['.'], ['/'], ['shiftR', 2.75, 'Shift']],
+    [['ctrlL', 1.25, 'Ctrl'], ['win', 1.25, ''], ['altL', 1.25, 'Alt'], ['SPACE', 6.25, ''], ['han', 1.25, '한/영'], ['hanja', 1.25, '한자'], ['fn', 1.25, 'Fn'], ['ctrlR', 1.25, 'Ctrl']]];
+  const capRect = id => { const ph = pianoH(), rh = (ph - 10) / 5, u = Math.min((W - 24) / 15, rh * 1.35), x0 = (W - u * 15) / 2; for (let r = 0; r < 5; r++) { let x = x0; for (const [k, w = 1] of BOARD[r]) { if (k === id) return { x, w: u * w, y: H - ph + rh * r + 5, h: rh - 4 }; x += u * w; } } return null; };
+  const isB = m => [1, 3, 6, 8, 10].includes(m % 12);
   function rectOf(k) {
-    if (G.touch) { const n = G.keys.length, i = G.keys.indexOf(k), w = Math.min(n < 5 ? 230 : 170, (W - 16) / n), x0 = (W - w * n) / 2; return i < 0 ? null : { x: x0 + i * w, w, y: H - pianoH(), h: pianoH(), i }; }
-    const q = whereIs(k); if (!q) return null; const ph = pianoH(), rh = ph / 4.15, u = Math.min(W / 11, 104), x0 = (W - u * 10.6) / 2; if (q.c === 'SPACE') return { x: x0 + u * 2.3, w: u * 5.2, y: H - ph + rh * 3 + 4, h: rh - 6, i: 0 };
-    for (let r = 0; r < 3; r++) { const c = L.ROW[r].indexOf(q.c); if (c >= 0) return { x: x0 + u * (c + [0, .28, .72][r]), w: u, y: H - ph + rh * r + 4, h: rh - 5, i: c }; } return null;
+    if (!G.touch) { const q = whereIs(k); return q ? capRect(q.c) : null; }
+    const n = G.white.length, w = Math.min(190, (W - 16) / n), x0 = (W - w * n) / 2, y = H - pianoH(), h = pianoH(), i = G.white.indexOf(k);
+    if (i >= 0) return { x: x0 + i * w, w, y, h }; const j = G.white.indexOf(k - 1); return j < 0 || !isB(k) ? null : { x: x0 + (j + 1) * w - w * .3, w: w * .6, y, h: h * .6 };
   }
-  function colorOf(k) { if (!G.touch) return k === ' ' ? '#8a9a9c' : FING[fingerOf(whereIs(k).c)]; if (/\d/.test(k)) return COL[G.keys.indexOf(k) % COL.length]; if (cur.stage.lang === 'en') return isV(k) ? VOWC[VOW.slice(-5).indexOf(k)] : CONS[(k.charCodeAt(0) * 5) % CONS.length]; const i = G.keys.filter(x => isV(x) === isV(k)).indexOf(k); return (isV(k) ? VOWC : CONS)[i % (isV(k) ? VOWC : CONS).length]; }
+  const toneOf = m => ['#d9534a', '#d9534a', '#e88b34', '#e88b34', '#d3a51e', '#58a84f', '#58a84f', '#2b9a94', '#2b9a94', '#4680d0', '#4680d0', '#8464cf'][m % 12];
+  const colorOf = k => k === ' ' ? '#8a9a9c' : FING[fingerOf(whereIs(k).c)];
   const rr = (x, y, w, h, r) => { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }, up = k => cur.stage.lang === 'en' && cur.stage.kind === 'letter' ? k.toUpperCase() : k;
   const text = (s, x, y, px, c, max) => { g.fillStyle = c; g.font = `${px}px Jua, 'Noto Sans KR', sans-serif`; const w = g.measureText(s).width; if (max && w > max) g.font = `${px * max / w}px Jua, 'Noto Sans KR', sans-serif`; g.fillText(s, x, y); };
   function draw(ts) {
@@ -197,38 +226,46 @@
     // 조명: 연속으로 맞힐수록 밝아져요
     g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 4; i++) { const x = W * (i + .5) / 4, a = Math.sin(ts * .6 + i * 1.7) * .22, b = g.createLinearGradient(x, 0, x + a * H, ly), c = ['240,177,62', '232,96,76', '43,166,160', '127,107,214'][i]; b.addColorStop(0, `rgba(${c},${.1 + gl * .26})`); b.addColorStop(1, `rgba(${c},0)`); g.fillStyle = b; g.beginPath(); g.moveTo(x - 10, 0); g.lineTo(x + 10, 0); g.lineTo(x + a * H + 130, ly); g.lineTo(x + a * H - 130, ly); g.fill(); } g.globalCompositeOperation = 'source-over';
     g.fillStyle = '#c8433f'; for (let i = 0; i * 90 < W + 90; i++) { g.beginPath(); g.ellipse(i * 90, -4, 47, 22, 0, 0, 7); g.fill(); }
-    g.textAlign = 'center'; g.textBaseline = 'middle'; const target = G.meet >= 0 ? G.keys[G.meet] : G.calc ? (G.reveal ? G.reveal.k : null) : n && (G.mode === 'practice' || n.t - G.pos < 1.2) ? n.it.k : null;
-    if (G.touch) for (const k of G.keys) { const r = rectOf(k); g.fillStyle = r.i % 2 ? '#ffffff08' : '#ffffff12'; g.fillRect(r.x, 60, r.w, ly - 60); }
+    g.textAlign = 'center'; g.textBaseline = 'middle'; const target = G.touch ? (G.meet >= 0 ? G.meetAt[G.meet] : G.reveal ? G.reveal.m : n && n.hint && G.mode === 'practice' ? n.m : null) : n && (G.mode === 'practice' || n.t - G.pos < 1.2) ? n.it.k : null;
+    if (G.touch) G.white.forEach((k, i) => { const r = rectOf(k); g.fillStyle = i % 2 ? '#ffffff08' : '#ffffff12'; g.fillRect(r.x, 60, r.w, ly - 60); });
     // 내려오는 음표
-    const top = G.words || G.calc ? Math.min(150, H * .19) : 60, sp = (ly - top) / G.look;
+    const top = G.touch ? H * (G.words ? .27 : .21) : G.words ? Math.min(170, H * .21) : 60, sp = (ly - top) / G.look;
     if (G.meet < 0) for (let i = Math.min(G.taps.length - 1, G.ni + 14); i >= Math.max(0, G.ni - 3); i--) {
-      const q = G.taps[i]; if (q.st === 1) continue; const dt = q.t - G.pos; if (dt > G.look) continue; const r = G.calc ? { x: W / 2 - 80, w: 160 } : rectOf(q.it.k); if (!r || (G.calc && G.reveal && i === G.ni)) continue; const y = ly - dt * sp; if (y > H) continue;
-      const w = Math.min(r.w - 8, 150), h = Math.min(G.touch ? 74 : 54, H * .1), x = r.x + (r.w - w) / 2, first = i === G.ni; g.globalAlpha = q.st === 2 ? .25 : dt > G.look * .85 ? (G.look - dt) / (G.look * .15) : 1;
-      g.fillStyle = '#0005'; rr(x, y - h + 5, w, h, 16); g.fill(); g.fillStyle = G.calc ? '#c8433f' : colorOf(q.it.k); rr(x, y - h, w, h, 16); g.fill(); if (first) { g.lineWidth = 5; g.strokeStyle = '#fff8e6'; g.stroke(); } text(up(q.it.lab), x + w / 2, y - h / 2 + 2, h * .66, '#fff', w - 12); g.globalAlpha = 1;
+      const q = G.taps[i]; if (q.st === 1) continue; const dt = q.t - G.pos; if (dt > G.look || (G.reveal && G.mode === 'practice' && i === G.ni)) continue; const y = ly - dt * sp; if (y > H) continue; const first = i === G.ni, fade = q.st === 2 ? .2 : dt > G.look * .85 ? (G.look - dt) / (G.look * .15) : 1;
+      for (const c of G.touch ? q.ch : [{ m: q.it.k, k: q.it.lab }]) {
+        const r = rectOf(c.m); if (!r) continue; const w = G.touch ? Math.min(r.w - 8, 140) : Math.min(r.w - 6, 150), h = Math.min(G.touch ? 78 : 50, H * .1), x = r.x + (r.w - w) / 2; g.globalAlpha = fade * (G.touch && !first ? .38 : 1);
+        g.fillStyle = '#0005'; rr(x, y - h + 5, w, h, 16); g.fill(); g.fillStyle = G.touch ? toneOf(c.m) : colorOf(c.m); rr(x, y - h, w, h, 16); g.fill(); if (first) { g.lineWidth = 4; g.strokeStyle = '#fff8e6'; g.stroke(); } text(up(c.k), x + w / 2, y - h / 2 + 2, h * .66, '#fff', w - 12);
+      } g.globalAlpha = 1;
     }
     g.fillStyle = '#f0b13e'; g.fillRect(0, ly, W, 5); if (G.mode === 'show' && G.meet < 0 && G.pos < 2.4) text(String(Math.ceil(2.6 - G.pos)), W / 2, ly * .62, 110, '#fff8e6');
+    if (G.meet >= 0 || G.reveal) { const at = G.reveal ? G.reveal.m : G.meetAt[G.meet], lab = G.reveal ? G.reveal.k : cur.stage.set[G.meet], r = rectOf(at), w = Math.min(r.w * 1.1, 170); g.fillStyle = toneOf(at); rr(r.x + r.w / 2 - w / 2, ly - w - 14 + Math.sin(ts * 4) * 5, w, w, 24); g.fill(); text(up(lab), r.x + r.w / 2, ly - w / 2 - 10 + Math.sin(ts * 4) * 5, w * .72, '#fff', w - 14); }
     G.touch ? drawPiano(target, ts) : drawKeys(target, ts);
     for (const f of G.fx) { if (f.bad !== undefined) continue; g.globalAlpha = Math.max(0, f.a); if (f.n) text('♪', f.x, f.y, 30, f.c); else { g.fillStyle = f.c; g.beginPath(); g.arc(f.x, f.y, f.s, 0, 7); g.fill(); } } g.globalAlpha = 1;
   }
+  // 진짜 피아노: 건반에는 글자가 없어요
   function drawPiano(target, ts) {
-    const ph = pianoH(); g.fillStyle = '#3a1f1b'; g.fillRect(0, H - ph - 5, W, ph + 5); g.fillStyle = '#a5312f'; g.fillRect(0, H - ph - 5, W, 7);
-    for (const k of G.keys) {
-      const r = rectOf(k), p = G.press[k] || 0, bad = G.fx.find(f => f.bad === k), y = r.y + 4, h = r.h - 14 + p * 6, c = colorOf(k), t = k === target;
-      g.fillStyle = '#c9bb98'; rr(r.x + 2, y, r.w - 4, h, [0, 0, 14, 14]); g.fill(); g.fillStyle = bad ? '#f3b5a8' : t ? '#fff1c4' : '#fffdf4'; rr(r.x + 2, y, r.w - 4, h - 10 + p * 7, [0, 0, 14, 14]); g.fill(); if (p > 0) { g.globalAlpha = p * .55; g.fillStyle = c; g.fill(); g.globalAlpha = 1; } if (t) { g.lineWidth = 6; g.strokeStyle = c; g.globalAlpha = .65 + .35 * Math.sin(ts * 6); g.stroke(); g.globalAlpha = 1; }
-      const cy = y + h * .66, rad = Math.min(r.w * .4, h * .25); g.fillStyle = c; g.beginPath(); g.arc(r.x + r.w / 2, cy, rad, 0, 7); g.fill(); text(up(k), r.x + r.w / 2, cy + 2, rad * 1.25, '#fff', rad * 1.6);
-    }
-    const n = G.keys.length, r0 = rectOf(G.keys[0]); for (let i = 1; i < n; i++) { if (i % 7 === 3 || i % 7 === 0) continue; const bw = Math.min(r0.w * .44, 58), x = r0.x + r0.w * i - bw / 2; g.fillStyle = '#1b2325'; rr(x, H - ph + 2, bw, ph * .34, [0, 0, 8, 8]); g.fill(); g.fillStyle = '#ffffff1c'; rr(x + 5, H - ph + 2, bw - 10, ph * .3, [0, 0, 6, 6]); g.fill(); }
+    const ph = pianoH(), W0 = rectOf(G.white[0]), n = G.white.length, x1 = W0.x + W0.w * n; g.fillStyle = '#17110f'; g.fillRect(0, H - ph - 5, W, ph + 5); let s = g.createLinearGradient(0, H - ph, 0, H); s.addColorStop(0, '#3b2a25'); s.addColorStop(1, '#191110'); g.fillStyle = s; g.fillRect(0, H - ph, W0.x - 4, ph); g.fillRect(x1 + 4, H - ph, W, ph); g.fillStyle = '#9c2c31'; g.fillRect(0, H - ph - 5, W, 8);
+    const mark = (k, r, y, h, rad) => { const p = G.press[k] || 0, bad = G.fx.find(f => f.bad === k); if (p > 0) { g.globalAlpha = p * .5; g.fillStyle = toneOf(k); g.fill(); g.globalAlpha = 1; } if (bad) { g.globalAlpha = bad.a * .4; g.fillStyle = '#d13c30'; g.fill(); g.globalAlpha = 1; } if (k === target) { g.globalAlpha = .35 + .25 * Math.sin(ts * 6); g.fillStyle = '#f7b733'; g.fill(); g.globalAlpha = 1; } };
+    for (const k of G.white) { const r = rectOf(k), p = G.press[k] || 0, y = r.y + 3, h = r.h - 16 + p * 6; g.fillStyle = '#b9b2a4'; rr(r.x + 1.5, y, r.w - 3, r.h - 7, [0, 0, 9, 9]); g.fill(); const w = g.createLinearGradient(0, y, 0, y + h); w.addColorStop(0, '#dcd7cb'); w.addColorStop(.12, '#fbf9f3'); w.addColorStop(1, '#ffffff'); g.fillStyle = w; rr(r.x + 1.5, y, r.w - 3, h, [0, 0, 9, 9]); g.fill(); mark(k); }
+    for (const w of G.white) { const k = w + 1; if (!isB(k) || !G.white.includes(k + 1)) continue; const r = rectOf(k), p = G.press[k] || 0; g.fillStyle = '#0007'; rr(r.x + 3, r.y + 3, r.w, r.h + 4, [0, 0, 7, 7]); g.fill(); g.fillStyle = '#0d0f10'; rr(r.x, r.y + 3, r.w, r.h, [0, 0, 7, 7]); g.fill(); const q = g.createLinearGradient(0, r.y, 0, r.y + r.h); q.addColorStop(0, '#2a2e30'); q.addColorStop(1, '#4a5053'); g.fillStyle = q; rr(r.x + r.w * .14, r.y + 3, r.w * .72, r.h - 14 + p * 6, [0, 0, 5, 5]); g.fill(); mark(k); }
   }
+  // 실제 키보드: 숫자 줄, Tab, Shift, 스페이스바까지 같은 자리와 크기
   function drawKeys(target, ts) {
-    const ph = pianoH(), en = cur.stage.lang === 'en', q = target ? whereIs(target) : null; g.fillStyle = '#3a1f1b'; g.fillRect(0, H - ph - 5, W, ph + 5); g.fillStyle = '#a5312f'; g.fillRect(0, H - ph - 5, W, 5);
-    const cell = (k, lab, lab2, home) => { const r = rectOf(k), t = q && whereIs(k).c === q.c, p = G.press[k] || (L.SH[whereIs(k).c] && G.press[L.SH[whereIs(k).c]]) || 0, bad = G.fx.find(f => f.bad === k), c = k === ' ' ? '#8a9a9c' : FING[fingerOf(whereIs(k).c)], y = r.y + p * 4; g.fillStyle = '#c9bb98'; rr(r.x + 3, r.y, r.w - 6, r.h, 10); g.fill(); g.fillStyle = bad ? '#f3b5a8' : t || p ? c : '#fffdf4'; rr(r.x + 3, y, r.w - 6, r.h - 6, 10); g.fill(); if (!t && !p) { g.fillStyle = c; rr(r.x + 9, y + r.h - 13, r.w - 18, 4, 2); g.fill(); } if (t) { g.lineWidth = 4; g.strokeStyle = '#f0b13e'; g.globalAlpha = .6 + .4 * Math.sin(ts * 6); g.stroke(); g.globalAlpha = 1; }
-      text(lab, r.x + r.w / 2, y + r.h * .44, r.h * .56, t || p ? '#fff' : '#1d2f33', r.w - 10); if (lab2) text(lab2, r.x + r.w - 17, y + 14, r.h * .25, t || p ? '#fff' : '#8a7f63'); if (home) { g.fillStyle = t || p ? '#fff' : '#1d2f33'; g.fillRect(r.x + r.w / 2 - 8, y + r.h - 20, 16, 3); } };
-    for (const row of L.ROW) for (const c of row) en ? cell(c.toLowerCase(), c.toLowerCase(), '', 'FJ'.includes(c)) : cell(L.KO[c], L.KO[c], L.SH[c], 'FJ'.includes(c)); cell(' ', '띄어쓰기');
-    if (q && q.c !== 'SPACE') { const s = FNAME[fingerOf(q.c)] + (q.sh ? ' + Shift' : ''); g.fillStyle = '#0b2a2dcc'; rr(W / 2 - 110, H - ph - 50, 220, 36, 18); g.fill(); text(s, W / 2, H - ph - 31, 21, '#fff8e6', 200); }
+    const ph = pianoH(), en = cur.stage.lang === 'en', q = target ? whereIs(target) : null, a = capRect('`'), z = capRect('ctrlR'), sh = q && q.sh ? (fingerOf(q.c) < 4 ? 'shiftR' : 'shiftL') : ''; g.fillStyle = '#0f2022'; g.fillRect(0, H - ph - 5, W, ph + 5); g.fillStyle = '#c9ced0'; rr(a.x - 9, a.y - 8, z.x + z.w - a.x + 18, z.y + z.h - a.y + 14, 14); g.fill();
+    for (const row of BOARD) for (const [id, , name] of row) {
+      const r = capRect(id), ko = L.KO[id], use = !!ko || id === 'SPACE', t = (q && q.c === id) || sh === id, key = id === 'SPACE' ? ' ' : en ? id.toLowerCase() : ko, p = use ? G.press[key] || (!en && L.SH[id] && G.press[L.SH[id]]) || 0 : 0, bad = use && G.fx.find(f => f.bad === key || (L.SH[id] && f.bad === L.SH[id])), c = use ? (id === 'SPACE' ? '#5c7377' : FING[fingerOf(id)]) : '#b5533c', lit = t || p > 0, y = r.y + p * 3, ink = lit ? '#fff' : use ? '#1d2f33' : '#7b878a';
+      g.fillStyle = '#8d9699'; rr(r.x + 2, r.y, r.w - 4, r.h, 8); g.fill(); g.fillStyle = bad ? '#f3b5a8' : lit ? c : use ? '#ffffff' : '#e6e9ea'; rr(r.x + 2, y, r.w - 4, r.h - 4, 8); g.fill(); if (t) { g.lineWidth = 4; g.strokeStyle = '#f0b13e'; g.globalAlpha = .6 + .4 * Math.sin(ts * 6); g.stroke(); g.globalAlpha = 1; }
+      const cx = r.x + r.w / 2, cy = y + r.h / 2;
+      if (ko) { if (!lit) { g.fillStyle = c; rr(r.x + 9, y + r.h - 10, r.w - 18, 3, 2); g.fill(); } const px = r.h * .36; text(id, r.x + r.w * .28, y + r.h * .27, en ? px * 1.1 : px * .8, en || lit ? ink : '#7b878a'); text(ko, r.x + r.w * .68, y + r.h * .6, en ? px * .8 : px * 1.35, en && !lit ? '#7b878a' : ink); if (L.SH[id] && !en) text(L.SH[id], r.x + r.w * .72, y + r.h * .2, px * .7, lit ? '#fff' : '#7b878a'); if (id === 'F' || id === 'J') { g.fillStyle = ink; g.fillRect(cx - 7, y + r.h - 17, 14, 3); } }
+      else if (name !== undefined) { if (name) text(name, cx, cy, r.h * .28, ink, r.w - 10); } else text(id, cx, cy, r.h * .34, ink);
+    }
+    if (q) { const s = q.c === 'SPACE' ? '엄지로 스페이스바' : FNAME[fingerOf(q.c)] + (q.sh ? ' + Shift' : ''); g.fillStyle = '#0b2a2dcc'; rr(W / 2 - 110, lineY() - 44, 220, 36, 18); g.fill(); text(s, W / 2, lineY() - 25, 21, '#fff8e6', 200); }
   }
 
   // ───── 누르기
-  cv.addEventListener('pointerdown', e => { if (!G) return; e.preventDefault(); if (!G.touch || e.clientY < lineY() - 30) return; const k = G.keys.find(z => { const r = rectOf(z); return e.clientX >= r.x && e.clientX < r.x + r.w; }); if (k) { G.press[k] = 1; press(k); } });
+  cv.addEventListener('pointerdown', e => { if (!G) return; e.preventDefault(); if (!G.touch || e.clientY < lineY() - 10) return; const inX = m => { const r = rectOf(m); return r && e.clientX >= r.x && e.clientX < r.x + r.w; }, w = G.white.find(inX), b = G.white.map(m => m + 1).find(m => isB(m) && G.white.includes(m + 1) && inX(m) && e.clientY < rectOf(m).y + rectOf(m).h); if (!w) return;
+    // 어린 동생이 검은건반 쪽을 살짝 건드려도, 글자가 내려온 흰건반이면 그 건반으로 봐요
+    const want = G.meet >= 0 ? w === G.meetAt[G.meet] : next() && next().ch.some(c => c.m === w), k = b && !(low() && want) ? b : w; G.press[k] = 1; press(k); });
   addEventListener('contextmenu', e => { if (G) e.preventDefault(); });
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -238,8 +275,8 @@
     // 한/영 상태와 상관없이 자판 위치로 알아내요. 위치를 안 알려 주는 기기는 글자로 알아내요
     let c = /^Key([A-Z])$/.exec(e.code || ''); c = c ? c[1] : /^[a-zA-Z]$/.test(e.key) ? e.key.toUpperCase() : INV[e.key] ? INV[e.key].c : null;
     const en = cur.stage.lang === 'en'; if (e.code === 'Space' || e.key === ' ') k = ' '; else if (c) k = en ? c.toLowerCase() : e.shiftKey && L.SH[c] ? L.SH[c] : L.KO[c]; else if (/^[0-9]$/.test(e.key)) k = e.key;
-    if (!k) return; e.preventDefault(); if (G.touch) { if (G.keys.includes(k)) { G.press[k] = 1; press(k); } return; } keySeen = true; G.press[k] = 1; press(k);
+    if (!k) return; e.preventDefault(); if (G.touch) return; keySeen = true; G.press[k] = 1; press(k);
   });
   home();
-  window.__piano = { get G() { return G; }, press, material, cur, db };   // 시험용
+  window.__piano = { get G() { return G; }, press, start, rectOf, cur, db };   // 시험용
 })();

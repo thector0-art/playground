@@ -170,11 +170,11 @@ where there is a will there is a way: 뜻이 있는 곳에 길이 있다`);
       letters('rn1', '1 2 3', '1 2 3', 'num'), letters('rn2', '4 5 6', '4 5 6', 'num'), letters('rn3', '1 2 3 4 5', '1 2 3 4 5', 'num'),
       letters('re1', 'A B C', 'a b c', 'en'), letters('re2', 'D E F', 'd e f', 'en')],
     yeonwoo: [
-      letters('y1', '글자 여섯 개', 'ㄱ ㄴ ㅁ ㅅ ㅏ ㅗ'), { id: 'y2', t: '낱말', s: '나비, 우유', pool: easyWords, kind: 'word', lang: 'ko', keys: 7 }, { id: 'y3', t: '받침 낱말', s: '곰, 기린', pool: finalWords, kind: 'word', lang: 'ko', keys: 8 },
-      { id: 'y4', t: '곱하기', s: '2×3 = 6', pool: muls, kind: 'calc', lang: 'num', keys: 5 }, letters('y5', 'A부터 F까지', 'a b c d e f', 'en'), { id: 'y6', t: '영어 낱말', s: 'cat, sun', pool: enShort, kind: 'word', lang: 'en', keys: 8 }],
+      letters('y1', '글자 여섯 개', 'ㄱ ㄴ ㅁ ㅅ ㅏ ㅗ'), { id: 'y2', t: '낱말', s: '나비, 우유', pool: easyWords, kind: 'word', lang: 'ko' }, { id: 'y3', t: '받침 낱말', s: '곰, 기린', pool: finalWords, kind: 'word', lang: 'ko' },
+      { id: 'y4', t: '곱하기', s: '2×3 = 6', pool: muls, kind: 'calc', lang: 'num' }, letters('y5', 'A부터 F까지', 'a b c d e f', 'en'), { id: 'y6', t: '영어 낱말', s: 'cat, sun', pool: enShort, kind: 'word', lang: 'en' }],
     siwoo: [
-      { id: 's1', t: '낱말', s: '도서관, 태권도', pool: words, kind: 'word', lang: 'ko', keys: 12 }, { id: 's2', t: '사자성어', s: '일석이조', pool: idioms, kind: 'word', lang: 'ko', keys: 13 }, { id: 's3', t: '과학 용어', s: '광합성, 부력', pool: science, kind: 'word', lang: 'ko', keys: 13 },
-      { id: 's4', t: '빠른 셈', s: '12×4, 80의 25%', pool: calc, kind: 'calc', lang: 'num', keys: 7 }, { id: 's5', t: '영어 단어', s: 'planet, music', pool: enWords, kind: 'word', lang: 'en', keys: 13 }],
+      { id: 's1', t: '낱말', s: '도서관, 태권도', pool: words, kind: 'word', lang: 'ko' }, { id: 's2', t: '사자성어', s: '일석이조', pool: idioms, kind: 'word', lang: 'ko' }, { id: 's3', t: '과학 용어', s: '광합성, 부력', pool: science, kind: 'word', lang: 'ko' },
+      { id: 's4', t: '빠른 셈', s: '12×4, 80의 25%', pool: calc, kind: 'calc', lang: 'num' }, { id: 's5', t: '영어 단어', s: 'planet, music', pool: enWords, kind: 'word', lang: 'en' }],
     siwooKey: [
       letters('k1', '기본 자리', 'ㅁ ㄴ ㅇ ㄹ ㅓ ㅏ ㅣ'), letters('k2', '가운데와 윗자리', 'ㅎ ㅗ ㅂ ㅈ ㄷ ㄱ ㅅ ㅛ ㅕ ㅑ ㅐ ㅔ'), letters('k3', '아랫자리', 'ㅋ ㅌ ㅊ ㅍ ㅠ ㅜ ㅡ'), letters('k4', '쌍자음 (Shift)', 'ㅃ ㅉ ㄸ ㄲ ㅆ ㅏ ㅗ ㅣ'),
       { id: 'k5', t: '낱말', s: '도서관, 태권도', pool: words, kind: 'word', lang: 'ko' }, { id: 'k6', t: '사자성어', s: '뜻도 함께 나와요', pool: idioms, kind: 'word', lang: 'ko' }, { id: 'k7', t: '과학 용어', s: '뜻도 함께 나와요', pool: science, kind: 'word', lang: 'ko' }, { id: 'k8', t: '속담과 문장', s: '띄어쓰기까지', pool: sentences, kind: 'word', lang: 'ko' },

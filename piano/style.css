@@ -57,6 +57,7 @@ table { border-collapse: collapse; width: 100%; font-size: 15px; } td, th { text
 #combo { color: var(--gold); font-size: 22px; min-width: 96px; text-align: right; font-variant-numeric: tabular-nums; }
 #board { position: absolute; top: 68px; left: 50%; transform: translateX(-50%); width: min(94vw, 900px); text-align: center; pointer-events: none; color: var(--ivory); }
 #board .w { font-size: clamp(28px, 5.6vh, 50px); line-height: 1.15; letter-spacing: 2px; color: #ffffff80; } #board .w .ok { color: var(--ivory); } #board .w .now { color: var(--gold); text-decoration: underline; text-underline-offset: 8px; } #board .w .sp { opacity: .55; }
+#board .tar { display: inline-block; background: var(--ivory); color: var(--ink); border-radius: 14px; padding: 2px 18px; } #board .tar.s { padding: 0 12px; border-radius: 9px; font-size: 1.35em; } #board .one { color: var(--ivory); }
 #board .m { font-size: clamp(15px, 2.5vh, 20px); color: #f7e6bd; margin-top: 4px; } #board .say { font-size: clamp(22px, 4.6vh, 38px); }
 @media (max-width: 640px) { .kids { padding: 0 3% 22px; gap: 9px; } .stage { padding-inline: 8px; } .stage .side { width: 6%; } .kid small { font-size: 13px; } #board { top: 62px; } .songs { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
