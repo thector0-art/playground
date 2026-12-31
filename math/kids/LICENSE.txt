@@ -1,0 +1,4 @@
+이 폴더의 어린이 모델과 그림은 MakeHuman의 공개 자료(CC0)로 만들었습니다.
+기본 몸, 모양 자료, 옷, 신발, 눈, 눈썹, 속눈썹, 피부 그림: MakeHuman (makehuman-data 1.1.1), CC0
+https://static.makehumancommunity.org/oldsite/faq/what_changed_regarding_the_license_in_2020.html
+머리카락은 직접 만들었습니다. 특정한 실제 아이의 얼굴을 본뜬 것이 아닙니다.

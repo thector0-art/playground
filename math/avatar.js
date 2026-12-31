@@ -118,6 +118,7 @@ function numberOn(n) { const c = document.createElement('canvas'); c.width = c.h
 
 /* 입은 것으로 캐릭터 한 벌 만들기. look = {base, color, hat, face, ...} */
 function dress(look) {
+  if (root.People && People.is(look.base)) return People.person(look.base, look);
   const col = look.color && ITEMS.color.list[look.color], A = animal(look.base || 'cat', col && col[2] !== 'gold' ? col[2] : col ? '#ffc93c' : null);
   if (col && col[2] === 'gold') A.root.traverse(o => { if (o.isMesh && o.material.sheen) { if (o.material.color.getHexString() === 'ffc93c' || o.parent === A.legL || o.parent === A.legR) o.material = metal('#ffc93c'); } });
   for (const k of ['hat', 'face', 'top', 'neck', 'back', 'hand', 'shoes']) { const it = look[k] && ITEMS[k].list[look[k]]; if (it) it[2](A); }
@@ -151,19 +152,26 @@ class Stage {
     const e = new T.Scene(); e.background = new T.Color('#c9d3e2'); const lamp = (c, i, p, s) => { const m = new T.Mesh(new T.PlaneGeometry(...s), new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(i), side: T.DoubleSide })); m.position.set(...p); m.lookAt(0, 0, 0); e.add(m); }; lamp('#ffffff', 7, [0, 6, 3], [6, 4]); lamp('#fff0dc', 3, [6, 2, 4], [3, 5]); lamp('#dfeaff', 2.5, [-6, 2, 2], [3, 5]);
     const pm = new T.PMREMGenerator(r); this.s.environment = pm.fromScene(e, .04).texture; pm.dispose(); this.s.environmentIntensity = .62;
     this.key = new T.DirectionalLight('#fff4e4', 2.1); this.key.position.set(2.6, 5.4, 4.2); this.key.castShadow = true; this.key.shadow.mapSize.set(1536, 1536); this.key.shadow.radius = 6; this.key.shadow.normalBias = .03; Object.assign(this.key.shadow.camera, { left: -3, right: 3, top: 3.6, bottom: -1.5, near: 1, far: 14 });
-    this.rim = new T.DirectionalLight('#cfe0ff', 1.1); this.rim.position.set(-3, 3, -4); this.s.add(this.key, this.rim); this.yaw = 0; this.t = 0; this.wave = -9;
+    this.rim = new T.DirectionalLight('#cfe0ff', 1.1); this.rim.position.set(-3, 3, -4); this.fill = new T.DirectionalLight('#fff1e6', 0); this.fill.position.set(-1.5, 2.2, 6); this.s.add(this.key, this.rim, this.fill); this.yaw = 0; this.t = 0; this.wave = -9;
   }
-  show(look) { if (this.A) { this.s.remove(this.A.root); this.A.root.traverse(o => o.geometry && o.geometry.dispose()); } this.A = dress(look); this.s.add(this.A.root); const b = look.bg || 'none'; if (b !== this.bgn) { if (this.bg) { this.s.remove(this.bg); this.bg.userData.sky.dispose(); } this.bg = scenery(b); this.bgn = b; this.s.add(this.bg); this.s.background = this.bg.userData.sky; this.key.intensity = this.bg.userData.dark ? 1.7 : 2.1; this.s.environmentIntensity = this.bg.userData.dark ? .42 : .62; } }
-  size(w, h, pr) { this.r.setPixelRatio(pr || Math.min(devicePixelRatio || 1, 2)); this.r.setSize(w, h, false); this.c.aspect = w / h; const d = Math.max(7.9, 5.6 / Math.min(1, w / h)); this.c.position.set(0, 1.85, d); this.c.lookAt(0, 1.42, 0); this.c.updateProjectionMatrix(); }
+  show(look) { const hu = root.People && People.is(look.base); this.want = look;
+    if (hu && !People.ready(look.base)) { People.prep(look.base).then(() => { if (this.want === look && !this.dead) this.show(look); }).catch(() => { }); if (this.A) return; }
+    if (this.A) { this.s.remove(this.A.root); this.A.root.traverse(o => o.geometry && !o.geometry.userData.keep && o.geometry.dispose()); this.A.skel && this.A.skel.dispose(); } this.A = hu && !People.ready(look.base) ? null : dress(look); if (this.A) this.s.add(this.A.root); this.fill.intensity = hu ? .75 : 0; if (this.hu !== hu) { this.hu = hu; if (this.last) this.size(...this.last); } this.r.toneMapping = hu ? T.NeutralToneMapping : T.ACESFilmicToneMapping; this.r.toneMappingExposure = hu ? 1.02 : 1.02; const b = look.bg || 'none'; if (b !== this.bgn) { if (this.bg) { this.s.remove(this.bg); this.bg.userData.sky.dispose(); } this.bg = scenery(b); this.bgn = b; this.s.add(this.bg); this.s.background = this.bg.userData.sky; this.key.intensity = this.bg.userData.dark ? 1.7 : 2.1; this.s.environmentIntensity = this.bg.userData.dark ? .42 : .62; } }
+  size(w, h, pr) { this.last = [w, h, pr]; this.r.setPixelRatio(pr || Math.min(devicePixelRatio || 1, 2)); this.r.setSize(w, h, false); this.c.aspect = w / h; const d = this.hu ? Math.max(6.9, 4.4 / Math.min(1, w / h)) : Math.max(7.9, 5.6 / Math.min(1, w / h)); this.c.position.set(0, 1.85, d); this.c.lookAt(0, 1.42, 0); this.c.updateProjectionMatrix(); }
   hello() { this.wave = this.t; }
   frame(dt) { this.t += dt; const t = this.t, A = this.A; if (!A) return; const w = t - this.wave, on = w < 1.8, br = Math.sin(t * 2.1);
+    if (A.human) { A.root.rotation.y = this.yaw; A.root.position.y = on ? Math.abs(Math.sin(w * 5.2)) * .09 * (1 - w / 1.8) : 0; People.move(A, t, w); this.extras(A, t, dt); this.r.render(this.s, this.c); return; }
     A.root.rotation.y = this.yaw; A.root.position.y = on ? Math.abs(Math.sin(w * 5.2)) * .16 * (1 - w / 1.8) : 0; A.torso.scale.set(1 + br * .006, 1 + br * .012, 1 + br * .006); A.head.rotation.set(Math.sin(t * .9) * .025, Math.sin(t * .55) * .09, Math.sin(t * .8) * .03);
     A.armL.rotation.z = on ? 2.35 + Math.sin(w * 13) * .28 : .62 + br * .03; A.armR.rotation.z = -.62 - br * .03; const bl = (t % 3.7) > 3.56 ? .12 : 1; A.eyes.forEach(e => e.scale.y = bl);
-    if (A.wings) A.wings.forEach(([g, s]) => g.rotation.y = s * (.32 + Math.sin(t * 3) * .2)); if (A.ears) A.ears.forEach((e, i) => e.rotation.x = Math.sin(t * 1.3 + i) * .05); const sn = this.bg.userData.snow; if (sn) sn.forEach((f, i) => { f.position.y -= dt * (.35 + i % 5 * .06); if (f.position.y < -.1) f.position.y = 5; });
+    this.extras(A, t, dt);
     this.r.render(this.s, this.c); }
+  extras(A, t, dt) {
+    if (A.wings) A.wings.forEach(([g, s]) => g.rotation.y = s * (.32 + Math.sin(t * 3) * .2)); if (A.ears) A.ears.forEach((e, i) => e.rotation.x = Math.sin(t * 1.3 + i) * .05); const sn = this.bg.userData.snow; if (sn) sn.forEach((f, i) => { f.position.y -= dt * (.35 + i % 5 * .06); if (f.position.y < -.1) f.position.y = 5; });
+  }
   /* 정지 사진: 처음 화면과 물건 그림에 쓴다 */
   shot(look, w, h, cam, clear) { this.show(look); this.size(w, h, 1); const y = this.yaw; this.yaw = cam && cam.yaw || 0; if (cam) { this.c.position.set(...cam.p); this.c.lookAt(...cam.l); } const bg = this.s.background; if (clear) { this.s.background = null; this.bg.visible = false; } this.t = 1.2; this.frame(0); const u = this.r.domElement.toDataURL('image/webp', .9); this.s.background = bg; this.bg.visible = true; this.yaw = y; return u; }
 }
 const CAM = { hat: { p: [0, 2.7, 4.6], l: [0, 2.2, 0] }, face: { p: [0, 1.75, 3.7], l: [0, 1.7, 0] }, top: { p: [0, 1.1, 3.9], l: [0, .74, 0] }, neck: { p: [0, 1.25, 3.5], l: [0, .92, 0] }, back: { yaw: Math.PI * .8, p: [0, 1.2, 4.9], l: [0, .85, 0] }, hand: { p: [-.6, 1.4, 5.2], l: [-.55, 1.05, 0] }, shoes: { p: [0, .7, 3.1], l: [0, .16, 0] }, color: { p: [0, 1.7, 6], l: [0, 1.2, 0] }, bg: null };
-root.Avatar = { ITEMS, BASES, Stage, CAM };
+root.Avatar = { cam: (b, c) => root.People && People.is(b) ? People.cam(b, c) : CAM[c], prep: b => root.People && People.is(b) && !People.ready(b) ? People.prep(b) : null, ITEMS, BASES, Stage, CAM };
+root.AvatarKit = { mesh: M, group: G, at, cloth, shiny, metal, mat, tor, tube, cyl, sph, rbox, cap, star, flower, numberOn, pattern, lathe, ITEMS };
 })(this);

@@ -4,7 +4,7 @@
 const { KIDS, INFO, make, sheet, same } = MathBook, { ITEMS, BASES, Stage, CAM } = Avatar;
 const app = document.getElementById('app'), KEY = 'mathbook-v1', IDS = ['siwoo', 'yeonwoo', 'rinwoo'];
 /* 점수: 하루 분량을 한 번에 다 맞히면 100점 안팎. 힌트를 보면 절반 */
-const PT = { siwoo: 5, yeonwoo: 10, rinwoo: 20 }, BONUS = 20;
+const PT = { siwoo: 5, yeonwoo: 10, rinwoo: 10 }, BONUS = 20;
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const rich = s => String(s).replace(/\{(?:(\d+) )?(\d+)\/(\d+)\}/g, (_, w, n, d) => `${w || ''}<span class="fr"><i>${n}</i><i>${d}</i></span>`);
 const day = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -12,8 +12,12 @@ const $ = s => app.querySelector(s), on = (s, f) => app.querySelectorAll(s).forE
 const ICO = { back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4L7 12l8 8"/></svg>', ear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11"/></svg>' };
 
 /* ---------- 저장 ---------- */
-const fresh = () => ({ v: 1, set: { n: { siwoo: 20, yeonwoo: 10, rinwoo: 5 }, term: 0, max: 10 }, kids: Object.fromEntries(IDS.map((k, i) => [k, { pts: 0, own: {}, look: { base: ['cat', 'dino', 'rabbit'][i] }, log: [], day: null, pic: null }])) });
+const fresh = () => ({ v: 1, set: { n: { siwoo: 20, yeonwoo: 10, rinwoo: 10 }, r10: 1, term: 0, max: 10 }, kids: Object.fromEntries(IDS.map((k, i) => [k, { pts: 0, own: {}, look: { base: ['cat', 'dino', 'rabbit'][i] }, log: [], day: null, pic: null }])) });
 let st; try { st = JSON.parse(localStorage.getItem(KEY)); } catch (e) { } if (!st || st.v !== 1) st = fresh();
+/* 2026-12-31: 린우 하루 문제를 5개에서 10개로. 예전 분량이 저장된 기기도 한 번 바꾸고, 오늘 풀던 중이면 뒤에 더 붙인다 */
+if (!st.set.r10) { st.set.r10 = 1; if (st.set.n.rinwoo < 10) { const o = st.set.n.rinwoo, D = st.kids.rinwoo.day; st.set.n.rinwoo = 10; if (D && D.i < D.list.length && (D.i || D.tries || D.sim)) D.list.push(...sheet('rinwoo', ['n'], 10 - o, (Math.random() * 4294967296) >>> 0, st.set.max).map(x => ({ ...x, max: st.set.max }))); } }
+/* 2026-12-31: 아이마다 자기 사람 캐릭터를 처음 한 번 입혀 준다. 점수와 산 물건은 그대로 두고, 동물은 언제든 다시 고를 수 있다 */
+for (const k of IDS) { const K = st.kids[k]; if (!K.me) { K.me = 1; K.look = { ...K.look, base: k }; K.pic = null; } }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { for (const k of IDS) st.kids[k].log = st.kids[k].log.slice(-800); try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e2) { } } };
 const unitsOf = k => KIDS[k].units.filter(u => k !== 'yeonwoo' || !st.set.term || !u[2] || u[2] === st.set.term).map(u => u[0]);
 const newSeed = () => (Math.random() * 4294967296) >>> 0;
@@ -32,8 +36,9 @@ const hush = () => { if (syn) syn.cancel(); };
 /* ---------- 캐릭터 사진 ---------- */
 let shots = null, shotsBad = false;
 function camera() { if (!shots && !shotsBad) { try { shots = new Stage(document.createElement('canvas')); } catch (e) { shotsBad = true; } } return shots; }
-function portrait(k) { const K = st.kids[k], key = JSON.stringify(K.look); if (K.pic && K.pic.key === key) return K.pic.src; const c = camera(); if (!c) return ''; const src = c.shot({ ...K.look, bg: null }, 440, 460, { p: [0, 1.75, 7.2], l: [0, 1.36, 0], yaw: .16 }, true); K.pic = { key, src }; save(); return src; }
-function fillPics() { app.querySelectorAll('img[data-k]').forEach((im, i) => { const K = st.kids[im.dataset.k]; if (K.pic && K.pic.key === JSON.stringify(K.look)) im.src = K.pic.src; else setTimeout(() => { const s = portrait(im.dataset.k); if (s) im.src = s; else im.remove(); }, 30 + i * 60); }); }
+const picKey = k => 'p2' + JSON.stringify(st.kids[k].look);
+function portrait(k) { const K = st.kids[k], key = picKey(k), hu = People.is(K.look.base); if (K.pic && K.pic.key === key) return K.pic.src; const c = camera(); if (!c) return ''; const src = c.shot({ ...K.look, bg: null }, 440, 460, hu ? { p: [0, 1.6, 5.5], l: [0, 1.36, 0], yaw: .2 } : { p: [0, 1.75, 7.2], l: [0, 1.36, 0], yaw: .16 }, true); K.pic = { key, src }; save(); return src; }
+function fillPics() { app.querySelectorAll('img[data-k]').forEach((im, i) => { const K = st.kids[im.dataset.k]; if (K.pic && K.pic.key === picKey(im.dataset.k)) im.src = K.pic.src; else setTimeout(async () => { try { await Avatar.prep(K.look.base); } catch (e) { return; } if (!im.isConnected) return; const s = portrait(im.dataset.k); if (s) im.src = s; else im.remove(); }, 30 + i * 60); }); }
 const pic = k => `<img data-k="${k}" alt="${KIDS[k].name}의 캐릭터" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">`;
 
 let stop = null; /* 화면을 떠날 때 할 일 */
@@ -118,23 +123,23 @@ function finish(k, s, daily) {
 const thumbs = {};
 function room(k) {
   const K = st.kids[k]; let cat = 'base', tryIt = null, live = true, job = 0;
-  screen(`<div class="room">${topbar('캐릭터 꾸미기', '<span class="sp"></span><span class="pt" id="pts"></span>')}<div class="in"><div class="stage"><canvas aria-label="3D 캐릭터. 옆으로 밀면 돌아가요"></canvas></div><div class="shop"><div class="cats">${[['base', '동물'], ...Object.entries(ITEMS).map(([c, v]) => [c, v.name])].map(([c, n]) => `<button data-c="${c}">${n}</button>`).join('')}</div><div class="grid"></div><div class="buy" aria-live="polite"></div></div></div></div>`, k);
+  screen(`<div class="room">${topbar('캐릭터 꾸미기', '<span class="sp"></span><span class="pt" id="pts"></span>')}<div class="in"><div class="stage"><canvas aria-label="3D 캐릭터. 옆으로 밀면 돌아가요"></canvas></div><div class="shop"><div class="cats">${[['base', '캐릭터'], ...Object.entries(ITEMS).map(([c, v]) => [c, v.name])].map(([c, n]) => `<button data-c="${c}">${n}</button>`).join('')}</div><div class="grid"></div><div class="buy" aria-live="polite"></div></div></div></div>`, k);
   on('.back', () => kid(k)); let S; const cv = $('.stage canvas');
   try { S = new Stage(cv); } catch (e) { $('.stage').innerHTML = '<p style="padding:30px">이 기기에서는 3D를 볼 수 없어요.</p>'; }
   const look = () => tryIt ? { ...K.look, [cat]: tryIt } : K.look, wear = () => S && S.show(look());
   if (S) { wear(); const fit = () => { const w = cv.clientWidth, h = cv.clientHeight; if (w && h) S.size(w, h); }; fit(); const ro = new ResizeObserver(fit); ro.observe(cv); let last = performance.now(), drag = null;
     const loop = t => { if (!live) return; requestAnimationFrame(loop); const dt = Math.min(.05, (t - last) / 1000); last = t; if (drag === null) S.yaw *= Math.pow(.25, dt); S.frame(dt); }; requestAnimationFrame(loop);
     let mv = 0, back = cat; cv.addEventListener('pointerdown', e => { drag = e.clientX; mv = 0; cv.setPointerCapture(e.pointerId); }); cv.addEventListener('pointermove', e => { if (drag !== null) { const d = e.clientX - drag; mv += Math.abs(d); S.yaw += d * .012; drag = e.clientX; } }); const up = () => { if (drag !== null && mv < 8) S.hello(); drag = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => drag = null);
-    stop = () => { live = false; ro.disconnect(); S.show(K.look); S.r.dispose(); S.r.forceContextLoss(); }; }
+    stop = () => { live = false; S.dead = true; ro.disconnect(); S.show(K.look); S.r.dispose(); S.r.forceContextLoss(); }; }
   const has = (c, i) => K.own[c + '.' + i];
   function list() {
     $('#pts').textContent = K.pts + '점'; app.querySelectorAll('[data-c]').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === cat));
-    const items = cat === 'base' ? Object.entries(BASES).map(([i, v]) => [i, v.name, 0]) : Object.entries(ITEMS[cat].list).map(([i, v]) => [i, v[0], v[1]]); const g = $('.grid');
+    const items = cat === 'base' ? [[k, KIDS[k].name, 0], ...Object.entries(BASES).map(([i, v]) => [i, v.name, 0])] : Object.entries(ITEMS[cat].list).map(([i, v]) => [i, v[0], v[1]]); const g = $('.grid');
     g.innerHTML = items.map(([i, n, c]) => { const w = K.look[cat] === i, o = cat === 'base' || has(cat, i), t = thumbs[`${K.look.base}.${cat}.${i}`]; return `<button class="it ${w ? 'on' : ''} ${tryIt === i ? 'try' : ''}" data-i="${i}">${t ? `<img alt="" src="${t}">` : `<span class="ph" data-ph="${i}"></span>`}${n}<em>${w ? '하고 있어요' : o ? '내 것' : c + '점'}</em></button>`; }).join('');
-    on('[data-i]', e => { const i = e.dataset.i; if (cat === 'base') { K.look.base = i; tryIt = null; save(); } else if (has(cat, i)) { tryIt = null; if (K.look[cat] === i) delete K.look[cat]; else K.look[cat] = i; save(); } else tryIt = tryIt === i ? null : i; if (S) { S.hello(); if (cat === 'back') S.yaw = Math.PI * .85; } wear(); list(); });
+    on('[data-i]', e => { const i = e.dataset.i; if (cat === 'base') { K.look.base = i; tryIt = null; save(); } else if (has(cat, i)) { tryIt = null; if (K.look[cat] === i) delete K.look[cat]; else K.look[cat] = i; save(); } else tryIt = tryIt === i ? null : i; if (S) { S.hello(); if (cat === 'back' || i === 'cape') S.yaw = Math.PI * .85; } wear(); list(); });
     const it = tryIt && ITEMS[cat].list[tryIt], b = $('.buy'); b.innerHTML = it ? `<p>${it[0]} ${it[1]}점${K.pts < it[1] ? `<br><span style="color:var(--soft)">${it[1] - K.pts}점 더 모으면 살 수 있어요</span>` : ''}</p><button class="go" id="get" ${K.pts < it[1] ? 'disabled' : ''}>사기</button>` : '<p style="color:var(--soft)">눌러서 먼저 입어 볼 수 있어요</p>';
     on('#get', () => { K.pts -= it[1]; K.own[cat + '.' + tryIt] = 1; K.look[cat] = tryIt; tryIt = null; save(); wear(); if (S) S.hello(); list(); });
-    const my = ++job, base = K.look.base, todo = items.filter(([i]) => !thumbs[`${base}.${cat}.${i}`]), cc = cat; const one = () => { if (!live || my !== job || !todo.length) return; const [i] = todo.shift(), c = camera(); if (!c) return; const u = c.shot(cc === 'base' ? { base: i } : { base, [cc]: i }, 220, 220, CAM[cc]); thumbs[`${base}.${cc}.${i}`] = u; const ph = g.querySelector(`[data-ph="${i}"]`); if (ph) { const im = new Image(); im.alt = ''; im.src = u; ph.replaceWith(im); } setTimeout(one, 16); }; setTimeout(one, 40);
+    const my = ++job, base = K.look.base, todo = items.filter(([i]) => !thumbs[`${base}.${cat}.${i}`]), cc = cat; const one = async () => { if (!live || my !== job || !todo.length) return; const [i] = todo.shift(), c = camera(), bb = cc === 'base' ? i : base; if (!c) return; try { await Avatar.prep(bb); } catch (e) { return; } if (!live || my !== job) return; const u = c.shot(cc === 'base' ? { base: i } : { base, [cc]: i }, 220, 220, Avatar.cam(bb, cc)); thumbs[`${base}.${cc}.${i}`] = u; const ph = g.querySelector(`[data-ph="${i}"]`); if (ph) { const im = new Image(); im.alt = ''; im.src = u; ph.replaceWith(im); } setTimeout(one, 16); }; setTimeout(one, 40);
   }
   on('[data-c]', e => { if (tryIt) { tryIt = null; wear(); } cat = e.dataset.c; list(); }); list();
   if (!stop) stop = () => { live = false; };
