@@ -46,7 +46,7 @@
 
   function home() {
     hush(); cur.kid = null; const n = Object.keys(db.heard).length;
-    show(`<div class="top"><a class="btn" id="pg-home" href="https://thector0-art.github.io/playground/">🏠 메인</a><span style="flex:1"></span><button class="btn" id="b-parent">부모님</button><button class="btn" id="b-snd" aria-pressed="${db.sound}">🔊 음악</button><button class="btn" id="b-talk" aria-pressed="${db.talk}">💬 목소리</button></div>
+    show(`<div class="top"><a class="btn" id="pg-home" href="../index.html">🏠 메인</a><span style="flex:1"></span><button class="btn" id="b-parent">부모님</button><button class="btn" id="b-snd" aria-pressed="${db.sound}">🔊 음악</button><button class="btn" id="b-talk" aria-pressed="${db.talk}">💬 목소리</button></div>
     <div class="stage"><i class="side l"></i><i class="side r"></i><h1>삼남매<br>피아노 타자 극장</h1><p>글자 연습도 하고, 피아노도 치고, 악보도 봐요</p>
     <div class="kids">${Object.entries(KIDS).map(([k, v]) => `<button class="kid" data-k="${k}" style="--c:${v.c}"><span class="face">${v.f}</span><b>${v.n}</b><small>${v.s}</small><span class="keys">${[0, 1, 2, 3, 4, 5].map(i => `<i class="${i % 2 ? '' : 'on'}"></i>`).join('')}</span></button>`).join('')}</div></div>
     <div class="seats"><h3>관객석 · 새로운 곡을 끝까지 연주하면 관객이 한 명 와요 (${Math.min(n, ZOO.length)}/${ZOO.length})</h3><div>${ZOO.map((z, i) => i < n ? `<span>${z}</span>` : '<span class="no"></span>').join('')}</div></div>`);
