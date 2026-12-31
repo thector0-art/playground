@@ -2,7 +2,7 @@
 // 가락은 저작권 보호기간이 끝난 곡, 구전 민요, 이 게임에 새로 지은 곡만 넣어요. 반주는 모두 게임이 새로 만들어 연주해요.
 //  m  가락: 음이름+옥타브:길이(박). 옥타브와 길이는 안 쓰면 앞의 것을 이어 써요. R은 쉼표, |는 마디.
 //  c  마디마다 화음(한 마디에 둘이면 쉼표). 못갖춘마디가 있으면 첫 화음은 '-'.
-//  st 반주 모양: arp 펼침 · waltz 왈츠 · march 행진 · pop 드럼 · soft 잔잔 · rag 래그타임 · chip 8비트
+//  st 반주 모양: arp 펼침 · waltz 왈츠 · march 행진 · pop 드럼 · soft 잔잔 · rag 래그타임 · chip 8비트 · jig 뱃노래 · dance 댄스 · epic 웅장
 //  key 조표(없으면 C) · ts 박자표(없으면 bar로 정해요)
 //  src 저작권 근거
 window.SONGS = [
@@ -27,7 +27,7 @@ window.SONGS = [
   { id: 'macdonald', g: 'kids', t: '맥도날드 아저씨네 농장', by: '미국 옛 노래', bpm: 116, bar: 4, st: 'march', easy: 1, src: '구전 동요',
     m: 'C5:1 C C G4 | A A G:2 | E5:1 E D D | C:3 G4:1 | C5 C C G4 | A A G:2 | E5:1 E D D | C:3 G4:.5 G | C5:1 C C G4:.5 G | C5:1 C C:2 | C:.5 C C:1 C:.5 C C:1 | C:.5 C C C C:1 C | C C C G4 | A A G:2 | E5:1 E D D | C:4',
     c: 'C F,C C,G C C F,C C,G C C C C C C F,C C,G C' },
-  { id: 'rowboat', g: 'kids', t: '노를 저어라', by: '미국 옛 노래', bpm: 108, ts: '6/8', bar: 3, st: 'waltz', easy: 1, rep: 2, src: '1852년에 출판된 돌림노래',
+  { id: 'rowboat', g: 'kids', t: '노를 저어라', by: '미국 옛 노래', bpm: 108, ts: '6/8', bar: 3, st: 'jig', easy: 1, rep: 2, src: '1852년에 출판된 돌림노래',
     m: 'C4:1.5 C | C:1 D:.5 E:1.5 | E:1 D:.5 E:1 F:.5 | G:3 | C5:.5 C C G4 G G | E E E C C C | G:1 F:.5 E:1 D:.5 | C:3', c: 'C C C C C C G C' },
 
   // ───────── 클래식
@@ -133,10 +133,49 @@ window.SONGS = [
     c: 'C Am F G C C F,G C F C F G C C F,G C' },
   { id: 'o_pixel', g: 'new', t: '픽셀 용사 출동', by: '새로 지은 8비트 게임풍', bpm: 138, bar: 4, st: 'chip', src: '이 게임을 위해 새로 지음',
     m: 'C5:.5 E4 G C5 E:1 D:.5 C | D F4 A D5 F:1 E:.5 D | E C G4 C5 E G E C | D:1 B4 G:2 | C5:.5 E4 G C5 E:1 D:.5 C | F E D C A4:1 C5 | B4:.5 C5 D E F D B4 D5 | C:1 G4:.5 G C5:2 | A4:.5 C5 E A E:1 C | G4:.5 B D5 G D:1 B4 | F:.5 A C5 F C:1 A4 | G:.5 A B C5 D:2 | C:.5 E4 G C5 E:1 D:.5 C | F E D C A4:1 C5 | B4:.5 C5 D E F D B4 D5 | C:1 G4:.5 G C5:2',
-    c: 'C Dm C G C F G C Am G F G C F G C' }
+    c: 'C Dm C G C F G C Am G F G C F G C' },
+
+  // ───────── 모험·만화·게임 느낌으로 새로 지은 곡
+  { id: 'o_monster', g: 'play', t: '몬스터 친구들의 모험', by: '새로 지은 노래', bpm: 132, bar: 4, st: 'pop', seen: '몬스터 모험 느낌', src: '이 게임을 위해 새로 지음',
+    m: 'C5:.5 G4 C5 D E:1 G | F:.5 E D C D:2 | B4:.5 G B C5 D:1 F | E:.5 D C B4 C5:2 | A4:.5 C5 F E D:1 C | B4:.5 D5 G F E:2 | F:.5 E D E F:1 A | G:3 R:1 | E5:1 E:.5 D C:1 E | A:1.5 G:.5 E:2 | F:1 F:.5 E D:1 F | B:1.5 A:.5 G:2 | C6:1 B5:.5 A G:1 E | F A G:2 | E:1 D:.5 C D:1 B4 | C5:4',
+    c: 'C Dm G C F G F G C Am Dm G C F,C G C' },
+  { id: 'o_run', g: 'play', t: '바람보다 빨리 달려', by: '새로 지은 노래', bpm: 144, bar: 4, st: 'pop', easy: 1, seen: '신나는 달리기 느낌', src: '이 게임을 위해 새로 지음',
+    m: 'G4:.5 G A B C5:1 C | D:.5 C B4 A G:2 | A:.5 A B C5 D:1 D | E:.5 D C B4 C5:2 | E:.5 E F G A:1 G | F:.5 E D C D:2 | E:1 C:.5 D E:1 C | D:3 G4:1 | C5 E G:.5 F E:1 | D F A:.5 G F:1 | E G C6:.5 B5 A:1 | G:3 E:1 | F:.5 F E D C:1 A4 | G:.5 C5 E G F:1 D | C:1 E:.5 D C:1 B4 | C5:4',
+    c: 'C G Dm C C Dm Am G C Dm Am C F C,G C,G C' },
+  { id: 'o_dodge', g: 'play', t: '불꽃 피구 대결', by: '새로 지은 노래', bpm: 152, bar: 4, st: 'epic', seen: '피구 대결 느낌', src: '이 게임을 위해 새로 지음',
+    m: 'A4:1 A:.5 C5 E:1 D | C:.5 B4 A G A:2 | F:1 F:.5 A C5:1 B4 | A:.5 G F E G:2 | A:1 A:.5 C5 E:1 G | F:.5 E D C D:2 | E:.5 E D C B4:1 D5 | E:3 R:1 | A:1.5 G:.5 E:1 C | D:.5 E G E D:2 | F:1.5 E:.5 C:1 A4 | B:.5 C5 D B4 G#:2 | A:.5 A C5 C E:1 A | G:.5 F E D C:2 | B4:.5 C5 D F E:1 G#4 | A:4',
+    c: 'Am Am F C Am Dm G E Am G F E Am C E Am' },
+  { id: 'o_block', g: 'play', t: '네모 마을의 아침', by: '새로 지은 노래', bpm: 84, bar: 4, st: 'arp', easy: 1, seen: '블록 세상 느낌', src: '이 게임을 위해 새로 지음',
+    m: 'G4:1.5 E:.5 A:2 | G:1 C5 B4:2 | A:1.5 F:.5 C5:2 | B4:1 A G:2 | E:1.5 G:.5 D5:2 | C:1 B4 A:2 | F:1 A D5:1.5 C:.5 | B4:3 R:1 | C5:1.5 G4:.5 E5:2 | D:1 C A4:2 | B:1.5 G:.5 D5:2 | C:1 B4 G:2 | A:1.5 C5:.5 F:1 E | D C G4:2 | F:1 A G B | C5:4',
+    c: 'C,F C,G F G C,G Am Dm G C F G Em F C F,G C' },
+  { id: 'o_hero', g: 'play', t: '지구를 지키는 영웅들', by: '새로 지은 노래', bpm: 112, bar: 4, st: 'epic', seen: '영웅 영화 느낌', src: '이 게임을 위해 새로 지음',
+    m: 'C4:1.5 G:.5 G:1 A | E:3 D:1 | F:1.5 C5:.5 C:1 D | B4:3 G:1 | A:1.5 E5:.5 D:1 C | G4:2 C5:1 D | E:1.5 D:.5 C:1 A4 | D5:4 | E:1 E:.5 F G:2 | D:1 D:.5 E F:2 | C:1 C:.5 D E:1 A | G:3 F:1 | E:1.5 D:.5 C:1 F | E D C:2 | A4:1 C5 D B4 | C5:4',
+    c: 'C C F G Am C Am G C Dm Am C F C F,G C' },
+  { id: 'o_galaxy', g: 'play', t: '은하 사령부', by: '새로 지은 노래', bpm: 120, bar: 4, st: 'epic', seen: '우주 전쟁 느낌', src: '이 게임을 위해 새로 지음',
+    m: 'A4:1 E5 D:.5 E B4:1 | C5:1.5 D:.5 E:2 | F:1 E:.5 D C:1 F | E:4 | A4:1 E5 G:.5 F E:1 | D:1.5 E:.5 F:2 | E:1 D:.5 C B4:1 G# | A:4 | C5:1 G D:.5 E C:1 | B4:1.5 C5:.5 D:2 | A4:1 E5 C:.5 D B4:1 | G#:4 | F:.5 A C5 F E:1 C | D:.5 B4 G B D5:2 | C:1 B4:.5 A G#:1 B | A:4',
+    c: 'Am Am F E Am Dm E Am C G Am E F G E Am' },
+  { id: 'o_pirate', g: 'play', t: '해적선 출항', by: '새로 지은 노래', bpm: 168, bar: 3, st: 'jig', ts: '6/8', rep: 2, seen: '해적 모험 느낌', src: '이 게임을 위해 새로 지음',
+    m: 'E4:.5 | A:1 B:.5 C5:1 A4:.5 | B:1 G:.5 E:1.5 | A:.5 B C5 D:1 B4:.5 | C5:1 A4:.5 A:1 E:.5 | F:1 A:.5 C5:1 F:.5 | E:1 C:.5 G4:1.5 | B:.5 C5 B4 G#:1 B:.5 | A:1.5 E5 | E:.5 D C E:1 A4:.5 | D5:.5 C B4 D5:1.5 | C:.5 B4 A C5:1 F4:.5 | E:1 G#:.5 B:1.5 | A:1 C5:.5 E:1 A:.5 | G:1 E:.5 C:1 D:.5 | E:.5 D C B4:1 G#:.5 | A:2.5',
+    c: '- Am Em G Am F C E Am Am G F E Am C E Am' },
+  { id: 'o_kpop', g: 'play', t: '무대 위 반짝 별', by: '새로 지은 노래', bpm: 122, bar: 4, st: 'dance', seen: '케이팝 무대 느낌', src: '이 게임을 위해 새로 지음',
+    m: 'E5:.5 E D E G:1 E | D:.5 C A4 C5 D:2 | C:.5 C B4 C5 E:1 C | B4:.5 A G A B:2 | E5:.5 E D E G:1 A | G:.5 E D C A4:2 | F:.5 A C5 D E:1 D | E:3 R:1 | A:1 G:.5 E G:1 E | D:.5 E G E D:1 C | F:1 E:.5 C E:1 C | D:.5 E D B4 G:2 | A:.5 C5 E A G:1 E | F:.5 E C D E:2 | D:.5 C A4 C5 D:1 B4 | A:4',
+    c: 'C F Am G C Am F Em Am G F G Am F F,G Am' },
+  { id: 'o_debut', g: 'play', t: '꿈꾸는 첫 무대', by: '새로 지은 노래', bpm: 108, bar: 4, st: 'dance', easy: 1, seen: '아이돌 데뷔 느낌', src: '이 게임을 위해 새로 지음',
+    m: 'G4:.5 C5 C D E:1 D | C:.5 D E G D:2 | C:.5 A4 A C5 D:1 C | A4:.5 C5 D E C:2 | G:.5 G E D E:1 C | D:.5 D C A4 G:2 | F:.5 A C5 E D:1 C | D:3 G:1 | E:1.5 G:.5 C:1 D | E:.5 D C D G:2 | A:1.5 G:.5 E:1 C | D:.5 E G A G:2 | F:1.5 E:.5 C:1 A4 | C5:.5 D E G E:2 | D:1 C:.5 A4 C5:1 D | C:4',
+    c: 'C G F Am C G F G C G Am G F C Dm,G C' },
+  { id: 'o_robot', g: 'play', t: '변신 로봇 출동', by: '새로 지은 노래', bpm: 132, bar: 4, st: 'chip', seen: '로봇 만화 느낌', src: '이 게임을 위해 새로 지음',
+    m: 'C5:.5 C C E G:1 E | D:.5 D D F A:1 F | G:.5 F E D C:1 E | D:.5 C B4 A G:2 | C5:.5 C C E G:1 C6 | B5:.5 A G F A:1 F | E:.5 G F E D:1 B4 | C5:3 R:1 | A4:.5 A C5 A4 F:1 A | G:.5 G C5 G4 E:1 G | F:.5 F A C5 D:1 C | B4:.5 C5 D E D:2 | C:1 E:.5 G C6:1 G5 | A:.5 G F E F:1 A | G:.5 E D C B4:1 D5 | C:4',
+    c: 'C Dm C G C F G C F C F G C F C,G C' },
+  { id: 'o_dino', g: 'play', t: '공룡들의 행진', by: '새로 지은 노래', bpm: 104, bar: 4, st: 'march', easy: 1, seen: '공룡 시대 느낌', src: '이 게임을 위해 새로 지음',
+    m: 'C4:1 C:.5 E G:1 E | F:.5 E D C D:2 | D:1 D:.5 F A:1 F | G:.5 F E D E:2 | C:1 E:.5 G C5:1 A4 | G:.5 E F D C:2 | F:1 A G E | D:3 R:1 | G:1 G:.5 A G:1 E | C5:.5 B4 A G A:2 | F:1 F:.5 G F:1 D | B:.5 A G F G:2 | C:1 C:.5 E G:1 E | A G F:2 | E:.5 G F D C:1 D | C:4',
+    c: 'C G Dm C C C F,C G C F Dm G C F C,G C' },
+  { id: 'o_fairy', g: 'play', t: '요정 나라 무도회', by: '새로 지은 노래', bpm: 126, bar: 3, st: 'waltz', easy: 1, rep: 2, seen: '공주 만화 느낌', src: '이 게임을 위해 새로 지음',
+    m: 'G4:1 | E5:2 D:1 | C:1.5 D:.5 E:1 | A4:2 C5:1 | G4:3 | F:1 A C5 | E:2 D:1 | B4:1.5 C5:.5 D:1 | G4:2 G:1 | G5:2 F:1 | E:1.5 D:.5 C:1 | A:2 G:1 | E:3 | F:1 E D | C A4 D5 | B4:1.5 A:.5 B:1 | C5:2',
+    c: '- C C F C F C G G C C F C F Dm G C' }
 ];
 window.SONG_GROUPS = [
   { id: 'kids', t: '동요', s: '귀에 익은 가락으로 시작해요' },
+  { id: 'play', t: '모험·만화·게임 느낌', s: '몬스터, 해적, 영웅, 케이팝 무대' },
   { id: 'movie', t: '영화·만화 속 명곡', s: '어디선가 들어 본 바로 그 곡' },
   { id: 'new', t: '새로 지은 노래', s: '댄스, 발라드, 만화 주제곡 느낌' },
   { id: 'oldpop', t: '옛 가요와 세계 노래', s: '할머니 할아버지도 아는 노래' },

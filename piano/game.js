@@ -14,7 +14,7 @@
     yeonwoo: { tgap: [1.8, 1.35, .9], pgap: [.8, .55, .3], cgap: [3, 2.4, 1.7], fall: [3, 2.4, 1.4], look: [3.2, 2.8, 2.2], win: [.6, .5, .4], rate: [.65, .75, .9] },
     rinwoo: { tgap: [2.2, 1.7, 1.2], pgap: [1.2, .9, .6], cgap: [3, 2.4, 1.7], fall: [3.2, 3, 2], look: [3.6, 3.2, 2.6], win: [.8, .7, .55], rate: [.6, .7, .85] }
   }, lvOf = () => rec(cur.kid).lv ?? 1, tune = () => Object.fromEntries(Object.entries(LEVEL[cur.kid]).map(([k, v]) => [k, v[lvOf()]]));
-  const GC = { kids: '#f0b13e', movie: '#c8433f', new: '#7a5bc4', oldpop: '#1f8a86', classic: '#3f6fb5' };
+  const GC = { kids: '#f0b13e', movie: '#c8433f', new: '#7a5bc4', play: '#d1632f', my: '#2f7d4f', oldpop: '#1f8a86', classic: '#3f6fb5' };
   const ZOO = '🐰🐻🐼🦊🐯🐨🐸🐵🐥🦁🐮🐷🐹🐶🐱🐺🦄🐲🦉🐧🐙🦋🐢🐳🦒🐘🦔🦦🐿️🦜🦩🐞'.match(/\p{Emoji_Presentation}\uFE0F?|\p{Emoji}\uFE0F/gu);
 
   // ───── 저장 (이 기기에만)
@@ -34,7 +34,7 @@
   const low = k => cur.kid === 'rinwoo' || cur.kid === 'yeonwoo';
 
   // ───── 고른 것
-  const cur = { kid: null, input: 'touch', stage: null, song: null, mode: 'practice', speed: 1, what: 'type' }; let inRow = 0;
+  const cur = { kid: null, input: 'touch', stage: null, song: null, mode: 'practice', speed: 1, what: 'type', len: 60 }; let inRow = 0;
   // what: type 글자 연습 · piano 글자 없이 피아노 치기 · sheet 악보 보기
   const PIANO = { id: 'piano', t: '피아노 치기', kind: 'piano', lang: 'num' }, byKeys = () => cur.what === 'type' && cur.kid === 'siwoo' && cur.input === 'keys', stageNow = () => cur.what === 'type' ? cur.stage : PIANO;
   const set = () => cur.kid === 'siwoo' && cur.input === 'keys' ? 'siwooKey' : cur.kid;
@@ -60,11 +60,23 @@
     show(`<div class="top"><button class="btn" id="b-back">← 처음으로</button><h2>${k.f} ${k.n}의 연주회</h2>${cur.kid === 'siwoo' && cur.what === 'type' ? `<button class="btn" data-in="touch" aria-pressed="${cur.input === 'touch'}">🎹 화면 피아노</button><button class="btn" data-in="keys" aria-pressed="${cur.input === 'keys'}">⌨️ 블루투스 키보드</button>` : ''}</div>
     <div class="tabs">${[['type', '🔤', '글자 연습', '글자를 치면 노래가 돼요'], ['piano', '🎹', '피아노 치기', '글자 없이 건반만 쳐요'], ['sheet', '🎼', '악보 보기', '진짜 피아노로 쳐요']].map(([w, e, t, d]) => `<button data-w="${w}" aria-pressed="${cur.what === w}"><span>${e}</span><b>${t}</b><small>${d}</small></button>`).join('')}</div>
     ${cur.what !== 'type' ? '' : `<div class="panel"><h3>1. 연습할 글자 ${open ? '' : `<small>한글 단계 세 개에서 별 두 개씩 받으면 영어가 열려요 (${Math.min(3, koDone(set()))}/3)</small>`}</h3><div class="lessons">${st.map(x => { const lock = x.lang === 'en' && !open; return `<button class="lesson ${x === cur.stage ? 'sel' : ''} ${lock ? 'lock' : ''}" data-s="${x.id}" aria-pressed="${x === cur.stage}">${lock ? '🔒 ' : ''}${x.t}${x.s ? `<small>${x.s}</small>` : ''}${starTxt(r.stage[x.id] || 0)}</button>`; }).join('')}</div></div>`}
+    ${minePanel(r)}
     ${GROUPS.map(gr => `<div class="panel"><h3>${gr.id === 'kids' ? { type: '2. 연주할 노래 · ', piano: '피아노로 칠 노래 · ', sheet: '악보로 볼 노래 · ' }[cur.what] : ''}${gr.t}<small>${gr.s}</small></h3><div class="songs">${list.filter(s => s.g === gr.id).map(s => `<button class="song" data-g="${s.id}" style="--c:${GC[s.g]}"><b>${s.t}</b><small>${s.by}</small>${s.seen ? `<em>${s.seen}</em>` : ''}${starTxt(r.song[s.id] || 0)}</button>`).join('')}</div></div>`).join('')}`);
     scrollTo(0, y);
     on('#b-back', home); on('[data-w]', b => { cur.what = b.dataset.w; if (low()) say({ type: '글자 연습', piano: '피아노 치기', sheet: '악보 보기' }[cur.what]); lobby(); }); on('[data-in]', b => { cur.input = b.dataset.in; lobby(); });
     on('.lesson', b => { const x = st.find(z => z.id === b.dataset.s); if (b.classList.contains('lock')) { if (low()) say('한글을 먼저 연습하면 영어가 열려요.'); b.animate && b.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], 180); return; } cur.stage = x; if (low()) say(x.kind === 'letter' && x.lang !== 'en' && x.set.length < 6 ? x.set.map(c => L.NAME[c]).join(', ') : x.t); lobby(); });
-    on('.song', b => { cur.song = SONGS.find(s => s.id === b.dataset.g); cur.what === 'sheet' ? sheet() : ready(); });
+    on('.song[data-g]', b => { cur.song = SONGS.find(s => s.id === b.dataset.g); cur.what === 'sheet' ? sheet() : ready(); }); mineOn();
+  }
+
+  // 내 음원: 가지고 있는 파일로 쳐요
+  const MY = window.MySongs, WHY = { midi: 'MIDI 파일을 읽지 못했어요.', smpte: '이 MIDI 파일은 지원하지 않는 방식이에요.', empty: '칠 만한 가락을 찾지 못했어요. 다른 파일을 골라 주세요.', big: '파일이 너무 커요. 60MB보다 작은 파일을 골라 주세요.' };
+  const minePanel = r => `<div class="panel"><h3>내 음원<small>${cur.what === 'sheet' ? 'MIDI 파일은 악보로도 볼 수 있어요' : '가지고 있는 음악 파일로 쳐요. 파일은 이 기기 밖으로 나가지 않아요'}</small></h3><div class="songs">${MY.list.filter(x => cur.what !== 'sheet' || x.kind === 'midi').map(x => `<div class="mine"><button class="song" data-my="${x.id}" style="--c:${GC.my}"><b></b><small>${x.kind === 'midi' ? 'MIDI · 진짜 가락대로' : '음악 파일 · 박자에 맞춰'}</small>${starTxt(r.song[x.id] || 0)}</button><button class="del" data-del="${x.id}" aria-label="지우기">🗑</button></div>`).join('')}<label class="song addmy" style="--c:${GC.my}"><b>＋ 음원 넣기</b><small>MIDI, MP3, M4A, WAV</small><input type="file" id="f-my" accept=".mid,.midi,.kar,.mp3,.m4a,.aac,.wav,.ogg,.flac,audio/*"></label></div></div>`;
+  const busy = t => open(`<h2>음악을 듣고 있어요</h2><p id="busy">${t}</p>`), tellBusy = n => { const e = $('#busy'); if (e) e.textContent = `칠 자리를 찾는 중 ${n}%`; }, sorry = e => { open(`<h2>이 파일은 쓸 수 없어요</h2><p>${WHY[e && e.message] || '음악을 읽지 못했어요. MP3나 MIDI 파일인지 확인해 주세요. 음악 앱에서 받은 잠긴 파일은 열리지 않아요.'}</p><div class="row"><button class="btn go" id="b-close">확인</button></div>`); on('#b-close', () => { modal.hidden = true; }); };
+  function mineOn() {
+    document.querySelectorAll('[data-my]').forEach(b => { b.querySelector('b').textContent = MY.list.find(x => x.id === b.dataset.my).name; });
+    on('[data-my]', async b => { const x = MY.list.find(z => z.id === b.dataset.my), kid = cur.kid; S.init(); busy('잠깐만 기다려 주세요.'); try { const s = await MY.song(x, tellBusy); if (cur.kid !== kid) return; cur.song = s; modal.hidden = true; cur.what === 'sheet' ? sheet() : ready(); } catch (e) { sorry(e); } });
+    on('[data-del]', b => { const x = MY.list.find(z => z.id === b.dataset.del); open(`<h2>이 음원을 지울까요?</h2><p id="delname"></p><p>놀이에서만 지워지고, 원래 파일은 그대로 있어요.</p><div class="row"><button class="btn" id="b-close">그대로 두기</button><button class="btn go" id="b-del">지우기</button></div>`); $('#delname').textContent = x.name; on('#b-close', () => { modal.hidden = true; }); on('#b-del', async () => { await MY.remove(x.id); for (const k in KIDS) delete rec(k).song[x.id]; save(); modal.hidden = true; lobby(); }); });
+    const f = $('#f-my'); f.addEventListener('change', async () => { const file = f.files[0]; if (!file) return; S.init(); busy('잠깐만 기다려 주세요.'); try { await MY.add(file, tellBusy); modal.hidden = true; lobby(); } catch (e) { sorry(e); } });
   }
 
   const open = (html, cls = '') => { modal.innerHTML = `<div class="card ${cls}" role="dialog" aria-modal="true">${html}</div>`; modal.hidden = false; const b = modal.querySelector('[autofocus]'); if (b) b.focus(); };
@@ -74,7 +86,10 @@
   function ready() {
     if (low()) say('연습은 기다려 줘요. 공연은 음악이 계속 나와요.');
     const sp = [['느리게', .75], ['보통', 1], ['빠르게', 1.25]];
-    open(`<h2>${cur.song.t}</h2><p>${stageNow().t}</p><div class="modes"><button data-m="practice"><span>🎵</span>연습<small>맞게 칠 때까지 음악이 기다려요</small></button><button data-m="show"><span>🎤</span>공연<small>음악이 멈추지 않고 흘러요</small></button></div><div class="row"><span class="lab">난이도</span>${LV.map((t, i) => `<button class="btn" data-lv="${i}" aria-pressed="${lvOf() === i}">${t}</button>`).join('')}</div><div class="row"><span class="lab">음악 빠르기</span>${sp.map(([t, v]) => `<button class="btn" data-v="${v}" aria-pressed="${cur.speed === v}">${t}</button>`).join('')}${cur.what === 'piano' ? `<button class="btn" id="b-sol" aria-pressed="${db.sol}">도레미 보기</button>` : ''}</div><div class="row"><button class="btn" id="b-close">다른 노래 고르기</button></div>`);
+    const my = cur.song.my, parts = my === 'midi' && cur.song.src.parts.length > 1 ? cur.song.src.parts : null;
+    open(`<h2 id="st"></h2><p>${stageNow().t}</p><div class="modes"><button data-m="practice"><span>🎵</span>연습<small>맞게 칠 때까지 음악이 기다려요</small></button><button data-m="show"><span>🎤</span>공연<small>음악이 멈추지 않고 흘러요</small></button></div><div class="row"><span class="lab">난이도</span>${LV.map((t, i) => `<button class="btn" data-lv="${i}" aria-pressed="${lvOf() === i}">${t}</button>`).join('')}</div><div class="row"><span class="lab">${my === 'audio' ? '' : '음악 빠르기'}</span>${my === 'audio' ? '' : sp.map(([t, v]) => `<button class="btn" data-v="${v}" aria-pressed="${cur.speed === v}">${t}</button>`).join('')}${cur.what === 'piano' ? `<button class="btn" id="b-sol" aria-pressed="${db.sol}">도레미 보기</button>` : ''}</div>${my ? `<div class="row"><span class="lab">길이</span>${[['1분', 60], ['2분', 120], ['끝까지', 0]].map(([t, v]) => `<button class="btn" data-len="${v}" aria-pressed="${cur.len === v}">${t}</button>`).join('')}</div>` : ''}${parts ? `<div class="row"><span class="lab">가락</span><select id="part" class="btn" aria-label="가락으로 칠 파트"></select></div>` : ''}<div class="row"><button class="btn" id="b-close">다른 노래 고르기</button></div>`);
+    $('#st').textContent = cur.song.t; on('#modal [data-len]', b => { cur.len = +b.dataset.len; modal.querySelectorAll('[data-len]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+    if (parts) { const q = $('#part'); parts.forEach((p, i) => { const o = new Option(`${p.name || '파트 ' + (i + 1)} (음 ${p.n}개)`, p.key); o.selected = p.key === cur.song.src.part; q.add(o); }); q.addEventListener('change', async () => { const x = cur.song.src; x.part = q.value; MY.save(x); cur.song = await MY.song(x); }); }
     on('#b-sol', b => { db.sol = !db.sol; save(); b.setAttribute('aria-pressed', db.sol); });
     on('#modal [data-lv]', b => { rec(cur.kid).lv = +b.dataset.lv; save(); if (low()) say(LV[lvOf()]); modal.querySelectorAll('[data-lv]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
     on('#modal [data-v]', b => { cur.speed = +b.dataset.v; modal.querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
@@ -86,9 +101,10 @@
     waitKey = start; on('#b-t', () => { waitKey = null; cur.input = 'touch'; lobby(); }); on('#b-x', () => { waitKey = null; modal.hidden = true; });
   }
 
+  const esc = t => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   function parents() {
-    const row = k => { const r = rec(k), e = Object.entries(r.err).filter(x => x[1] >= 1).sort((a, b) => b[1] - a[1]).slice(0, 6), logs = r.log.slice(-5).reverse(); return `<h3 style="font-weight:400;margin:14px 0 6px">${KIDS[k].f} ${KIDS[k].n}</h3><p style="margin:0 0 6px">자주 틀리는 글자: ${e.length ? e.map(x => `<span class="weak">${x[0]}</span>`).join('') : '아직 없어요'}</p>${logs.length ? `<table><tr><th>날짜</th><th>곡</th><th>연습한 것과 난이도</th><th>정확도</th><th>분당 타수</th></tr>${logs.map(l => `<tr><td>${l.d}</td><td>${l.s}</td><td>${l.g}</td><td>${l.a}%</td><td>${l.c || '-'}</td></tr>`).join('')}</table>` : '<p>아직 연주한 기록이 없어요.</p>'}`; };
-    open(`<h2>부모님께</h2><p>기록은 이 기기에만 저장돼요. 연우와 린우는 글씨 쓰기를 배우는 때라 한 번에 3~5분을 권해요. 열 손가락 자리는 블루투스 키보드로 해야 늘어요.</p>${['siwoo', 'yeonwoo', 'rinwoo'].map(row).join('')}<details style="margin-top:18px"><summary style="font-size:19px;cursor:pointer;padding:8px 0">넣은 음악과 저작권 근거 (${SONGS.length}곡)</summary><p>가락은 보호기간(사후 70년)이 끝난 곡, 구전 민요, 새로 지은 곡이에요. 녹음된 음원은 쓰지 않고 게임이 직접 연주하며, 반주도 새로 만들었어요.</p><table>${SONGS.map(s => `<tr><td>${s.t}</td><td>${s.by}</td><td>${s.src}</td></tr>`).join('')}</table></details><div class="row"><button class="btn go" id="b-close">닫기</button></div>`, 'wide');
+    const row = k => { const r = rec(k), e = Object.entries(r.err).filter(x => x[1] >= 1).sort((a, b) => b[1] - a[1]).slice(0, 6), logs = r.log.slice(-5).reverse(); return `<h3 style="font-weight:400;margin:14px 0 6px">${KIDS[k].f} ${KIDS[k].n}</h3><p style="margin:0 0 6px">자주 틀리는 글자: ${e.length ? e.map(x => `<span class="weak">${x[0]}</span>`).join('') : '아직 없어요'}</p>${logs.length ? `<table><tr><th>날짜</th><th>곡</th><th>연습한 것과 난이도</th><th>정확도</th><th>분당 타수</th></tr>${logs.map(l => `<tr><td>${l.d}</td><td>${esc(l.s)}</td><td>${l.g}</td><td>${l.a}%</td><td>${l.c || '-'}</td></tr>`).join('')}</table>` : '<p>아직 연주한 기록이 없어요.</p>'}`; };
+    open(`<h2>부모님께</h2><p>기록은 이 기기에만 저장돼요. 연우와 린우는 글씨 쓰기를 배우는 때라 한 번에 3~5분을 권해요. 열 손가락 자리는 블루투스 키보드로 해야 늘어요.</p>${['siwoo', 'yeonwoo', 'rinwoo'].map(row).join('')}<details style="margin-top:18px"><summary style="font-size:19px;cursor:pointer;padding:8px 0">넣은 음악과 저작권 근거 (${SONGS.length}곡)</summary><p>가락은 보호기간(사후 70년)이 끝난 곡, 구전 민요, 새로 지은 곡이에요. 녹음된 음원은 쓰지 않고 게임이 직접 연주하며, 반주도 새로 만들었어요. 요즘 노래는 저작권이 있어 넣지 않았어요. 가지고 있는 음악 파일을 "내 음원"에 넣으면 이 기기에서만 칠 수 있어요.</p><table>${SONGS.map(s => `<tr><td>${s.t}</td><td>${s.by}</td><td>${s.src}</td></tr>`).join('')}</table></details><div class="row"><button class="btn go" id="b-close">닫기</button></div>`, 'wide');
     on('#b-close', () => { modal.hidden = true; });
   }
 
@@ -121,19 +137,21 @@
 
   function start() {
     waitKey = null; modal.hidden = true; menu.hidden = true; playEl.hidden = false; hush(); S.init();
-    const K = { ...KIDS[cur.kid], ...tune() }, touch = !byKeys(), stage = stageNow(), solo = stage === PIANO, spb = 60 / (cur.song.bpm * K.rate * cur.speed), lead = 2.6; let ps = window.parseSong(cur.song); if (touch && ps.len * spb < 30) ps = window.parseSong({ ...cur.song, rep: (cur.song.rep || 1) * 2 });   // 짧은 곡은 두 번
+    const K = { ...KIDS[cur.kid], ...tune() }, touch = !byKeys(), stage = stageNow(), solo = stage === PIANO, my = cur.song.my, audio = my === 'audio', spb = audio ? 1 : 60 / (cur.song.bpm * K.rate * cur.speed), lead = 2.6; let ps = my ? cur.song.ps : window.parseSong(cur.song); if (my && cur.len) { const m = cur.len / spb; ps = { ...ps, notes: ps.notes.filter(n => n.t < m), len: Math.min(ps.len, m) }; } if (!my && touch && ps.len * spb < 30) ps = window.parseSong({ ...cur.song, rep: (cur.song.rep || 1) * 2 });   // 짧은 곡은 두 번
     
-    const calc = stage.kind === 'calc', gap = solo ? K.pgap : (calc ? K.cgap : touch ? K.tgap : K.gap) / cur.speed; let last = -9; const notes = ps.notes.map(n => ({ t: lead + n.t * spb, d: n.d * spb, p: n.p, tap: false }));
+    const calc = stage.kind === 'calc', gap = solo ? K.pgap : (calc ? K.cgap : touch ? K.tgap : K.gap) / cur.speed; let last = -9; const notes = ps.notes.map(n => ({ t: lead + n.t * spb, d: n.d * spb, p: n.p, s: n.s || 0, tap: false }));
     const white = [], many = Math.max(8, Math.min(K.whites, Math.floor(innerWidth / 56))), isW = m => [0, 2, 4, 5, 7, 9, 11].includes(m % 12);
     if (touch) {   // 이 노래의 음이 가장 많이 들어가는 자리의 건반만 크게 보여 줘요. 밖의 음은 저절로 울려요
       const all = []; for (let m = 48; m <= 96; m++) if (isW(m)) all.push(m); const hi = n => n.p[n.p.length - 1]; let best = -1, at = 0;
       for (let i = 0; i + many <= all.length; i++) { const c = notes.filter(n => hi(n) >= all[i] && hi(n) <= all[i + many - 1]).length * 10 + (all[i] % 12 === 0 ? 5 : 0) - Math.abs(all[i] + all[i + many - 1] - 134) / 40; if (c > best) { best = c; at = i; } }
-      white.push(...all.slice(at, at + many)); notes.forEach(n => { n.m = hi(n); n.can = n.m >= white[0] && n.m <= white[white.length - 1] && (cur.kid === 'siwoo' || isW(n.m)); });
+      white.push(...all.slice(at, at + many)); notes.forEach(n => { n.m = hi(n); if (audio && cur.kid !== 'siwoo' && !isW(n.m)) n.m--; if (audio) { while (n.m < white[0]) n.m += 12; while (n.m > white[white.length - 1]) n.m -= 12; } n.can = n.m >= white[0] && n.m <= white[white.length - 1] && (cur.kid === 'siwoo' || isW(n.m)); });
     }
-    notes.forEach(n => { if ((!touch || n.can) && n.t - last >= gap - 1e-3) { n.tap = true; last = n.t; } });
+    if (audio) for (let i = 0; i < notes.length; i++) {   // 음악 파일은 또렷하게 시작되는 소리를 골라요
+      if (notes[i].t - last < gap || (touch && !notes[i].can)) continue; let b = i; for (let j = i + 1; j < notes.length && notes[j].t - notes[i].t < gap * .6; j++) if ((!touch || notes[j].can) && notes[j].s > notes[b].s * 1.15) b = j; notes[b].tap = true; last = notes[b].t; i = b;
+    } else notes.forEach(n => { if ((!touch || n.can) && n.t - last >= gap - 1e-3) { n.tap = true; last = n.t; } });
     const taps = notes.filter(n => n.tap), mat = solo ? { items: taps.map(() => ({ k: '', lab: '', wi: -1 })), words: null } : material(stage, taps.length, touch); taps.forEach((n, i) => Object.assign(n, { it: mat.items[i], st: 0, wrong: 0, from: i ? taps[i - 1].t : 0, run: Math.max(.15, Math.min(K.fall, i ? n.t - taps[i - 1].t : lead)) }));   // run: 이 음표가 내려오는 시간
-    const ev = [...S.backing(ps.chords, cur.song.st, cur.song.bar).map(e => ({ ...e, t: lead + e.t * spb, d: (e.d || 0) * spb })), ...notes.filter(n => !n.tap).map(n => ({ t: n.t, k: 'p', p: n.p, d: n.d, v: .62 }))].sort((a, b) => a.t - b.t);
-    G = { K, touch, stage, solo, taps, ev, ei: 0, ni: 0, pos: 0, end: lead + ps.len * spb + 1.6, white, words: mat.words, mode: cur.mode, hit: 0, wrong: 0, miss: 0, combo: 0, best: 0, press: {}, fx: [], paused: false, t0: 0, t1: 0, idle: 0, look: K.look, win: (calc ? .9 : solo ? Math.min(K.win, .4) : K.win) / Math.max(1, cur.speed), calc, solved: '', meet: cur.kid === 'rinwoo' && stage.kind === 'letter' ? 0 : -1, glow: 0, done: false, tip: 0 };
+    const ev = audio ? [] : [...(my ? cur.song.back.filter(e => e.t < ps.len) : S.backing(ps.chords, cur.song.st, cur.song.bar)).map(e => ({ ...e, t: lead + e.t * spb, d: (e.d || 0) * spb })), ...notes.filter(n => !n.tap).map(n => ({ t: n.t, k: 'p', p: n.p, d: n.d, v: .62 }))].sort((a, b) => a.t - b.t);
+    G = { K, touch, stage, solo, audio: audio ? { buf: cur.song.buf, lead, end: lead + ps.len } : null, taps, ev, ei: 0, ni: 0, pos: 0, end: lead + ps.len * spb + 1.6, white, words: mat.words, mode: cur.mode, hit: 0, wrong: 0, miss: 0, combo: 0, best: 0, press: {}, fx: [], paused: false, t0: 0, t1: 0, idle: 0, look: K.look, win: (calc ? .9 : solo ? Math.min(K.win, .4) : K.win) / Math.max(1, cur.speed), calc, solved: '', meet: cur.kid === 'rinwoo' && stage.kind === 'letter' ? 0 : -1, glow: 0, done: false, tip: 0 };
     if (touch) { G.meetAt = [0, 2, 4, 1, 3, 5].map(i => white[i + 1]); }
     size(); drawBoard(); if (G.meet >= 0) { say('글자를 만나요. 반짝이는 건반을 눌러요.'); setTimeout(() => G && G.meet === 0 && sayKey(G.stage.set[0]), 3600); } else newWord(0);
     cancelAnimationFrame(raf); lastT = 0; raf = requestAnimationFrame(loop);
@@ -157,7 +175,7 @@
     if (!G || G.paused || G.done) return; const T = G.touch;
     if (G.meet >= 0) { if (v === G.meetAt[G.meet]) { S.piano(v, 0, .8); sayKey(G.stage.set[G.meet]); burst(v, 14); G.meet++; const m = G.meet; if (m >= G.stage.set.length) { G.meet = -1; setTimeout(() => G && G.ni === 0 && newWord(0), 1200); } else setTimeout(() => G && G.meet === m && sayKey(G.stage.set[m]), 1500); drawBoard(); } else S.piano(T ? v : 48, 0, .35, .6); return; }
     const n = next(), free = () => S.piano(T ? v : 60, 0, T ? .4 : .2, T ? .8 : .3); if (!n) return free(); let hit = null; const good = x => T ? x.m === v : x.it.k === v;
-    if (G.mode === 'practice') { hit = n; }
+    if (G.mode === 'practice') { if (G.audio && n.t - G.pos > n.run + .4) return free(); hit = n; }
     else { const near = G.taps.slice(G.ni, G.ni + 3).filter(x => !x.st && Math.abs(x.t - G.pos) <= G.win); hit = near.find(good) || near[0]; }
     if (!hit) return free(); const err = rec(cur.kid).err, ek = G.calc ? hit.it.lab : hit.it.k;
     if (!good(hit)) {
@@ -167,7 +185,7 @@
     // 공연에서 앞의 음을 건너뛰고 쳤으면 앞의 음은 놓친 것
     while (next() !== hit) { next().st = 2; G.miss++; G.combo = 0; G.ni++; }
     hit.st = 1; G.hit++; G.combo++; G.best = Math.max(G.best, G.combo); if (err[ek]) err[ek] = Math.max(0, err[ek] - .34); const now = performance.now(); if (!G.t0) G.t0 = now; G.t1 = now; G.glow = Math.min(1, G.combo / 20);
-    if (G.mode === 'practice' && hit.t > G.pos) { G.pos = hit.t; while (G.ei < G.ev.length && G.ev[G.ei].t < G.pos - .02) G.ei++; }
+    if (G.mode === 'practice' && hit.t > G.pos && !G.audio) { G.pos = hit.t; while (G.ei < G.ev.length && G.ev[G.ei].t < G.pos - .02) G.ei++; }
     hit.p.forEach(p => S.piano(p, 0, .85, Math.max(.5, hit.d))); burst(v, 10); if (G.calc) { G.solved = hit.it.lab + (/의/.test(hit.it.lab) ? '는 ' : ' = ') + hit.it.k; G.fx.push({ txt: hit.it.k, x: rectOf(v).x + rectOf(v).w / 2, y: lineY() - 60, vx: 0, vy: -120, a: 2, c: '#f0b13e' }); if (low()) say(hit.it.lab.replace('×', ' 곱하기 ') + '는 ' + hit.it.k); } G.ni++; G.idle = 0; newWord(G.ni); drawBoard();
   }
   function burst(k, n) { const r = rectOf(k); if (!r) return; for (let i = 0; i < n; i++) G.fx.push({ x: r.x + r.w / 2, y: lineY(), vx: (Math.random() - .5) * 260, vy: -160 - Math.random() * 260, a: 1, c: G.touch ? toneOf(k) : colorOf(k), s: 4 + Math.random() * 8, n: Math.random() < .3 }); G.press[k] = 1; }
@@ -179,18 +197,21 @@
     if (!G.paused && G.meet < 0 && !G.done) step(dt); for (const k in G.press) { G.press[k] -= dt * 4; if (G.press[k] <= 0) delete G.press[k]; } G.fx = G.fx.filter(f => { f.a -= dt * (f.bad ? 3 : 1.5); if (!f.bad) { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += f.txt ? 60 * dt : 620 * dt; } return f.a > 0; }); draw(ts / 1000);
   }
   function step(dt) {
-    const n = next(), stall = G.mode === 'practice' && n ? n.t : Infinity, was = G.pos; G.pos = Math.min(G.pos + dt, stall); if (G.pos === was && dt) { G.idle += dt; if (n && G.idle > (low() ? 6 : 9)) { G.idle = 0; n.hint = true; if (low() && G.stage.kind === 'letter') sayKey(n.it.k); } }
+    const n = next(), stall = G.mode === 'practice' && n ? n.t : Infinity, was = G.pos; G.pos = Math.min(G.audio && S.track.on ? G.audio.lead + S.track.pos : G.pos + dt, stall); if (G.pos === was && dt) { G.idle += dt; if (n && G.idle > (low() ? 6 : 9)) { G.idle = 0; n.hint = true; if (low() && G.stage.kind === 'letter') sayKey(n.it.k); } }
+    if (G.audio) {   // 내 음원: 연습에서는 칠 때까지 음악이 멈춰 기다려요
+      const a = G.audio; if (G.pos >= a.end || (G.pos >= stall && stall < Infinity)) S.track.stop(G.pos >= a.end ? .8 : .05); else if (!S.track.on && G.pos >= a.lead && G.pos < a.end - .05) S.track.play(a.buf, G.pos - a.lead);
+    }
     const now = S.now(), hz = Math.min(G.pos + .1, stall - 1e-4); while (G.ei < G.ev.length && G.ev[G.ei].t <= hz) { const e = G.ev[G.ei++]; S.play(e, now + Math.max(0, e.t - G.pos)); }
     if (G.mode === 'show') while (next() && G.pos - next().t > G.win) { const m = next(); m.st = 2; G.miss++; G.combo = 0; G.glow *= .5; const e = rec(cur.kid).err, k = G.calc ? m.it.lab : m.it.k; if (!G.solo) e[k] = Math.min(9, (e[k] || 0) + .3); G.ni++; newWord(G.ni); drawBoard(); }
     if (G.pos >= G.end) finish();
   }
   function finish() {
-    G.done = true; const acc = G.hit / Math.max(1, G.hit + G.wrong + G.miss), [a, b] = G.K.star, stars = acc >= a ? 3 : acc >= b ? 2 : 1, r = rec(cur.kid), min = (G.t1 - G.t0) / 60000, cpm = !G.touch && min > .05 ? Math.round((G.hit - 1) / min) : 0, fresh = !db.heard[cur.song.id], was = enOpen(set()), pb = cpm && cpm > (r.cpm[set()] || 0);
-    if (!G.solo) r.stage[G.stage.id] = Math.max(r.stage[G.stage.id] || 0, stars); r.song[cur.song.id] = Math.max(r.song[cur.song.id] || 0, stars); if (pb) r.cpm[set()] = cpm; db.heard[cur.song.id] = 1; const d = new Date(); r.log.push({ d: `${d.getMonth() + 1}/${d.getDate()}`, s: cur.song.t, g: G.stage.t + ' · ' + LV[lvOf()], a: Math.round(acc * 100), c: cpm }); r.log = r.log.slice(-40); save(); S.clap(); inRow++;
+    G.done = true; const acc = G.hit / Math.max(1, G.hit + G.wrong + G.miss), [a, b] = G.K.star, stars = acc >= a ? 3 : acc >= b ? 2 : 1, r = rec(cur.kid), min = (G.t1 - G.t0) / 60000, cpm = !G.touch && min > .05 ? Math.round((G.hit - 1) / min) : 0, fresh = !cur.song.my && !db.heard[cur.song.id], was = enOpen(set()), pb = cpm && cpm > (r.cpm[set()] || 0);
+    if (!G.solo) r.stage[G.stage.id] = Math.max(r.stage[G.stage.id] || 0, stars); r.song[cur.song.id] = Math.max(r.song[cur.song.id] || 0, stars); if (pb) r.cpm[set()] = cpm; if (!cur.song.my) db.heard[cur.song.id] = 1; const d = new Date(); r.log.push({ d: `${d.getMonth() + 1}/${d.getDate()}`, s: cur.song.t, g: G.stage.t + ' · ' + LV[lvOf()], a: Math.round(acc * 100), c: cpm }); r.log = r.log.slice(-40); save(); S.clap(); inRow++;
     const who = Object.keys(db.heard).length, zoo = fresh && who <= ZOO.length ? ZOO[who - 1] : '', opened = !was && enOpen(set()), weak = {}; if (!G.solo) G.taps.forEach(n => { for (const k of (n.wrong || n.st === 2 ? [G.calc ? n.it.lab : n.it.k] : [])) weak[k] = (weak[k] || 0) + 1; }); const wk = Object.entries(weak).sort((x, y) => y[1] - x[1]).slice(0, 4), rest = low() && inRow >= 3;
     if (low()) say(rest ? '참 잘했어요. 이제 손을 쉬어요.' : opened ? '참 잘했어요. 영어가 열렸어요.' : '참 잘했어요.');
     open(`<h2>${['끝까지 연주했어요', '멋진 연주였어요', '완벽한 연주예요'][stars - 1]}</h2><div class="big">${'★'.repeat(stars)}<i>${'★'.repeat(3 - stars)}</i></div><div class="nums"><div><b>${Math.round(acc * 100)}%</b><small>정확도</small></div><div><b>${G.best}</b><small>가장 긴 연속</small></div>${cpm ? `<div><b>${cpm}</b><small>분당 타수${pb ? ' · 새 기록' : ''}</small></div>` : ''}</div>
-    ${wk.length ? `<p>${G.calc ? '다음 곡에 더 자주 나올 문제' : '다음 곡에 더 자주 나올 글자'}<br>${wk.map(x => `<span class="weak">${x[0] === ' ' ? '띄어쓰기' : x[0]}</span>`).join('')}</p>` : ''}${zoo ? `<p>새 관객이 왔어요 <span style="font-size:44px;vertical-align:middle">${zoo}</span></p>` : ''}${opened ? '<p>🔓 영어 단계가 열렸어요!</p>' : ''}${rest ? '<p>세 곡이나 연주했어요. 손을 쭉 펴고 잠깐 쉬어요.</p>' : ''}<div class="row"><button class="btn" id="b-again">한 번 더</button>${stars === 3 && lvOf() < 2 ? `<button class="btn" id="b-up">⬆️ ${LV[lvOf() + 1]}에 도전</button>` : ''}${G.mode === 'practice' ? '<button class="btn" id="b-show">🎤 공연하기</button>' : ''}${G.solo ? '<button class="btn" id="b-sheet">🎼 악보 보기</button>' : ''}<button class="btn go" id="b-next">다른 노래</button></div>`);
+    ${wk.length ? `<p>${G.calc ? '다음 곡에 더 자주 나올 문제' : '다음 곡에 더 자주 나올 글자'}<br>${wk.map(x => `<span class="weak">${x[0] === ' ' ? '띄어쓰기' : x[0]}</span>`).join('')}</p>` : ''}${zoo ? `<p>새 관객이 왔어요 <span style="font-size:44px;vertical-align:middle">${zoo}</span></p>` : ''}${opened ? '<p>🔓 영어 단계가 열렸어요!</p>' : ''}${rest ? '<p>세 곡이나 연주했어요. 손을 쭉 펴고 잠깐 쉬어요.</p>' : ''}<div class="row"><button class="btn" id="b-again">한 번 더</button>${stars === 3 && lvOf() < 2 ? `<button class="btn" id="b-up">⬆️ ${LV[lvOf() + 1]}에 도전</button>` : ''}${G.mode === 'practice' ? '<button class="btn" id="b-show">🎤 공연하기</button>' : ''}${G.solo && !G.audio ? '<button class="btn" id="b-sheet">🎼 악보 보기</button>' : ''}<button class="btn go" id="b-next">다른 노래</button></div>`);
     on('#b-sheet', () => { leave(); sheet(); }); if (rest) inRow = 0; on('#b-again', start); on('#b-up', () => { r.lv = lvOf() + 1; save(); start(); }); on('#b-show', () => { cur.mode = 'show'; start(); }); on('#b-next', leave);
   }
   function leave() { hush(); S.hush(); cancelAnimationFrame(raf); G = null; lobby(); }
@@ -286,6 +307,6 @@
     const en = G.stage.lang === 'en'; if (e.code === 'Space' || e.key === ' ') k = ' '; else if (c) k = en ? c.toLowerCase() : e.shiftKey && L.SH[c] ? L.SH[c] : L.KO[c]; else if (/^[0-9]$/.test(e.key)) k = e.key;
     if (!k) return; e.preventDefault(); if (G.touch) return; keySeen = true; G.press[k] = 1; press(k);
   });
-  home();
+  home(); MY.ready.then(() => { if (cur.kid && modal.hidden && playEl.hidden && !menu.hidden && MY.list.length) lobby(); });
   window.__piano = { get G() { return G; }, press, start, rectOf, cur, db };   // 시험용
 })();

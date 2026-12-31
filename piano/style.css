@@ -75,3 +75,5 @@ table { border-collapse: collapse; width: 100%; font-size: 15px; } td, th { text
 @media (max-width: 640px) { .tabs { gap: 7px; } .tabs button { grid-template-columns: 1fr; text-align: center; padding: 10px 4px; } .tabs span { grid-row: auto; font-size: 32px; } .tabs small { font-size: 13px; } #sheet .btn { padding: 6px 10px; font-size: 15px; } #sheet .sp { margin-left: 0; } }
 .row .lab { align-self: center; min-width: 92px; text-align: right; font-size: 17px; color: #56676a; }
 @media (max-width: 640px) { .row .lab { min-width: 100%; text-align: center; } }
+.mine { position: relative; display: grid; } .mine .song { padding-right: 58px; } .mine .song b { overflow-wrap: anywhere; } .mine .del { position: absolute; right: 6px; top: 50%; margin-top: -24px; width: 48px; height: 48px; background: none; font-size: 22px; }
+.addmy { cursor: pointer; background: #e7f3e4; } .addmy input { position: absolute; width: 1px; height: 1px; opacity: 0; } .addmy:focus-within { outline: 4px solid var(--gold); } select.btn { font: inherit; font-size: 17px; border: 0; max-width: 100%; }

@@ -17,22 +17,23 @@ window.Sheet = (() => {
   function build() {
     const V = window.Vex.Flow, paper = el.querySelector('#paper'); paper.innerHTML = ''; notes = []; lines = []; chordSpots = [];
     const W = (paper.clientWidth - 24) / scale, key = song.key || 'C', ts = tsOf(song), grp = tsOf(song) === '3/8' || comp(song) ? 1.5 : 1, L = 10, R = W - 10;
-    const made = bars.map(b => {
+    let carry = null; const made = bars.map(b => {
       const vs = [], ties = [], groups = []; let g = null, gi = -1;
       for (const n of b.ns) {
-        let prev = null, t = n.t; n.v = []; for (const [v, code] of cut(n.d, comp(song))) {
+        let prev = n.tie ? carry : null, t = n.t; n.v = []; for (const [v, code] of cut(n.d, comp(song))) {
           const rest = !n.keys.length, sorted = [...n.keys].sort((a, c) => a.m - c.m), x = new V.StaveNote({ clef: 'treble', keys: rest ? ['b/4'] : sorted.map(k => `${k.l.toLowerCase()}${k.a}/${k.o}`), duration: code.replace('d', '') + (code.endsWith('d') ? 'd' : '') + (rest ? 'r' : ''), auto_stem: true });
           if (code.endsWith('d')) V.Dot.buildAndAttach([x], { all: true });
           const q = Math.floor((t - b.t + b.off + 1e-6) / grp); if (!rest && v < 1) { if (g && gi === q) g.push(x); else { g = [x]; gi = q; groups.push(g); } } else g = null;
-          if (prev) ties.push([prev, x]); prev = x; vs.push(x); n.v.push(x); t += v;
+          if (prev) ties.push([prev, x, prev === carry]); prev = x; vs.push(x); n.v.push(x); t += v;
         }
+        carry = n.keys.length ? prev : null;
       }
       const voice = new V.Voice({ num_beats: 4, beat_value: 4 }).setMode(V.Voice.Mode.SOFT).addTickables(vs); V.Accidental.applyAccidentals([voice], key);
       const beams = groups.filter(x => x.length > 1).map(x => new V.Beam(x, true)), f = new V.Formatter().joinVoices([voice]), min = f.preCalculateMinTotalWidth([voice]);
       return { b, voice, ties, beams, f, need: Math.max(min * 1.15 + 26, vs.length * (opt.sol ? 25 : 21) + 24, 74) };
     });
     // 줄 나누기: 들어가는 만큼 넣고, 줄마다 고르게 펴요
-    const rows = []; let row = null, used = 0; made.forEach((m, i) => { const head = rows.length ? 52 : 86; if (!row || used + m.need > R - L - (rows.length > 1 ? 52 : head) || row.length >= 4 + (bars[0].d < bars[1].d && rows.length === 1 ? 1 : 0)) { row = []; rows.push(row); used = 0; } row.push(m); used += m.need; });
+    const rows = []; let row = null, used = 0; made.forEach((m, i) => { const head = rows.length ? 52 : 86; if (!row || used + m.need > R - L - (rows.length > 1 ? 52 : head) || row.length >= 4 + (bars[1] && bars[0].d < bars[1].d && rows.length === 1 ? 1 : 0)) { row = []; rows.push(row); used = 0; } row.push(m); used += m.need; });
     const RH = 146 - (opt.sol ? 0 : 14), TOP = 64, H = TOP + rows.length * RH + 10, r = new V.Renderer(paper, V.Renderer.Backends.SVG); r.resize(W * scale, H * scale); const cx = r.getContext(); cx.scale(scale, scale); const svg = paper.querySelector('svg');
     const cur = document.createElementNS(NS, 'rect'); cur.id = 'cur'; for (const [k, v] of Object.entries({ rx: 7, fill: '#f0b13e', opacity: .5, width: 0, height: 0, stroke: 'none' })) cur.setAttribute(k, v); svg.appendChild(cur);
     txt(svg, song.t, W / 2, 28, 24, '#1d2f33'); txt(svg, song.by, R, 48, 12, '#56676a', 'end');
@@ -40,9 +41,9 @@ window.Sheet = (() => {
       const y = TOP + ri * RH, head = ri ? (key === 'C' ? 40 : 52) : (key === 'C' ? 70 : 82), sum = rw.reduce((a, m) => a + m.need, 0), last = ri === rows.length - 1, full = R - L - head, k = last ? Math.min(full / sum, 1.45) : full / sum; let x = L; lines.push({ y: y * scale, h: RH * scale });
       rw.forEach((m, i) => {
         const w = m.need * k + (i ? 0 : head), sv = new V.Stave(x, y, w, { space_above_staff_ln: 4 }); if (!i) { sv.addClef('treble').addKeySignature(key); if (!ri) sv.addTimeSignature(ts); } if (last && i === rw.length - 1) sv.setEndBarType(V.Barline.type.END); sv.setContext(cx).draw();
-        m.f.format([m.voice], sv.getNoteEndX() - sv.getNoteStartX() - 16); m.voice.draw(cx, sv); m.beams.forEach(b => b.setContext(cx).draw()); m.ties.forEach(([a, b]) => new V.StaveTie({ first_note: a, last_note: b, first_indices: a.keys.map((_, j) => j), last_indices: b.keys.map((_, j) => j) }).setContext(cx).draw());
+        m.f.format([m.voice], sv.getNoteEndX() - sv.getNoteStartX() - 16); m.voice.draw(cx, sv); m.beams.forEach(b => b.setContext(cx).draw()); m.ties.forEach(([a, b, far]) => { const z = a.keys.map((_, j) => j), one = (f, l) => new V.StaveTie({ first_note: f, last_note: l, first_indices: z, last_indices: z }).setContext(cx).draw(); if (far && !i) { one(a, null); one(null, b); } else one(a, b); });
         const t0 = sv.getYForLine(0), b0 = sv.getYForLine(4);
-        for (const n of m.b.ns) { const v = n.v[0], nx = v.getAbsoluteX() + 6; const z = { t: n.t, d: n.d, keys: n.keys, x: nx, y: t0 - 14, h: b0 - t0 + (opt.sol ? 60 : 40), line: ri, bar: m.b }; notes.push(z); if (opt.sol && n.keys.length) { const q = n.keys.reduce((a, c) => c.m > a.m ? c : a); txt(svg, SOL[q.l] + mark(q.a), nx, b0 + 42, 13, '#1f6f6c'); } }
+        for (const n of m.b.ns) { const v = n.v[0], nx = v.getAbsoluteX() + 6; const z = { t: n.t, d: n.d, keys: n.keys, tie: n.tie, x: nx, y: t0 - 14, h: b0 - t0 + (opt.sol ? 60 : 40), line: ri, bar: m.b }; notes.push(z); if (opt.sol && n.keys.length && !n.tie) { const q = n.keys.reduce((a, c) => c.m > a.m ? c : a); txt(svg, SOL[q.l] + mark(q.a), nx, b0 + 42, 13, '#1f6f6c'); } }
         chordSpots.push({ m, sv, t0 }); x += w;
       });
     });
@@ -68,7 +69,7 @@ window.Sheet = (() => {
   function play(kind) {
     if (st && st.kind === kind) return stop(); if (st) stop(); S.init(); if (at >= notes.length - 1) moveTo(0);
     const from = notes[at].bar.t, spb = 60 / (song.bpm * opt.speed), beat = beatOf(song), bar = song.bar, end = bars[bars.length - 1].t + bars[bars.length - 1].d, off = bars[0].off, lead = kind === 'with' ? bar * (bar < 3 ? 2 : 1) + (from === 0 ? off : 0) : .3 / spb;
-    const ev = [...S.backing(chords, song.st, bar).map(e => ({ ...e, d: (e.d || 0) * spb })), ...(kind === 'listen' ? notes.filter(n => n.keys.length).map(n => ({ t: n.t, k: 'p', p: n.keys.map(k => k.m), d: n.d * spb, v: .85 })) : [])];
+    const ev = [...(song.back || S.backing(chords, song.st, bar)).map(e => ({ ...e, d: (e.d || 0) * spb })), ...(kind === 'listen' ? notes.filter(n => n.keys.length && !n.tie).map(n => { let d = n.d; for (let j = notes.indexOf(n) + 1; notes[j] && notes[j].tie; j++) d += notes[j].d; return { t: n.t, k: 'p', p: n.keys.map(k => k.m), d: d * spb, v: .85 }; }) : [])];
     if (kind === 'with') for (let t = from - lead; t < end - 1e-6; t += beat) { const inBar = ((t + off) % bar + bar) % bar; ev.push({ t, k: 'tick', hi: inBar < .01 || bar - inBar < .01, soft: t >= from }); }
     st = { kind, ev: ev.filter(e => e.k === 'tick' || e.t >= from - 1e-6).sort((a, b) => a.t - b.t), i: 0, pos: from - lead - .1 / spb, end, from, spb, beat, last: 0 }; buttons(); raf = requestAnimationFrame(loop);
   }
@@ -81,7 +82,7 @@ window.Sheet = (() => {
 
   const keep = async () => { try { lock = await navigator.wakeLock.request('screen'); } catch (e) {} };
   function open(s, o, onBack) {
-    song = s; opt = o; back = onBack; at = 0; moveTo.line = -1; bars = read(s); chords = window.parseSong({ ...s, rep: 1 }).chords; el.hidden = false;
+    song = s; opt = o; back = onBack; at = 0; moveTo.line = -1; bars = s.bars ? s.bars.map(b => ({ ...b, ns: b.ns.map(n => ({ ...n })) })) : read(s); chords = s.bars ? [] : window.parseSong({ ...s, rep: 1 }).chords; el.hidden = false;
     el.innerHTML = `<header><button class="btn" id="s-out">← 나가기</button><button class="btn go" id="s-listen"></button><button class="btn go" id="s-with"></button><span class="sp"><button class="btn" id="s-slow" aria-label="느리게">−</button><output id="s-sp"></output><button class="btn" id="s-fast" aria-label="빠르게">+</button></span><button class="btn" id="s-sol" aria-pressed="${opt.sol}">도레미</button><button class="btn" id="s-ch" aria-pressed="${opt.ch}">화음</button><button class="btn" id="s-big">크기</button></header><div id="paperbox"><div id="paper"></div></div><div id="strip" aria-hidden="true"></div><div id="s-count" hidden></div>`;
     const q = x => el.querySelector(x), sp = d => { opt.speed = Math.round(Math.min(1.3, Math.max(.4, opt.speed + d)) * 10) / 10; q('#s-sp').textContent = '빠르기 ' + Math.round(opt.speed * 100) + '%'; if (d) { const k = st && st.kind; if (k) { stop(); play(k); } opt.save(); } }, SZ = [1.15, 1.45, 1.8], size = () => { scale = SZ[opt.size] * Math.min(1, Math.max(.62, innerWidth / 1100)); };
     sp(0); size(); buttons(); build(); if (document.fonts) document.fonts.ready.then(() => !el.hidden && song === s && !st && build());
