@@ -112,7 +112,7 @@ if (!only.length || only.includes('piano')) {
   const words = x => [...x.matchAll(/ (?:text|content-desc)="([^"]+)"/g)].map(m => m[1]).join(' | ').slice(0, 700);
   const front = () => (adb('shell', 'dumpsys', 'activity', 'activities').toString().match(/(?:topResumedActivity|ResumedActivity)[^\n]*/) || [''])[0];
   const tap = async re => {                                     // 안드로이드 화면에서 글자를 찾아 눌러요
-    for (let t = 0; t < 3; t++) {
+    for (let t = 0; t < 2; t++) {
       const x = seen(); if (t === 0) note(`  화면(${front()}): ${words(x)}`);
       const n = (x.match(/<node[^>]*>/g) || []).find(n => re.test((n.match(/ (?:text|content-desc)="[^"]*"/g) || []).join(' ')));
       if (n) { const [a, b, c, d] = n.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/).slice(1).map(Number); note(`  누름 ${n.slice(0, 400)}`); adb('shell', 'input', 'tap', String((a + c) >> 1), String((b + d) >> 1)); return true; }
@@ -125,13 +125,14 @@ if (!only.length || only.includes('piano')) {
   const p = await peak(); say(p && p[0] === 'running' && p[1] > .01, '건반 소리 ' + JSON.stringify(p));
   for (const f of ['song-mp3', 'song-midi']) {
     await run(`document.querySelector('#f-my').click()`); await wait(5000); shot('70-pick-' + f);
-    let ok = await tap(new RegExp(f));
-    if (!ok && await tap(/Show roots|Open navigation/i)) { await wait(1500); await tap(/"Downloads"/); await wait(2500); ok = await tap(new RegExp(f)); }
+    const file = new RegExp(` text="${f}`);                      // 옆의 '미리 보기' 단추는 다른 앱을 열어요
+    let ok = await tap(file);
+    if (!ok && await tap(/Show roots|Open navigation/i)) { await wait(1500); await tap(/"Downloads"/); await wait(2500); ok = await tap(file); }
     await wait(9000); note(`  고른 뒤(${front()}) ${await run("location.pathname+' '+document.visibilityState+' '+(document.querySelector('#f-my')?document.querySelector('#f-my').files.length:'없음')+' '+Sound.ctx.state+' '+MySongs.list.length")}`); const n = await names(); shot('71-' + f);
     say(ok && n && n.includes(f), `${f} 고르기 (${ok ? '파일 누름' : '파일을 못 찾음'}, 목록: ${n}) ${await run(`document.querySelector('#modal').hidden?'':document.querySelector('#modal').innerText`)}`);
     if (!ok) { adb('shell', 'input', 'keyevent', 'BACK'); await wait(2000); }
   }
-  note(adb('logcat', '-d').toString().split('\n').filter(l => /chromium|MediaProvider.*song|documentsui.*(rror|xception)|WIN DEATH|has died/i.test(l)).slice(-15).join('\n'));
+  note(adb('logcat', '-d').toString().split('\n').filter(l => /chromium: |documentsui.*(rror|xception)|WIN DEATH|has died/i.test(l)).slice(-15).join('\n'));
   adb('shell', 'am', 'force-stop', PKG); await wait(2000);
   adb('shell', 'am', 'start', '-n', `${PKG}/.MainActivity`); await wait(10000);
   ws.close(); await connect(); await lobby();
