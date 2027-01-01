@@ -117,7 +117,10 @@ function hold(A, g) { A.armR.add(at(g, [0, -.42, .12], [.12, 0, .5])); A.holding
 function numberOn(n) { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.font = '700 110px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(n, 64, 70); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; const m = M(new T.PlaneGeometry(.34, .34), new T.MeshStandardMaterial({ map: t, transparent: true }), [0, .88, .545], [-.28, 0, 0]); m.castShadow = false; return m; }
 
 /* 입은 것으로 캐릭터 한 벌 만들기. look = {base, color, hat, face, ...} */
-function dress(look) {
+function dress(look) { /* 큰 물건은 두 손을 쓰니 손에 든 것은 잠시 내려놓는다 */
+  const r = look.ride && root.Rides && ITEMS.ride.list[look.ride] && look.ride, A = body(r ? { ...look, hand: null, neck: look.neck === 'cape' && (r === 'car' || r === 'game') ? null : look.neck } : { ...look, ride: null }); return r ? Rides.on(A, r) : A;
+}
+function body(look) {
   if (root.People && People.is(look.base)) return People.person(look.base, look);
   const col = look.color && ITEMS.color.list[look.color], A = animal(look.base || 'cat', col && col[2] !== 'gold' ? col[2] : col ? '#ffc93c' : null);
   if (col && col[2] === 'gold') A.root.traverse(o => { if (o.isMesh && o.material.sheen) { if (o.material.color.getHexString() === 'ffc93c' || o.parent === A.legL || o.parent === A.legR) o.material = metal('#ffc93c'); } });
@@ -166,12 +169,13 @@ class Stage {
     this.extras(A, t, dt);
     this.r.render(this.s, this.c); }
   extras(A, t, dt) {
+    if (A.ride) { A.root.position.y = 0; A.ride(t, t - this.wave, dt); }
     if (A.wings) A.wings.forEach(([g, s]) => g.rotation.y = s * (.32 + Math.sin(t * 3) * .2)); if (A.ears) A.ears.forEach((e, i) => e.rotation.x = Math.sin(t * 1.3 + i) * .05); const sn = this.bg.userData.snow; if (sn) sn.forEach((f, i) => { f.position.y -= dt * (.35 + i % 5 * .06); if (f.position.y < -.1) f.position.y = 5; });
   }
   /* 정지 사진: 처음 화면과 물건 그림에 쓴다 */
   shot(look, w, h, cam, clear) { this.show(look); this.size(w, h, 1); const y = this.yaw; this.yaw = cam && cam.yaw || 0; if (cam) { this.c.position.set(...cam.p); this.c.lookAt(...cam.l); } const bg = this.s.background; if (clear) { this.s.background = null; this.bg.visible = false; } this.t = 1.2; this.frame(0); const u = this.r.domElement.toDataURL('image/webp', .9); this.s.background = bg; this.bg.visible = true; this.yaw = y; return u; }
 }
-const CAM = { hat: { p: [0, 2.7, 4.6], l: [0, 2.2, 0] }, face: { p: [0, 1.75, 3.7], l: [0, 1.7, 0] }, top: { p: [0, 1.1, 3.9], l: [0, .74, 0] }, neck: { p: [0, 1.25, 3.5], l: [0, .92, 0] }, back: { yaw: Math.PI * .8, p: [0, 1.2, 4.9], l: [0, .85, 0] }, hand: { p: [-.6, 1.4, 5.2], l: [-.55, 1.05, 0] }, shoes: { p: [0, .7, 3.1], l: [0, .16, 0] }, color: { p: [0, 1.7, 6], l: [0, 1.2, 0] }, bg: null };
+const CAM = { hat: { p: [0, 2.7, 4.6], l: [0, 2.2, 0] }, face: { p: [0, 1.75, 3.7], l: [0, 1.7, 0] }, top: { p: [0, 1.1, 3.9], l: [0, .74, 0] }, neck: { p: [0, 1.25, 3.5], l: [0, .92, 0] }, back: { yaw: Math.PI * .8, p: [0, 1.2, 4.9], l: [0, .85, 0] }, hand: { p: [-.6, 1.4, 5.2], l: [-.55, 1.05, 0] }, shoes: { p: [0, .7, 3.1], l: [0, .16, 0] }, color: { p: [0, 1.7, 6], l: [0, 1.2, 0] }, ride: { p: [0, 1.7, 7.3], l: [0, 1.22, 0], yaw: .1 }, bg: null };
 root.Avatar = { cam: (b, c) => root.People && People.is(b) ? People.cam(b, c) : CAM[c], prep: b => root.People && People.is(b) && !People.ready(b) ? People.prep(b) : null, ITEMS, BASES, Stage, CAM };
 root.AvatarKit = { mesh: M, group: G, at, cloth, shiny, metal, mat, tor, tube, cyl, sph, rbox, cap, star, flower, numberOn, pattern, lathe, animal, ITEMS };
 })(this);

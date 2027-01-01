@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """수학 공책 앱(math.apk)을 만들어요. 놀이터 앱의 틀을 그대로 쓰고 이름, 아이콘, 속 파일만 바꿔요.
 사용: python3 -I android/tools/make-math-app.py 버전번호 서명안한.apk   (그다음 zipalign -p 4, apksigner)
-필요: pillow. 마이크와 인터넷 권한은 수학 공책에 필요 없어서 빼요."""
+필요: pillow. 마이크 권한은 필요 없어서 빼요. 인터넷 권한은 부모님이 '태블릿 기록 모으기'를 연결했을 때만 써요."""
 import io, os, struct, sys, zipfile
 from PIL import Image
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..')); VER = int(sys.argv[1]); OUT = sys.argv[2]
@@ -39,7 +39,7 @@ def pool_write(S, flags, ns=0, styles=(b'', b'')):
 
 def manifest(b):
     S, fl, size, _, _ = pool_read(b, 8); i = 8 + size; out = bytearray(); skip = None; ver = gone = 0
-    DROP = {'android.permission.INTERNET', 'android.permission.RECORD_AUDIO', 'android.permission.MODIFY_AUDIO_SETTINGS', 'android.hardware.microphone'}
+    DROP = {'android.permission.RECORD_AUDIO', 'android.permission.MODIFY_AUDIO_SETTINGS', 'android.hardware.microphone'}
     at = lambda c, o: struct.unpack_from('<I', c, o)[0]
     while i < len(b):
         ty, hs, sz = struct.unpack_from('<HHI', b, i); c = bytearray(b[i:i + sz]); i += sz
@@ -52,7 +52,7 @@ def manifest(b):
             if skip: gone += 1; continue
         elif skip and ty == 0x103: assert S[at(c, hs + 4)] == skip; skip = None; continue
         out += c
-    assert ver == 1 and gone == 4, (ver, gone)
+    assert ver == 1 and gone == 3, (ver, gone)
     new = {OLD: PKG, OLD + '.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION': PKG + '.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION', OLD + '.androidx-startup': PKG + '.androidx-startup', '1.0.4': f'1.0.{VER}'}
     assert all(k in S for k in new); S = [new.get(s, s) for s in S]; r = pool_write(S, fl) + bytes(out)
     return struct.pack('<HHI', 3, 8, 8 + len(r)) + r
@@ -88,5 +88,5 @@ for dp, _, fs in os.walk(src):
 h = www['index.html'].decode(); assert '<head>' in h and 'rel="manifest"' in h
 h = h.replace('<head>', '<head>\n<script src="app-bridge.js"></script>').replace('<link rel="manifest" href="manifest.webmanifest">\n', ''); www['index.html'] = h.encode()
 www['app-bridge.js'] = open(os.path.join(ROOT, 'android/web/app-bridge.js'), 'rb').read(); www['favicon.ico'] = www['icon-192.png']
-for r, d in sorted(www.items()): o.writestr('assets/www/' + r, d, compress_type=0 if r.endswith(('.woff2', '.png', '.webp')) else 8)
+for r, d in sorted(www.items()): o.writestr('assets/www/' + r, d, compress_type=0 if r.endswith(('.woff2', '.png', '.webp', '.mp3')) else 8)
 o.close(); print(len(www), '개 파일', os.path.getsize(OUT) // 1024, 'KB')

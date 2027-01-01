@@ -21,17 +21,25 @@ if (!st.set.r10) { st.set.r10 = 1; if (st.set.n.rinwoo < 10) { const o = st.set.
 /* 2026-12-31: 아이마다 자기 사람 캐릭터를 처음 한 번 입혀 준다. 점수와 산 물건은 그대로 두고, 동물은 언제든 다시 고를 수 있다 */
 for (const k of IDS) { const K = st.kids[k]; if (!K.me) { K.me = 1; K.look = { ...K.look, base: k }; K.pic = null; } }
 }
+const int = (v, a, b, d) => Number.isInteger(v) && v >= a && v <= b ? v : d, arr = v => Array.isArray(v) ? v : [], isDay = v => /^\d{4}-\d\d-\d\d$/.test(v), known = (k, q) => q && Object.hasOwn(INFO, q.id) && q.id.startsWith(k + '.') && Number.isInteger(q.seed) ? { id: q.id, seed: q.seed, max: int(q.max, 1, 100, 10) } : null, words = v => arr(v).slice(0, 9).map(x => String(x).replace(/[<>&"']/g, '').slice(0, 60));
+const logs = (k, v) => arr(v).slice(-9000).filter(l => Array.isArray(l) && isDay(l[0]) && known(k, { id: l[1], seed: l[2] })).map(l => [l[0], l[1], l[2], int(l[3], 1, 100, 10), int(l[4], 0, 2, 0), words(l[5]), l[6] ? 1 : 0, int(l[7], 0, 300, 0)]), bons = v => { const o = {}; for (const q in v || {}) if (isDay(q)) o[q] = int(v[q], 0, 100, 0); return o; };
+/* 다른 태블릿에서 온 기록도 아는 모양만 */
+function tidy(k, d) { if (!d || d.v !== 1) return null; const look = { base: d.look && Object.hasOwn(BASES, d.look.base) ? d.look.base : k }; for (const [c, v] of Object.entries(ITEMS)) if (d.look && Object.hasOwn(v.list, d.look[c] || '')) look[c] = d.look[c]; return { at: int(d.at, 0, 1e14, 0), look, log: logs(k, d.log), bon: bons(d.bon) }; }
 /* 가져온 기록 파일은 아는 모양만 골라 쓴다. 기록 파일이 아니면 null */
 function clean(f) {
-  if (!f || f.app !== 'mathbook' || !f.data || f.data.v !== 1 || !f.data.kids) return null; const D = f.data, int = (v, a, b, d) => Number.isInteger(v) && v >= a && v <= b ? v : d, arr = v => Array.isArray(v) ? v : [], isDay = v => /^\d{4}-\d\d-\d\d$/.test(v), n = fresh(), S = D.set || {};
+  if (!f || f.app !== 'mathbook' || !f.data || f.data.v !== 1 || !f.data.kids) return null; const D = f.data, n = fresh(), S = D.set || {};
   for (const k of IDS) n.set.n[k] = int((S.n || {})[k], 5, 40, n.set.n[k]); n.set.term = int(S.term, 0, 2, 0); n.set.snd = S.snd === 0 ? 0 : 1; n.set.pen = S.pen === 0 ? 0 : 1; n.set.max = [5, 10, 20].includes(S.max) ? S.max : 10;
-  const qs = (k, q) => q && INFO[q.id] && q.id.startsWith(k + '.') && Number.isInteger(q.seed) ? { id: q.id, seed: q.seed, max: int(q.max, 1, 100, 10) } : null, words = v => arr(v).slice(0, 9).map(x => String(x).replace(/[<>&"']/g, '').slice(0, 60));
+  const qs = known;
   for (const k of IDS) { const o = D.kids[k], K = n.kids[k]; if (!o) return null; K.me = 1; K.pts = int(o.pts, 0, 1e7, 0); K.look = { base: k };
     for (const [c, v] of Object.entries(ITEMS)) for (const i in v.list) { if (o.own && o.own[c + '.' + i]) K.own[c + '.' + i] = 1; if (o.look && o.look[c] === i && K.own[c + '.' + i]) K.look[c] = i; } if (o.look && Object.hasOwn(BASES, o.look.base)) K.look.base = o.look.base;
-    K.log = arr(o.log).slice(-9000).filter(l => Array.isArray(l) && isDay(l[0]) && qs(k, { id: l[1], seed: l[2] })).map(l => [l[0], l[1], l[2], int(l[3], 1, 100, 10), int(l[4], 0, 2, 0), words(l[5]), l[6] ? 1 : 0, int(l[7], 0, 300, 0)]);
+    K.log = logs(k, o.log);
+    K.bon = bons(o.bon); K.runs = arr(o.runs).slice(-400).filter(r => Array.isArray(r) && isDay(r[0])).map(r => [r[0], ...[1, 2, 3, 4].map(i => int(r[i], 0, 1e5, 0))]);
     const d = o.day; if (d && isDay(d.date)) { const l = arr(d.list).map(q => qs(k, q)); if (l.length && l.length <= 60 && l.every(Boolean)) K.day = { date: d.date, rev: int(d.rev, 0, 9, 2), list: l, i: int(d.i, 0, l.length, 0), tries: int(d.tries, 0, 1, 0), wrong: arr(d.wrong).filter(Number.isInteger), sim: qs(k, d.sim), got: int(d.got, 0, 1e5, 0), first: int(d.first, 0, 60, 0), bonus: d.bonus ? 1 : 0, gave: words(d.gave) }; } }
   return n;
 }
+/* 이 기기에서 푼 기록 + 다른 태블릿에서 모은 기록. 같은 기록이 두 번 들어오면 한 번만 센다 */
+const memo = {}; function all(k) { const K = st.kids[k], ds = Net.docs(k), key = [K.log.length, st.at, ds.map(d => d.at).join()].join('/'); if (memo[k] && memo[k].key === key) return memo[k]; if (!ds.length) return memo[k] = { key, log: K.log, bon: K.bon || {} }; const seen = new Set(), log = []; for (const l of [...K.log, ...ds.flatMap(d => d.log)]) { const q = [l[0], l[1], l[2], l[4], l[6], l[7]].join(); if (!seen.has(q)) { seen.add(q); log.push(l); } } log.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0); return memo[k] = { key, log, bon: Object.assign({}, ...ds.map(d => d.bon), K.bon) }; }
+const lookOf = k => { const d = Net.docs(k).filter(d => d.look).sort((a, b) => b.at - a.at)[0], K = st.kids[k]; return d && (!K.log.length || d.last > K.log[K.log.length - 1][0]) ? d.look : K.look; };
 /* 브라우저는 localStorage를 늦게 디스크에 써서, 앱을 갑자기 끄면 방금 푼 것이 빠질 수 있다. 그래서 IndexedDB에도 바로 적고, 켤 때 더 새로운 쪽을 쓴다 */
 const box = new Promise(ok => { try { const q = indexedDB.open('mathbook', 1); q.onupgradeneeded = () => q.result.createObjectStore('s'); q.onsuccess = () => ok(q.result); q.onerror = q.onblocked = () => ok(null); } catch (e) { ok(null); } });
 const keep = s => box.then(b => { try { if (b) b.transaction('s', 'readwrite').objectStore('s').put(s, KEY); } catch (e) { } });
@@ -48,15 +56,16 @@ function today(k) { const K = st.kids[k], d = day(); if (!K.day || K.day.date !=
 const syn = window.speechSynthesis; let voice = null;
 function pickVoice() { if (!syn) return; const v = syn.getVoices().filter(x => /^ko/i.test(x.lang)); voice = v.find(x => /google/i.test(x.name)) || v[0] || null; }
 if (syn) { pickVoice(); try { syn.addEventListener('voiceschanged', pickVoice); } catch (e) { } }
-let late = 0;
-function speak(t, wait) { if (!syn) return; syn.cancel(); clearTimeout(late); if (wait) { late = setTimeout(() => speak(t), wait * 1000); return; } if (Array.isArray(t)) t = t.join(' '); String(t).replace(/<[^>]+>/g, '').replace(/\((\d)\)/g, ' $1').replace(/[‘’]/g, '').replace(/−/g, ' 빼기 ').replace(/×/g, ' 곱하기 ').replace(/\+/g, ' 더하기 ').replace(/=/g, ' 은 ').split(/(?<=[.?!])\s+/).forEach(p => { if (!p.trim()) return; const u = new SpeechSynthesisUtterance(p); u.lang = 'ko-KR'; if (voice) u.voice = voice; u.rate = .9; syn.speak(u); }); }
-const hush = () => { clearTimeout(late); if (syn) syn.cancel(); };
+let late = 0, turn = 0;
+/* 미리 만든 선생님 목소리로 읽고, 없는 말은 기기 목소리로 읽는다 */
+function speak(t, wait) { hush(); const me = ++turn, t0 = Date.now(); Say.play(t, wait).catch(() => false).then(ok => { if (ok || me !== turn || !syn) return; const left = (wait || 0) * 1000 - (Date.now() - t0); late = setTimeout(() => [].concat(t).forEach(l => Say.spoken(l).split(/(?<=[.?!])\s+/).forEach(p => { if (!p.trim()) return; const u = new SpeechSynthesisUtterance(p); u.lang = 'ko-KR'; if (voice) u.voice = voice; u.rate = .9; syn.speak(u); })), Math.max(0, left)); }); }
+const hush = () => { turn++; clearTimeout(late); Say.stop(); if (syn) syn.cancel(); };
 
 /* ---------- 캐릭터 사진 ---------- */
 let shots = null, shotsBad = false;
 function camera() { if (!shots && !shotsBad) { try { shots = new Stage(document.createElement('canvas')); } catch (e) { shotsBad = true; } } return shots; }
 const picKey = k => 'p7' + JSON.stringify(st.kids[k].look);
-const spot = look => { const K = { look }, hu = People.is(look.base); return hu ? (e => ({ p: [0, 1.6 + e / 2, 5.9 + e * 2.1], l: [0, 1.32 + e / 2, 0], yaw: .2 }))((({ wizard: .3, party: .2, beanie: .1, crown: .1, straw: .05 })[K.look.hat] || 0) + { siwoo: .1, yeonwoo: -.05, rinwoo: -.05 }[K.look.base]) : { p: [0, 1.75, 7.2], l: [0, 1.36, 0], yaw: .16 }; };
+const spot = look => { if (look.ride) return { p: [0, 1.75, 7.9], l: [0, 1.3, 0], yaw: .12 }; const K = { look }, hu = People.is(look.base); return hu ? (e => ({ p: [0, 1.6 + e / 2, 5.9 + e * 2.1], l: [0, 1.32 + e / 2, 0], yaw: .2 }))((({ wizard: .3, party: .2, beanie: .1, crown: .1, straw: .05 })[K.look.hat] || 0) + { siwoo: .1, yeonwoo: -.05, rinwoo: -.05 }[K.look.base]) : { p: [0, 1.75, 7.2], l: [0, 1.36, 0], yaw: .16 }; };
 function portrait(k) { const K = st.kids[k], key = picKey(k); if (K.pic && K.pic.key === key) return K.pic.src; const c = camera(); if (!c) return ''; const src = c.shot({ ...K.look, bg: null }, 440, 460, spot(K.look), true); K.pic = { key, src }; save(); return src; }
 function fillPics() { app.querySelectorAll('img[data-k]').forEach((im, i) => { const K = st.kids[im.dataset.k]; if (K.pic && K.pic.key === picKey(im.dataset.k)) im.src = K.pic.src; else setTimeout(async () => { try { await Avatar.prep(K.look.base); } catch (e) { return; } if (!im.isConnected) return; const s = portrait(im.dataset.k); if (s) im.src = s; else im.remove(); }, 30 + i * 60); }); }
 const pic = k => `<img data-k="${k}" alt="${KIDS[k].name}의 캐릭터" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">`;
@@ -78,13 +87,13 @@ function buddy(k, first) {
 }
 
 let stop = null; /* 화면을 떠날 때 할 일 */
-function screen(html, cls) { hush(); if (stop) { stop(); stop = null; } app.className = cls || ''; app.innerHTML = html; scrollTo(0, 0); }
+function screen(html, cls) { hush(); Fx.stop(); if (stop) { stop(); stop = null; } app.className = cls || ''; app.innerHTML = html; scrollTo(0, 0); }
 const topbar = (t, extra) => `<header class="top"><button class="back" aria-label="뒤로">${ICO.back}</button><h1>${t}</h1>${extra || ''}</header>`;
 
 /* ---------- 처음 ---------- */
 function home() {
-  screen(`<div class="home">${IDS.map(k => { const d = today(k), n = d.list.length, end = d.i >= n; return `<button class="band ${k}" data-go="${k}">${Scene.of(k)}<b>${KIDS[k].name}</b><span class="lv">${KIDS[k].level}</span><span class="pic">${pic(k)}</span><span class="foot">${end ? '오늘 문제를 다 풀었어요' : d.i ? `오늘 ${n}문제 중 ${d.i}문제 풀었어요` : `오늘 ${n}문제`}<span class="bar" style="display:block"><i style="width:${d.i / n * 100}%"></i></span></span></button>`; }).join('')}<button class="par">부모님 화면</button></div>`);
-  on('[data-go]', e => kid(e.dataset.go)); on('.par', gate); fillPics();
+  screen(`<div class="home">${IDS.map(k => { const d = today(k), n = d.list.length, end = d.i >= n; return `<button class="band ${k}" data-go="${k}">${Scene.of(k)}<b>${KIDS[k].name}</b><span class="lv">${KIDS[k].level}</span><span class="pic">${pic(k)}</span><span class="foot">${end ? '오늘 문제를 다 풀었어요' : d.i ? `오늘 ${n}문제 중 ${d.i}문제 풀었어요` : `오늘 ${n}문제`}<span class="bar" style="display:block"><i style="width:${d.i / n * 100}%"></i></span></span></button>`; }).join('')}<button class="par rkb">점수 순위</button><button class="par pg">부모님 화면</button></div>`);
+  on('[data-go]', e => kid(e.dataset.go)); on('.pg', gate); on('.rkb', board); fillPics();
 }
 /* ---------- 아이 화면 ---------- */
 function kid(k) {
@@ -102,7 +111,7 @@ function solve(k, s, daily) {
   const cur = s.sim || s.list[s.i], p = make(cur.id, cur.seed, cur.max), a = p.a, flat = young && a.t === 'pick';
   const t0 = Date.now(); let gap = 0, phase = 'ask', val = { w: '', n: '', d: '', v: '' }, f = a.t === 'frac' ? 'n' : 'v', sel = -1;
   screen(`<div class="solve ${young ? 'young' : ''} ${flat ? 'wide' : ''}">${Scene.of(k)}<header class="top"><button class="back" aria-label="그만하고 나가기">${ICO.back}</button><div class="prog" role="progressbar" aria-label="푼 문제" aria-valuemin="0" aria-valuemax="${s.list.length}" aria-valuenow="${s.i}"><i style="width:${s.i / s.list.length * 100}%"></i><span class="mk" style="left:${s.i / s.list.length * 100}%">${Scene.mark[k]}</span><span class="goal">${Scene.goal[k]}</span></div><b class="cnt">${s.i + 1} / ${s.list.length}</b></header><div class="buddy"></div><p class="bubble" aria-hidden="true"></p>
-<div class="sheet"><section class="work"><div class="q"><div class="no"><span>${s.i + 1}</span></div><div>${s.sim ? '<span class="simi">비슷한 문제</span>' : ''}<h1 class="qt ${p.e ? 'e' : ''}">${rich(p.q)}</h1></div>${young ? `<button class="hear">${ICO.ear}듣기</button>` : ''}</div>${p.f ? `<div class="fig">${p.f}</div>` : p.hear ? `<div class="fig">${syn ? `<button class="hear" style="font-size:30px;padding:26px 40px">${ICO.ear}소리 듣기</button>` : `<div class="words">${p.hear}</div>`}</div>` : ''}<div id="note" aria-live="polite"></div>${flat ? '' : padHtml(k)}</section><section class="side" id="side"></section>${flat ? padHtml(k) : ''}</div></div>`, k);
+<div class="sheet"><section class="work"><div class="q"><div class="no"><span>${s.i + 1}</span></div><div>${s.sim ? '<span class="simi">비슷한 문제</span>' : ''}<h1 class="qt ${p.e ? 'e' : ''}">${rich(p.q)}</h1></div>${young ? `<button class="hear">${ICO.ear}듣기</button>` : ''}</div>${p.f ? `<div class="fig">${p.f}</div>` : p.hear ? `<div class="fig">${syn || window.AudioContext ? `<button class="hear" style="font-size:30px;padding:26px 40px">${ICO.ear}소리 듣기</button>` : `<div class="words">${p.hear}</div>`}</div>` : ''}<div id="note" aria-live="polite"></div>${flat ? '' : padHtml(k)}</section><section class="side" id="side"></section>${flat ? padHtml(k) : ''}</div></div>`, k);
   const read = () => speak(p.say || p.q.replace('□', '몇'));
   on('.back', () => kid(k)); on('.hear', read); stop = scratch($('.pad0'), young);
   const pal2 = buddy(k, !s.i && !s.tries && !s.sim);
@@ -125,18 +134,18 @@ function solve(k, s, daily) {
   function log(r) { K.log.push([day(), cur.id, cur.seed, cur.max, r, s.gave || [], s.sim ? 1 : 0, Math.min(300, Math.max(1, Math.round((Date.now() - t0) / 1000)))]); if (K.log.length > 9000) K.log.splice(0, K.log.length - 9000); s.gave = []; }
   function check() {
     if (phase !== 'ask' || !ready()) return;
-    if (same(given(), a)) { phase = 'end'; const g = s.sim || s.tries ? Math.ceil(PT[k] / 2) : PT[k]; if (!s.sim && !s.tries) s.first++; log(s.tries ? 1 : 0); s.got += g; K.pts += g; next(); $('.no').insertAdjacentHTML('beforeend', CIRCLE); gap = Sfx.ok(k); result(1); pal2.ok(); }
-    else { (s.gave = s.gave || []).push(givenText()); if (a.t === 'pick') s.wrong.push(sel);
-      if (!s.tries) { s.tries = 1; save(); gap = Sfx.hint(k); pal2.hint(); val = { w: '', n: '', d: '', v: '' }; f = a.t === 'frac' ? 'n' : 'v'; sel = -1; note(); ask(); $('#note').scrollIntoView({ block: 'nearest' }); if (young) speak('다시 한번 풀어 보세요. ' + p.hint, gap); }
+    if (same(given(), a)) { phase = 'end'; const g = s.sim || s.tries ? Math.ceil(PT[k] / 2) : PT[k]; if (!s.sim && !s.tries) s.first++; log(s.tries ? 1 : 0); s.got += g; K.pts += g; s.run = s.sim || s.tries ? 0 : (s.run || 0) + 1; s.best = Math.max(s.best || 0, s.run); const from = app.querySelector('[data-o].on') || $('#ans') || $('.q'), box = from.getBoundingClientRect(); next(); Fx.ok(k, { getBoundingClientRect: () => box }, $('.mk'), s.run, g); $('.no').insertAdjacentHTML('beforeend', CIRCLE); gap = Sfx.ok(k, s.run); result(1); $('.sheet').classList.add('yay'); pal2.ok(); }
+    else { s.run = 0; (s.gave = s.gave || []).push(givenText()); { const h = $('.sheet'); h.classList.remove('nope'); void h.offsetWidth; h.classList.add('nope'); } if (a.t === 'pick') s.wrong.push(sel);
+      if (!s.tries) { s.tries = 1; save(); gap = Sfx.hint(k); pal2.hint(); val = { w: '', n: '', d: '', v: '' }; f = a.t === 'frac' ? 'n' : 'v'; sel = -1; note(); ask(); $('#note').scrollIntoView({ block: 'nearest' }); if (young) speak(['다시 한번 풀어 보세요.', p.hint], gap); }
       else { phase = 'end'; log(2); const wasSim = !!s.sim; if (wasSim) next(); else { let q, t = 0; do { q = { id: cur.id, seed: newSeed(), max: cur.max }; } while (make(q.id, q.seed, q.max).q + (make(q.id, q.seed, q.max).f || '') === p.q + (p.f || '') && ++t < 20); s.sim = q; s.tries = 0; s.wrong = []; } save(); $('.no').insertAdjacentHTML('beforeend', SLASH); gap = Sfx.no(k); result(0, wasSim); pal2.no(); } }
   }
-  function next() { s.i++; s.tries = 0; s.wrong = []; s.sim = null; if (daily && s.i >= s.list.length && !s.bonus) { s.bonus = 1; s.got += BONUS; K.pts += BONUS; } save(); }
+  function next() { s.i++; s.tries = 0; s.wrong = []; s.sim = null; if (daily && s.i >= s.list.length && !s.bonus) { s.bonus = 1; s.got += BONUS; K.pts += BONUS; (K.bon = K.bon || {})[day()] = BONUS; } save(); Net.push(k); }
   function result(ok, wasSim) {
     $('#note').innerHTML = ''; const an = showAns(a), steps = `<ol>${p.s.map(x => `<li>${rich(x)}</li>`).join('')}</ol>`, last = s.i >= s.list.length;
     $('#side').innerHTML = `<div class="res" aria-live="polite"><h2 class="${ok ? 'y' : ''}">${ok ? '맞았어요' : '풀이를 같이 볼까요?'}</h2>${an ? `<p class="a">답 ${an}</p>` : a.t === 'pick' ? `<div class="opts fig2" style="grid-template-columns:1fr;margin:8px 0 12px"><button class="ok" disabled aria-label="정답 그림">${a.opts[a.v]}</button></div>` : ''}${steps}</div><button class="go" id="nx">${ok || wasSim ? (last ? '다 풀었어요' : '다음 문제') : '비슷한 문제 풀기'}</button>`;
-    on('#nx', () => solve(k, s, daily)); $('#nx').focus({ preventScroll: true }); if (matchMedia('(orientation:portrait)').matches) $('#side').scrollIntoView({ block: 'nearest' }); if (young) speak(ok ? '맞았어요.' : p.s, gap); if (flat) $('.solve').classList.add('over');
+    on('#nx', () => solve(k, s, daily)); $('#nx').focus({ preventScroll: true }); if (matchMedia('(orientation:portrait)').matches) $('#side').scrollIntoView({ block: 'nearest' }); if (young) speak(ok ? ({ 3: '세 문제 연속으로 맞았어요!', 5: '다섯 문제 연속으로 맞았어요!', 10: '열 문제 연속으로 맞았어요!' }[s.run] || '맞았어요.') : p.s, gap); if (flat) $('.solve').classList.add('over');
   }
-  ask(); note(); if (young) read();
+  ask(); note(); if (young) { read(); Say.warm(['맞았어요.', '다시 한번 풀어 보세요.', p.hint, ...p.s]); }
 }
 /* 손글씨 풀이칸: 펜을 쓰면 손바닥 터치는 무시한다 */
 const INK = { yeonwoo: [['#26314a', '검정'], ['#e0342b', '빨강'], ['#1f74d8', '파랑']], rinwoo: [['#d6407f', '분홍'], ['#7a4fd0', '보라'], ['#15845a', '초록']] };
@@ -155,10 +164,27 @@ function scratch(box, young) {
   box.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => { const t = b.dataset.t; if (t === 'snd') { st.set.pen = st.set.pen === 0 ? 1 : 0; Sfx.penOn = !!st.set.pen; save(); sndLabel(); Sfx.rub(30, 20); } else if (t === 'undo') { lines.pop(); paint(); } else if (t === 'clear') { lines = []; paint(); } else { tool = t; if (b.dataset.ink) ink = b.dataset.ink; box.querySelectorAll('[aria-pressed]:not(.snd)').forEach(o => o.setAttribute('aria-pressed', o === b)); } }));
   const ro = new ResizeObserver(paint); ro.observe(c); return () => { ro.disconnect(); Sfx.lift(); };
 }
+/* ---------- 순위표: 세 아이가 모은 점수. 물건을 사도 줄지 않게, 푼 기록으로 다시 계산한다 ---------- */
+const points = (k, l) => l[4] === 2 ? 0 : l[4] || l[6] ? Math.ceil(PT[k] / 2) : PT[k];
+const monday = () => { const d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return day(d); };
+const SPAN = { day: ['오늘', () => day()], week: ['이번 주', monday], all: ['지금까지', () => '0'] };
+function table(span) { const from = SPAN[span][1](), to = day(), r = IDS.map(k => { const a = all(k); let p = 0, n = 0; for (const l of a.log) if (l[0] >= from && l[0] <= to) { p += points(k, l); n++; } for (const d in a.bon) if (d >= from && d <= to) p += a.bon[d]; return { k, p, n }; }).sort((a, b) => b.p - a.p); r.forEach((x, i) => x.r = i && r[i - 1].p === x.p ? r[i - 1].r : i + 1); return r; }
+const CUP = { 1: ['#f4b81e', '#fff0b8'], 2: ['#9fb0c6', '#f1f5fa'], 3: ['#d08a4e', '#fbe3cf'] }, medal = r => `<svg class="md" viewBox="0 0 48 56" role="img" aria-label="${r}등"><path d="M12 2h10l4 18H16zM36 2H26l-4 18h10z" fill="${r === 1 ? '#e0453b' : r === 2 ? '#3f7fe0' : '#3aa56b'}"/><circle cx="24" cy="36" r="18" fill="${CUP[r][0]}"/><circle cx="24" cy="36" r="13.5" fill="${CUP[r][1]}"/><text x="24" y="43" text-anchor="middle" font-size="20" font-weight="700" fill="#5a3a00">${r}</text></svg>`;
+/* 다른 태블릿에서 꾸민 모습도 순위표에 그대로 보이게 */
+function face(im) { const k = im.dataset.rk, look = { ...lookOf(k), bg: null, ride: null }, key = 'rank' + JSON.stringify(look); if (thumbs[key]) { im.src = thumbs[key]; return; } setTimeout(async () => { try { await Avatar.prep(look.base); } catch (e) { return; } const c = im.isConnected && camera(); if (!c) return; im.src = thumbs[key] = c.shot(look, 200, 200, Avatar.cam(look.base, 'hat'), true); }, 60); }
+function rankBox(box, me, loud) {
+  let span = 'day', live = true; const show = first => { const t = table(span), top = Math.max(1, t[0].p); box.innerHTML = `<div class="rk"><div class="rkh"><h3>점수 순위</h3><div class="seg" role="group" aria-label="기간">${Object.entries(SPAN).map(([s, v]) => `<button data-sp="${s}" aria-pressed="${s === span}">${v[0]}</button>`).join('')}</div></div><ol>${t.map((x, i) => `<li class="${x.k} ${x.k === me ? 'me' : ''}" style="--i:${i}">${medal(x.r)}<img alt="" data-rk="${x.k}" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="><div><b>${KIDS[x.k].name}</b><span class="tr"><i style="width:${Math.max(2, x.p / top * 100)}%"></i></span></div><em><b>${x.p}</b>점<small>${x.n}문제</small></em></li>`).join('')}</ol>${Net.note()}</div>`;
+    box.querySelectorAll('[data-sp]').forEach(b => b.addEventListener('click', () => { span = b.dataset.sp; Sfx.tap(); show(); })); box.querySelectorAll('[data-rk]').forEach(face); const m = t.find(x => x.k === me); if (first && loud && m) loud(m); };
+  show(1); const off = Net.on(() => { if (live && box.isConnected) show(); }), old = stop; stop = () => { live = false; off(); if (old) old(); };
+}
+function board() { screen(topbar('점수 순위') + '<div class="rkp"></div>'); on('.back', home); rankBox($('.rkp')); Net.pull(); }
 /* ---------- 다 풀었을 때 ---------- */
+const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l3.1 6.6 7.1.9-5.2 5 1.3 7.1L12 17.9l-6.3 3.5L7 14.3l-5.2-5 7.1-.9z"/></svg>';
 function finish(k, s, daily) {
-  screen(topbar(KIDS[k].name, `<span class="sp"></span><span class="pt">${st.kids[k].pts}점</span>`) + `<div class="done"><div class="l">${Scene.of(k)}${pic(k)}</div><div class="r"><h2>${daily ? '오늘 문제를 다 풀었어요' : `${s.list.length}문제를 다 풀었어요`}</h2><p class="n">${s.list.length}문제 중 ${s.first}문제를 한 번에 맞혔어요.</p><p class="plus">${s.got}점을 모았어요</p><div class="row"><button class="go" id="room">캐릭터 꾸미기</button><button class="sub" id="end">마치기</button></div></div></div>`, k);
-  on('.back,#end', () => kid(k)); on('#room', () => room(k)); fillPics(); const g = Sfx.end(k); if (k !== 'siwoo') speak(`다 풀었어요. ${s.got}점을 모았어요.`, g);
+  const K = st.kids[k], n = s.list.length; if (!s.kept) { s.kept = 1; K.runs = (K.runs || []).concat([[day(), n, s.first, s.got, s.best || 0]]).slice(-400); save(); } const rs = K.runs || [], mine = rs.filter(r => r[3] > s.got).length + 1, good = s.first / n, stars = good >= .9 ? 3 : good >= .6 ? 2 : 1;
+  screen(topbar(KIDS[k].name, `<span class="sp"></span><span class="pt">${K.pts}점</span>`) + `<div class="done"><div class="l">${Scene.of(k)}${pic(k)}</div><div class="r"><h2>${daily ? '오늘 문제를 다 풀었어요' : `${n}문제를 다 풀었어요`}</h2><div class="stars" role="img" aria-label="별 ${stars}개">${[1, 2, 3].map(i => `<i class="${i <= stars ? 'on' : ''}" style="--i:${i}">${STAR}</i>`).join('')}</div><p class="plus"><b id="got">${s.got}</b>점을 모았어요</p><p class="n">${n}문제 중 ${s.first}문제를 한 번에 맞혔어요.${s.best > 1 ? ` 최고 ${s.best}문제 연속이에요.` : ''}${rs.length > 1 ? `<br>이번 점수는 내 기록 ${rs.length}번 중 ${mine}등이에요.` : ''}</p><div id="rank"></div><div class="row"><button class="go" id="room">캐릭터 꾸미기</button><button class="sub" id="end">마치기</button></div></div></div>`, k);
+  on('.back,#end', () => kid(k)); on('#room', () => room(k)); fillPics(); Fx.end(k, stars === 3); let c = 0; Fx.count($('#got'), s.got, 1100, () => Sfx.coin(c++ % 6)); const g = Sfx.end(k);
+  rankBox($('#rank'), k, m => { const t = setTimeout(() => { if ($('#rank')) Sfx.rank(m.r); }, k === 'siwoo' ? 1700 : 5600), old = stop; stop = () => { clearTimeout(t); if (old) old(); }; if (k !== 'siwoo') speak(['다 풀었어요.', `${s.got}점을 모았어요.`, `${m.r}등이에요.`], g); }); Net.pull();
 }
 /* ---------- 캐릭터 꾸미기 ---------- */
 const thumbs = {};
@@ -167,7 +193,7 @@ function room(k) {
   screen(`<div class="room">${topbar('캐릭터 꾸미기', '<span class="sp"></span><span class="pt" id="pts"></span>')}<div class="in"><div class="stage"><canvas aria-label="3D 캐릭터. 옆으로 밀면 돌아가요"></canvas></div><div class="shop"><div class="cats">${[['base', '캐릭터'], ...Object.entries(ITEMS).map(([c, v]) => [c, v.name])].map(([c, n]) => `<button data-c="${c}">${n}</button>`).join('')}</div><div class="grid"></div><div class="buy" aria-live="polite"></div></div></div></div>`, k);
   on('.back', () => kid(k)); let S; const cv = $('.stage canvas');
   try { S = new Stage(cv); } catch (e) { $('.stage').innerHTML = '<p style="padding:30px">이 기기에서는 3D를 볼 수 없어요.</p>'; }
-  const look = () => tryIt ? { ...K.look, [cat]: tryIt } : K.look, wear = () => S && S.show(look());
+  /* 큰 물건은 두 손을 쓰므로 손에 드는 것과 함께 쓰지 않는다 */ const only = (o, c) => { if (c === 'hand') delete o.ride; if (c === 'ride') delete o.hand; return o; }, look = () => tryIt ? only({ ...K.look, [cat]: tryIt }, cat) : K.look, wear = () => S && S.show(look());
   if (S) { wear(); const fit = () => { const w = cv.clientWidth, h = cv.clientHeight; if (w && h) S.size(w, h); }; fit(); const ro = new ResizeObserver(fit); ro.observe(cv); let last = performance.now(), drag = null;
     const loop = t => { if (!live) return; requestAnimationFrame(loop); const dt = Math.min(.05, (t - last) / 1000); last = t; if (drag === null) S.yaw *= Math.pow(.25, dt); S.frame(dt); }; requestAnimationFrame(loop);
     let mv = 0, back = cat; cv.addEventListener('pointerdown', e => { drag = e.clientX; mv = 0; cv.setPointerCapture(e.pointerId); }); cv.addEventListener('pointermove', e => { if (drag !== null) { const d = e.clientX - drag; mv += Math.abs(d); S.yaw += d * .012; drag = e.clientX; } }); const up = () => { if (drag !== null && mv < 8) S.hello(); drag = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => drag = null);
@@ -177,9 +203,9 @@ function room(k) {
     $('#pts').textContent = K.pts + '점'; app.querySelectorAll('[data-c]').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === cat));
     const items = cat === 'base' ? [[k, KIDS[k].name, 0], ...Object.entries(BASES).map(([i, v]) => [i, v.name, 0])] : Object.entries(ITEMS[cat].list).map(([i, v]) => [i, v[0], v[1]]); const g = $('.grid');
     g.innerHTML = items.map(([i, n, c]) => { const w = K.look[cat] === i, o = cat === 'base' || has(cat, i), t = thumbs[`${K.look.base}.${cat}.${i}`]; return `<button class="it ${w ? 'on' : ''} ${tryIt === i ? 'try' : ''}" data-i="${i}">${t ? `<img alt="" src="${t}">` : `<span class="ph" data-ph="${i}"></span>`}${n}<em>${w ? '하고 있어요' : o ? '내 것' : c + '점'}</em></button>`; }).join('');
-    on('[data-i]', e => { const i = e.dataset.i; if (cat === 'base') { K.look.base = i; tryIt = null; save(); } else if (has(cat, i)) { tryIt = null; if (K.look[cat] === i) delete K.look[cat]; else K.look[cat] = i; save(); } else tryIt = tryIt === i ? null : i; if (S) { S.hello(); if (cat === 'back' || i === 'cape') S.yaw = Math.PI * .85; } wear(); list(); });
+    on('[data-i]', e => { const i = e.dataset.i; if (cat === 'base') { K.look.base = i; tryIt = null; save(); } else if (has(cat, i)) { tryIt = null; if (K.look[cat] === i) delete K.look[cat]; else { K.look[cat] = i; only(K.look, cat); } save(); } else tryIt = tryIt === i ? null : i; if (S) { S.hello(); if (cat === 'back' || i === 'cape') S.yaw = Math.PI * .85; } wear(); list(); });
     const it = tryIt && ITEMS[cat].list[tryIt], b = $('.buy'); b.innerHTML = it ? `<p>${it[0]} ${it[1]}점${K.pts < it[1] ? `<br><span style="color:var(--soft)">${it[1] - K.pts}점 더 모으면 살 수 있어요</span>` : ''}</p><button class="go" id="get" ${K.pts < it[1] ? 'disabled' : ''}>사기</button>` : '<p style="color:var(--soft)">눌러서 먼저 입어 볼 수 있어요</p>';
-    on('#get', () => { K.pts -= it[1]; K.own[cat + '.' + tryIt] = 1; K.look[cat] = tryIt; tryIt = null; Sfx.buy(); save(); wear(); if (S) S.hello(); list(); });
+    on('#get', () => { K.pts -= it[1]; K.own[cat + '.' + tryIt] = 1; K.look[cat] = tryIt; only(K.look, cat); tryIt = null; Sfx.buy(); Fx.buy(k, $('.stage')); save(); wear(); if (S) S.hello(); list(); });
     const my = ++job, base = K.look.base, todo = items.filter(([i]) => !thumbs[`${base}.${cat}.${i}`]), cc = cat; const one = async () => { if (!live || my !== job || !todo.length) return; const [i] = todo.shift(), c = camera(), bb = cc === 'base' ? i : base; if (!c) return; try { await Avatar.prep(bb); } catch (e) { return; } if (!live || my !== job) return; const u = c.shot(cc === 'base' ? { base: i } : { base, [cc]: i }, 220, 220, Avatar.cam(bb, cc)); thumbs[`${base}.${cc}.${i}`] = u; const ph = g.querySelector(`[data-ph="${i}"]`); if (ph) { const im = new Image(); im.alt = ''; im.src = u; ph.replaceWith(im); } setTimeout(one, 16); }; setTimeout(one, 40);
   }
   on('[data-c]', e => { if (tryIt) { tryIt = null; wear(); } cat = e.dataset.c; list(); }); list();
@@ -205,8 +231,20 @@ const dayName = s => { const d = new Date(s + 'T12:00'); return `${d.getMonth() 
 const took = l => { const s = l.reduce((n, x) => n + (x[7] || 0), 0); return !s ? '' : s < 60 ? '1분 안쪽' : s < 3600 ? Math.round(s / 60) + '분' : `${Math.floor(s / 3600)}시간 ${Math.round(s % 3600 / 60)}분`; };
 const nums = l => `<div class="nums">${l.map(([b, t]) => `<div><b>${b}</b><span>${t}</span></div>`).join('')}</div>`;
 const unitName = id => { const u = KIDS[id.split('.')[0]].units.find(u => u[0] === id.split('.')[1]); return u[1]; };
+/* ---------- 태블릿 기록 모으기 연결 ---------- */
+const NETMSG = { bad: '연결 코드가 아니에요. 처음부터 끝까지 복사했는지 봐 주세요.', key: '열쇠가 맞지 않거나 기간이 끝났어요. 새로 만들어 넣어 주세요.', deny: '이 저장소에 쓸 수 없어요. 저장소 이름과 쓰기 권한(Contents)을 확인해 주세요.', open: '누구나 볼 수 있는 저장소라서 연결하지 않았어요. 비공개 저장소를 써 주세요.', net: '인터넷에 연결할 수 없어요. 잠시 뒤 다시 눌러 주세요.' }, REPO = 'thector0-art/mathbook-data', JOIN = 'https://thector0-art.github.io/playground/math/#join=';
+async function link(text, out, done) { out.innerHTML = '<p class="moved">연결하는 중이에요…</p>'; const e = await Net.link(text, REPO); if (!out.isConnected) return; if (e) out.innerHTML = `<p class="moved">${NETMSG[e] || NETMSG.net}</p>`; else done(); }
+function netBox(box) {
+  if (Net.linked()) { box.innerHTML = `<p class="none" id="ns">${Net.status()}</p><div class="row"><button class="sub" id="nc">다른 태블릿 연결하기</button><button class="sub" id="nr">지금 확인하기</button><button class="sub" id="nx">연결 끊기</button></div><div id="no" aria-live="polite"></div>`; const off = Net.on(() => box.isConnected ? $('#ns') && ($('#ns').textContent = Net.status()) : off());
+    on('#nr', async () => { await Net.again(); await Net.pull(); }); on('#nx', e => { if (e.dataset.sure) { Net.unlink(); netBox(box); } else { e.dataset.sure = 1; e.textContent = '한 번 더 누르면 끊어요'; } });
+    on('#nc', async () => { const u = JOIN + Net.code(); let ok = false; try { await navigator.clipboard.writeText(u); ok = true; } catch (e) { } $('#no').innerHTML = `<div class="moved"><p>${ok ? '연결 링크를 복사했어요.' : '아래 링크를 길게 눌러 복사해 주세요.'} 카카오톡 ‘나와의 채팅’ 등으로 다른 태블릿에 보낸 뒤, 그 태블릿의 부모님 화면 설정에 붙여 넣으면 돼요. 이 링크는 가족 말고는 보내지 마세요.</p><input class="code" readonly aria-label="연결 링크"></div>`; const i = $('#no input'); i.value = u; i.addEventListener('focus', () => i.select()); }); return; }
+  box.innerHTML = `<p class="none">한 번만 연결하면 태블릿마다 푼 결과가 문제를 풀 때마다 모여서, 달력과 점수 순위에 함께 나와요. 인터넷이 없을 때 푼 것은 나중에 이어서 올라가요. 아이 이름은 보내지 않아요.</p><div class="row"><input class="code" id="nk" placeholder="연결 링크나 열쇠를 붙여 넣어 주세요" aria-label="연결 링크나 열쇠" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="sub" id="ng">연결하기</button></div><div id="no" aria-live="polite"></div>`;
+  on('#ng', () => link($('#nk').value, $('#no'), () => netBox(box)));
+}
+/* 연결 링크로 열었을 때 */
+function joining() { const m = location.hash.match(/^#join=([\w-]+)$/); if (!m) return; history.replaceState(null, '', location.pathname + location.search); screen(topbar('태블릿 기록 모으기') + '<div class="gate"><div class="pin"><h2>이 태블릿의 기록도 함께 모을까요?</h2><div class="row"><button class="go" id="yes">연결하기</button><button class="sub" id="nope">그만두기</button></div><div id="no" aria-live="polite"></div></div></div>'); on('.back,#nope', home); on('#yes', () => link(m[1], $('#no'), () => { home(); setTimeout(board, 300); })); }
 function parent() {
-  const log = st.kids[pk].log, now = day(); if (!mon) mon = now.slice(0, 7); let miss = [];
+  const log = all(pk).log, now = day(); if (!mon) mon = now.slice(0, 7); let miss = [];
   const missHtml = l => { const from = miss.length; miss = miss.concat(l); return l.map((x, i) => `<details data-m="${from + i}"><summary><span>${rich(make(x[1], x[2], x[3]).q)}</span><em>${dayName(x[0])} · ${x[4] === 1 ? '힌트 보고 맞힘' : '두 번 틀림'}</em></summary><div class="d"></div></details>`).join(''); };
   const spans = `<div class="tabs sm">${[[7, '최근 7일'], [30, '30일'], [0, '전체']].map(([d, t]) => `<button data-s="${d}" aria-pressed="${d === span}">${t}</button>`).join('')}</div>`, from = span ? day(new Date(Date.now() - (span - 1) * 864e5)) : '', some = log.filter(l => l[0] >= from);
   /* 달력: 날짜를 누르면 그날 통계가 옆에 나온다 */
@@ -233,13 +271,14 @@ ${none.length ? `<h2>아직 안 푼 유형 <small>${none.length}가지</small></
 <h2>단원별 정답률</h2><div class="ub">${KIDS[pk].units.map(u => { const l = main.filter(x => x[1].split('.')[1] === u[0]); return `<span>${u[1]}${u[2] ? ` · ${u[2]}학기` : ''}</span><div class="t"><i style="width:${rate(l)}%"></i></div><em>${l.length ? `<b>${rate(l)}%</b> (${l.filter(x => x[4] === 0).length}/${l.length})` : '아직 없음'}</em>`; }).join('')}</div><p class="none">힌트 없이 한 번에 맞힌 비율이에요. 틀린 뒤에 나오는 비슷한 문제는 세지 않아요.</p>`;
   }
   const missView = () => { const l = some.filter(l => l[4] > 0).reverse().slice(0, 60); return spans + `<h2>틀린 문제</h2>${l.length ? missHtml(l) : '<p class="none">이 기간에 틀린 문제가 없어요.</p>'}`; };
-  const setView = () => `<h2>하루 문제 수, 범위, 소리</h2><div class="set">${IDS.map(k => `<span>${KIDS[k].name} 하루 문제 수</span><div class="step"><button data-d="-5" data-k="${k}" aria-label="${KIDS[k].name} 5문제 줄이기">−</button><b>${st.set.n[k]}문제</b><button data-d="5" data-k="${k}" aria-label="${KIDS[k].name} 5문제 늘리기">+</button></div>`).join('')}<span>연우 단원 범위</span><div class="tabs">${[[1, '1학기'], [2, '2학기'], [0, '모두']].map(([v, t]) => `<button data-t="${v}" aria-pressed="${st.set.term === v}">${t}</button>`).join('')}</div><span>린우 숫자 범위</span><div class="tabs">${[5, 10, 20].map(v => `<button data-x="${v}" aria-pressed="${st.set.max === v}">${v}까지</button>`).join('')}</div><span>효과음</span><div class="tabs">${[[1, '켜기'], [0, '끄기']].map(([v, t]) => `<button data-snd="${v}" aria-pressed="${(st.set.snd !== 0) === !!v}">${t}</button>`).join('')}</div></div><p class="none">이미 풀기 시작한 날은 다음 날부터 바뀐 내용으로 나와요. 기록은 이 태블릿에만 저장돼요.</p>
+  const setView = () => `<h2>하루 문제 수, 범위, 소리</h2><div class="set">${IDS.map(k => `<span>${KIDS[k].name} 하루 문제 수</span><div class="step"><button data-d="-5" data-k="${k}" aria-label="${KIDS[k].name} 5문제 줄이기">−</button><b>${st.set.n[k]}문제</b><button data-d="5" data-k="${k}" aria-label="${KIDS[k].name} 5문제 늘리기">+</button></div>`).join('')}<span>연우 단원 범위</span><div class="tabs">${[[1, '1학기'], [2, '2학기'], [0, '모두']].map(([v, t]) => `<button data-t="${v}" aria-pressed="${st.set.term === v}">${t}</button>`).join('')}</div><span>린우 숫자 범위</span><div class="tabs">${[5, 10, 20].map(v => `<button data-x="${v}" aria-pressed="${st.set.max === v}">${v}까지</button>`).join('')}</div><span>효과음</span><div class="tabs">${[[1, '켜기'], [0, '끄기']].map(([v, t]) => `<button data-snd="${v}" aria-pressed="${(st.set.snd !== 0) === !!v}">${t}</button>`).join('')}</div></div><p class="none">이미 풀기 시작한 날은 다음 날부터 바뀐 내용으로 나와요. </p>
+<h2>태블릿 기록 모으기</h2><div id="net"></div>
 <h2>부모님 비밀번호</h2><p class="none">${PIN() === '0000' ? '지금은 처음 비밀번호 0000이에요. 바꿔 두시는 게 좋아요.' : '바꾼 비밀번호를 쓰고 있어요.'}</p><div class="row"><button class="sub" id="chpin">비밀번호 바꾸기</button></div><div id="pinbox"></div>
 <h2>기록 옮기기</h2><p class="none">점수, 산 물건, 푼 기록을 파일로 저장해서 다른 태블릿이나 설치한 앱으로 옮길 수 있어요. 파일은 다운로드 폴더에 저장돼요.</p><div class="row"><button class="sub" id="out">파일로 저장하기</button><button class="sub" id="in">파일에서 가져오기</button><input type="file" id="pick" accept=".json,application/json" hidden></div><div id="mv" aria-live="polite"></div>`;
   screen(topbar('부모님 화면') + `<div class="par2 ${pk}"><div class="tabs">${view === 'set' ? '' : IDS.map(k => `<button data-p="${k}" aria-pressed="${k === pk}">${KIDS[k].name}</button>`).join('')}<span class="sp"></span><div class="tabs vw">${[['cal', '학습 달력'], ['type', '유형 분석'], ['miss', '틀린 문제'], ['set', '설정']].map(([v, t]) => `<button data-v="${v}" aria-pressed="${v === view}">${t}</button>`).join('')}</div></div>${{ cal: calView, type: typeView, miss: missView, set: setView }[view]()}</div>`);
   on('[data-v]', e => { view = e.dataset.v; parent(); }); on('[data-mon]', e => { const [y, m] = mon.split('-').map(Number); mon = day(new Date(y, m - 1 + +e.dataset.mon, 1)).slice(0, 7); again(); }); on('[data-day]', e => { pick = e.dataset.day; again(); if (innerWidth < 901) $('.dayb').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
   on('[data-more]', e => solve(pk, { list: Array.from({ length: 5 }, () => ({ id: e.dataset.more, seed: newSeed(), max: st.set.max })), i: 0, tries: 0, wrong: [], sim: null, got: 0, first: 0 }));
-  if (view === 'set') {
+  if (view === 'set') { netBox($('#net'));
   on('#chpin', () => { const b = $('#pinbox'), ask = () => pad4(b, '새 비밀번호 네 자리', w => { pad4(b, '한 번 더 눌러 주세요', w2 => { if (w2 !== w) { ask(); return ''; } st.set.pin = w; save(); again(); $('#pinbox').innerHTML = '<p class="moved">비밀번호를 바꿨어요. 이 태블릿에만 적용돼요.</p>'; return ''; }); return ''; }); ask(); b.scrollIntoView({ block: 'nearest' }); });
   on('#out', () => { const o = JSON.parse(JSON.stringify(st)); delete o.set.pin; const u = URL.createObjectURL(new Blob([JSON.stringify({ app: 'mathbook', saved: day(), data: o }, (x, v) => x === 'pic' ? null : v)], { type: 'application/json' })), l = document.createElement('a'); l.href = u; l.download = `mathbook-${day()}.json`; document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 20000); $('#mv').innerHTML = '<p class="moved">기록 파일을 저장했어요. 옮길 곳의 부모님 화면에서 ‘파일에서 가져오기’를 눌러 주세요.</p>'; });
   on('#in', () => $('#pick').click()); $('#pick').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; let n = null; try { n = f.size < 2e7 ? clean(JSON.parse(await f.text())) : null; } catch (x) { } if (!$('#mv')) return;
@@ -253,6 +292,7 @@ ${none.length ? `<h2>아직 안 푼 유형 <small>${none.length}가지</small></
   on('[data-d]', e => { const k = e.dataset.k; st.set.n[k] = Math.min(40, Math.max(5, st.set.n[k] + +e.dataset.d)); redo(k); }); on('[data-snd]', e => { st.set.snd = +e.dataset.snd; Sfx.on = !!st.set.snd; save(); again(); Sfx.ok('yeonwoo'); }); on('[data-t]', e => { st.set.term = +e.dataset.t; redo('yeonwoo'); }); on('[data-x]', e => { st.set.max = +e.dataset.x; redo('rinwoo'); });
   app.querySelectorAll('details').forEach(d => d.addEventListener('toggle', () => { const b = d.querySelector('.d'); if (!d.open || b.innerHTML) return; const l = miss[+d.dataset.m], p = make(l[1], l[2], l[3]); b.innerHTML = `${p.f ? `<div class="fig">${p.f}</div>` : ''}<p>쓴 답 <span class="mine">${l[5].map(rich).join(', ')}</span></p><p>정답 <b>${showAns(p.a)}</b></p>${showAns(p.a) ? '' : p.a.opts[p.a.v]}<ol>${p.s.map(x => `<li>${rich(x)}</li>`).join('')}</ol>`; }));
 }
-newer().then(() => { settle(); home(); });
+newer().then(() => { settle(); home(); Net.start(k => st.kids[k], tidy); joining(); });
+addEventListener('hashchange', joining);
 /* 검사용 */ window.__mb = { get st() { return st; }, make, solve, save };
 })();

@@ -3,6 +3,7 @@
 import json, os, re, subprocess, sys, time, unicodedata, difflib
 import numpy as np, soundfile as sf, torch
 from qwen_tts import Qwen3TTSModel
+from scipy.signal import resample_poly
 from faster_whisper import WhisperModel
 me, parts = int(sys.argv[1]), int(sys.argv[2]); out = 'math/voice'; os.makedirs(out, exist_ok=True)
 todo = [x for x in json.load(open('android/tools/math-voice.json')) if not os.path.exists(f'{out}/{x[0]}.mp3')]
@@ -27,7 +28,7 @@ def trim(x, sr):
     if not len(on): return x[:0]
     x = x[max(0, on[0] * f - int(.03 * sr)):(on[-1] + 1) * f + int(.07 * sr)].copy(); n = int(.012 * sr); x[:n] *= np.linspace(0, 1, n); x[-n * 3:] *= np.linspace(1, 0, n * 3); return x
 subprocess.run('ffmpeg -v error -y -i voice/gd/821ff3fa04.mp3 -i voice/gd/9ebd9dfe05.mp3 -filter_complex [0][1]concat=n=2:v=0:a=1 /tmp/ref.wav', shell=True, check=True)
-torch.set_num_threads(os.cpu_count()); m = Qwen3TTSModel.from_pretrained('Qwen/Qwen3-TTS-12Hz-0.6B-Base', device_map='cpu', dtype=torch.float32)
+torch.set_num_threads(os.cpu_count()); m = Qwen3TTSModel.from_pretrained(os.environ.get('TTS', 'Qwen/Qwen3-TTS-12Hz-0.6B-Base'), device_map='cpu', dtype=torch.float32)
 p = m.create_voice_clone_prompt(ref_audio='/tmp/ref.wav', ref_text='세발자전거 네 대의 바퀴는 모두 몇 개일까요? 개미 같은 곤충의 다리는 모두 몇 개일까요?')
 ear = WhisperModel('small', device='cpu', compute_type='int8'); best = {}; t0 = time.time(); work = todo
 for turn in range(4):
@@ -36,7 +37,7 @@ for turn in range(4):
         for (k, t), x in zip(b, w):
             x = trim(np.asarray(x, dtype=np.float32), sr); n = len(re.sub(r'\W', '', t)); d = len(x) / sr
             if d < .12: continue
-            sf.write('/tmp/a.wav', np.concatenate([np.zeros(sr // 3, np.float32), x, np.zeros(sr // 3, np.float32)]), sr); h = ''.join(s.text for s in ear.transcribe('/tmp/a.wav', language='ko', beam_size=3, condition_on_previous_text=False)[0]); q = like(h, t) - (.35 if d > n * .32 + .75 or d < n * .085 else 0)
+            y = resample_poly(np.concatenate([np.zeros(sr // 3, np.float32), x, np.zeros(sr // 3, np.float32)]), 2, 3).astype(np.float32); h = ''.join(s.text for s in ear.transcribe(y, language='ko', beam_size=3, condition_on_previous_text=False)[0]); q = like(h, t) - (.35 if d > n * .32 + .75 or d < n * .085 else 0)
             if k not in best or q > best[k][0]: best[k] = (q, x, h.strip(), t, d)
         print(turn, i + len(b), len(work), '%.0f초' % (time.time() - t0), flush=True)
         if time.time() - t0 > 75 * 60: break

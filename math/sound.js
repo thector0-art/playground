@@ -15,7 +15,10 @@ window.Sfx = (() => {
   };
   const play = f => { if (!S.on || !wake()) return 0; const t = ctx.currentTime + .02; return f(t); };
   /* 돌려주는 값은 소리가 이어지는 초. 읽어 주기는 그만큼 기다렸다가 시작한다 */
-  S.ok = k => play(t => { const v = V[k]; v.ok.forEach(([d, m], i) => note(t + d, m, v.len, .5 + i * .05, v.p)); return .75; });
+  S.ok = (k, run) => play(t => { const v = V[k], n = Math.min(10, run || 1), up = Math.min(7, n - 1); v.ok.forEach(([d, m], i) => note(t + d, m + up, v.len, .5 + i * .05, v.p)); if (n < 3) return .75;
+    /* 이어서 맞힐수록 음이 높아지고, 3문제부터는 반짝이는 꼬리가 붙는다 */ const e = .42, k2 = n >= 5 ? 7 : 4; for (let i = 0; i < k2; i++) note(t + e + i * .055, 84 + up + [0, 4, 7, 12, 16, 19, 24][i], .5, .22, BELL); if (n >= 5) { note(t + e, 48 + up, .7, .5, SOFT); note(t + e, 60 + up, .7, .3, SOFT); } return n >= 5 ? 1.15 : .95; });
+  S.coin = i => play(t => { note(t, 88 + (i || 0) * 2, .1, .16, BELL); return 0; });
+  S.rank = n => play(t => { (n === 1 ? [[0, 72], [.14, 72], [.28, 72], [.42, 79], [.72, 76], [.86, 79], [1, 84]] : [[0, 72], [.16, 76], [.32, 79]]).forEach(([d, m]) => { note(t + d, m, .6, .34, XYLO); note(t + d, m - 12, .5, .22, SOFT); }); return n === 1 ? 1.5 : .8; });
   /* 틀렸을 때는 혼내는 소리 대신 부드럽게 갸우뚱하는 두 음 */
   S.hint = k => play(t => { const b = k === 'siwoo' ? 62 : 67; note(t, b, .28, .6, SOFT, b + .6); note(t + .2, b - 4, .42, .6, SOFT, b - 4.6); return .6; });
   S.no = k => play(t => { const b = k === 'siwoo' ? 60 : 65; note(t, b, .26, .55, SOFT); note(t + .18, b - 2, .26, .55, SOFT); note(t + .36, b - 5, .5, .55, SOFT, b - 5.4); return .85; });

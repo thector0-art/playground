@@ -34,7 +34,9 @@ const answer = (k, right) => run(`(()=>{const s=__mb.st.kids.${k}.day,c=s.sim||s
   else for(const d of String(${right}?a.v:(a.v==3?4:3)))C('[data-n="'+d+'"]');
   const o=document.querySelector('#ok');if(o)o.click()})()`);
 await open(); await shot('home');
-say(!/INTERNET|RECORD_AUDIO/.test(adb('shell', 'dumpsys', 'package', PKG).toString()), '인터넷, 마이크 권한 없음');
+const perm = adb('shell', 'dumpsys', 'package', PKG).toString(); say(!/RECORD_AUDIO/.test(perm) && /INTERNET/.test(perm), '마이크 권한 없음, 인터넷 권한 있음(기록 모으기용)');
+console.log('기록 모으기 주소: ' + await run(`fetch('https://api.github.com/zen',{headers:{'X-GitHub-Api-Version':'2022-11-28'}}).then(r=>'닿음 '+r.status).catch(e=>'안 닿음 '+e)`));
+await run(`Object.assign(__mb.st.kids.siwoo.look,{ride:'rocket'});Object.assign(__mb.st.kids.yeonwoo.look,{ride:'bike'});Object.assign(__mb.st.kids.rinwoo.look,{ride:'swing'});__mb.save()`);
 console.log('목소리: ' + await run('JSON.stringify(speechSynthesis.getVoices().map(v=>v.name))'));
 console.log('읽어 주기: ' + await run(`new Promise(r=>{const u=new SpeechSynthesisUtterance('안녕, 같이 풀자');u.lang='ko-KR';u.onend=()=>r('끝까지 읽음');u.onerror=e=>r('오류 '+e.error);speechSynthesis.speak(u);setTimeout(()=>r('시간 넘음'),20000)})`));
 adb('shell', 'cmd', 'connectivity', 'airplane-mode', 'enable'); await wait(2000);      // 문제 풀기는 인터넷 없이
@@ -43,14 +45,16 @@ for (const k of ['siwoo', 'yeonwoo', 'rinwoo']) {
   await run(`document.querySelector('#start').click()`); await wait(7000); await wait(8000); await shot(k);
   say(await run(`!!document.querySelector('.buddy canvas')&&!!document.querySelector('.solve .scene, .scene')&&document.documentElement.scrollWidth<=innerWidth`), `${k} 풀이 화면에 캐릭터와 배경`);
   const fps = await run(`new Promise(r=>{let n=0,t=performance.now();(function f(){n++;performance.now()-t<3000?requestAnimationFrame(f):r(Math.round(n/3))})()})`); console.log(`  1초에 ${fps}번 그림 (가상 기기라 참고만)`);
+  if (k !== 'siwoo') say(await run(`Say.play(['맞았어요.','3 + 4 = 7'],0)`) === true, `${k} 선생님 목소리`);
   const p0 = await run(`__mb.st.kids.${k}.pts`);
   await answer(k, true); await wait(1500); await run(`document.querySelector('#nx').click()`); await wait(800);
   await answer(k, false); await wait(2500); if (k === 'rinwoo') await shot('hint');
   await answer(k, true); await wait(1000); await run(`document.querySelector('#nx').click()`); await wait(800);
   const [p, i] = await run(`[__mb.st.kids.${k}.pts,__mb.st.kids.${k}.day.i]`) || []; say(i === 2 && p > p0, `${k} 두 문제 풀기 (${p}점)`);
+  if (k === 'yeonwoo') { await run(`(()=>{const s=__mb.st.kids.yeonwoo.day;s.i=s.list.length-1;__mb.solve('yeonwoo',s,1)})()`); await wait(2000); await answer(k, true); await wait(1000); await run(`document.querySelector('#nx').click()`); await wait(6000); await shot('rank'); say(await run(`document.querySelectorAll('#rank li').length`) === 3, '다 풀면 점수 순위'); await run(`__mb.st.kids.yeonwoo.day.i=2;__mb.save()`); }
   await run(`document.querySelector('.back').click()`); await wait(700); await run(`document.querySelector('.back').click()`); await wait(1500);
 }
-await run(`document.querySelector('.par').click()`); await wait(1500); await run(`document.querySelector('#out').click()`); await wait(3000);
+await run(`document.querySelector('.pg').click()`); await wait(800); for (let i = 0; i < 4; i++) { await run(`document.querySelector('[data-pn="0"]').click()`); await wait(200); } await wait(1000); await run(`document.querySelector('[data-v=set]').click()`); await wait(1200); await run(`document.querySelector('#out').click()`); await wait(3000);
 say(/mathbook-.*json/.test(adb('shell', 'find', '/sdcard/Download', '/sdcard/Documents', '-name', '*mathbook*').toString()), '기록 파일 저장 ' + adb('shell', 'find', '/sdcard/Download', '/sdcard/Documents', '-name', '*mathbook*').toString().trim());
 // 저장한 파일을 안드로이드 파일 고르기로 다시 가져와요
 await run(`__mb.st.kids.siwoo.pts=0;__mb.save();document.querySelector('#pick').click()`); await wait(6000);
