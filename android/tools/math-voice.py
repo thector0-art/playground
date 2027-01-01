@@ -30,14 +30,21 @@ def trim(x, sr):
 subprocess.run('ffmpeg -v error -y -i voice/gd/821ff3fa04.mp3 -i voice/gd/9ebd9dfe05.mp3 -filter_complex [0][1]concat=n=2:v=0:a=1 /tmp/ref.wav', shell=True, check=True)
 torch.set_num_threads(os.cpu_count()); m = Qwen3TTSModel.from_pretrained(os.environ.get('TTS', 'Qwen/Qwen3-TTS-12Hz-0.6B-Base'), device_map='cpu', dtype=torch.bfloat16 if os.environ.get('BF16') else torch.float32)
 p = m.create_voice_clone_prompt(ref_audio='/tmp/ref.wav', ref_text='세발자전거 네 대의 바퀴는 모두 몇 개일까요? 개미 같은 곤충의 다리는 모두 몇 개일까요?')
-def save():
+done = set(); last = [time.time()]
+def save(low=0):
     for k, (q, x, h, t, d) in best.items():
+        if q < low or (k, q) in done: continue
+        done.add((k, q))
         x = np.clip(x * min(6, .1 / max(1e-4, float(np.sqrt(np.mean(x ** 2))))), -.97, .97); sf.write('/tmp/a.wav', x, sr); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', '/tmp/a.wav', '-ac', '1', '-ar', '24000', '-b:a', '40k', f'{out}/{k}.mp3'], check=True)
+    # 중간에 멈춰도 만든 것이 남게 4분마다 올린다
+    if os.environ.get('GITHUB_ACTIONS') and time.time() - last[0] > 240:
+        last[0] = time.time(); b = os.environ['GITHUB_REF_NAME']
+        subprocess.run(f'git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"; git add math/voice; git commit -q -m "수학 공책 목소리 {me[0]}"; for i in 1 2 3 4 5; do git pull -q --rebase origin {b} && git push -q origin HEAD:{b} && break; sleep $((RANDOM % 9 + 2)); done', shell=True, executable='/bin/bash')
 ear = WhisperModel('small', device='cpu', compute_type='int8'); best = {}; t0 = time.time(); work = todo
 for turn in range(4):
     i = 0
     while i < len(work):
-        n = 24 if len(work[i][1]) < 14 else 10; b = work[i:i + n]; i += n  # 긴 말은 조금씩 (메모리)
+        n = 12 if len(work[i][1]) < 12 else 6; b = work[i:i + n]; i += n  # 긴 말은 조금씩 (메모리)
         w, sr = m.generate_voice_clone(text=[t for _, t in b], language=['Korean'] * len(b), voice_clone_prompt=p, max_new_tokens=int(18 + max(len(re.sub(r'\W', '', t)) for _, t in b) * 3.4))
         for (k, t), x in zip(b, w):
             x = trim(np.asarray(x, dtype=np.float32), sr); n = len(re.sub(r'\W', '', t)); d = len(x) / sr
@@ -45,6 +52,7 @@ for turn in range(4):
             y = resample_poly(np.concatenate([np.zeros(sr // 3, np.float32), x, np.zeros(sr // 3, np.float32)]), 2, 3).astype(np.float32); h = ''.join(s.text for s in ear.transcribe(y, language='ko', beam_size=3, condition_on_previous_text=False)[0]); q = like(h, t) - (.35 if d > n * .32 + .75 or d < n * .085 else 0)
             if k not in best or q > best[k][0]: best[k] = (q, x, h.strip(), t, d)
         print(turn, i, len(work), '%.0f초' % (time.time() - t0), flush=True)
+        save(.9)
         if time.time() - t0 > 75 * 60: break
     work = [x for x in todo if x[0] not in best or best[x[0]][0] < (.86 if len(x[1]) > 4 else .7)]; print('다시', len(work), flush=True)
     if not work or time.time() - t0 > 60 * 60: break
