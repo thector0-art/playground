@@ -43,6 +43,7 @@
   input[type=text], input[type=password], input[type=url] { width: 100%; min-height: 48px; border: 2px solid #dccfbf; border-radius: 14px; padding: 8px 12px; background: #fff; font-size: 18px; }
   .who { display: grid; grid-template-columns: 58px 1fr auto; gap: 8px; align-items: end; margin-bottom: 10px; } .who label { margin: 0 0 2px; font-size: 15px; } .who .face { width: 58px; font-size: 26px; padding: 0; box-shadow: none; border: 2px solid #dccfbf; border-radius: 14px; }
   .acts { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; } .go { background: #2f7a3b; color: #fff; } .bad { color: #a8321f; }
+  details { margin-top: 24px; border-top: 2px solid #eadfcd; padding-top: 12px; } summary { cursor: pointer; min-height: 44px; display: list-item; line-height: 44px; font-size: 17px; color: var(--soft); }
   .say { min-height: 24px; margin: 10px 0 0; font-size: 17px; } .code { user-select: all; overflow-wrap: anywhere; background: #fff; border-radius: 12px; padding: 10px; font: 15px/1.4 ui-monospace, monospace; }
   @media (max-width: 480px) { .panel { padding: 16px 12px; } .two button { padding: 8px 14px; font-size: 17px; } .rows li { grid-template-columns: 38px 38px minmax(0, 1fr) auto; font-size: 19px; padding-right: 10px; } .rows li.first { font-size: 22px; } }
   .hold { position: relative; overflow: hidden; touch-action: manipulation; user-select: none; -webkit-user-select: none; } .hold::after { content: ''; position: absolute; inset: auto auto 0 0; height: 5px; width: 0; background: #2f7a3b; } .hold.on::after { width: 100%; transition: width 1s linear; }
@@ -77,9 +78,15 @@
     <div class="acts"><button id="more" type="button">＋ 선수 더하기</button><button class="go" id="saveWho" type="button">별명 저장</button></div>
     <p class="say" id="whoSay" role="status"></p>
 
+    <h3>모든 태블릿 등수</h3>
+    <p class="note" id="net"></p>
+    <div class="acts" id="netGo"><a class="home" href="../play/index.html">🔒 부모님 화면 열기</a></div>
+
+    <details id="kin">
+    <summary>친척 집과도 등수를 함께 보기 (안 쓰면 비워 두세요)</summary>
+    <p class="note">점수 서버를 따로 만든 집만 써요. 우리 집 태블릿끼리 보는 데는 필요 없어요.</p>
     <div id="off">
-      <h3>이 기기 연결하기</h3>
-      <p class="note">연결하기 전에는 이 기기에서 한 점수끼리만 등수가 나와요.</p>
+      <h3>점수 서버에 연결하기</h3>
       <div id="urlBox"><label for="url">점수 서버 주소</label><input id="url" type="url" placeholder="https://playground-rank.○○○.workers.dev" autocomplete="off"></div>
       <label for="pass">부모님 비밀번호</label><input id="pass" type="password" autocomplete="off">
       <div class="acts"><button class="go" id="link" type="button">우리 집 기기로 연결</button></div>
@@ -103,13 +110,16 @@
       <p class="note">이 기기만 등수판에서 빠져요. 게임 기록은 그대로예요.</p>
       <div class="acts"><button id="leave" type="button">이 기기 연결 끊기</button></div>
     </div>
+    </details>
   </section>
 </main>
+<script src="../play/play.js"></script>
+<script src="../play/net.js"></script>
 <script src="score.js"></script>
 <script>
 (function () {
   'use strict';
-  const R = window.PGRank, $ = id => document.getElementById(id), FACES = ['🚀', '🤖', '🌸', '⚡', '🦖', '🐰', '🐯', '🦄', '🐳', '🍓', '⭐', '🐸', '🐼', '🦊', '👑', '🎀'];
+  const R = window.PGRank, P = window.PGPlay, Net = window.PGNet, $ = id => document.getElementById(id), FACES = ['🚀', '🤖', '🌸', '⚡', '🦖', '🐰', '🐯', '🦄', '🐳', '🍓', '⭐', '🐸', '🐼', '🦊', '👑', '🎀'];
   const el = (t, c, s) => { const n = document.createElement(t); if (c) n.className = c; if (s != null) n.textContent = s; return n; };
   const ERR = { pass: '비밀번호나 초대 코드가 맞지 않아요.', wait: '여러 번 틀려서 잠시 잠겼어요. 다음 정각이 지나면 다시 해 주세요.', offline: '서버에 닿지 않아요. 인터넷과 주소를 확인해 주세요.', noserver: '점수 서버 주소를 넣어 주세요.', full: '더 넣을 수 없어요. 자리가 꽉 찼어요.', nopass: '서버의 PARENT_PASS가 비었거나 8자보다 짧아요.', nodb: '서버에 데이터베이스(DB)가 연결되지 않았어요.', gone: '없어진 집의 초대예요. 새 링크를 받아 주세요.', device: '연결이 끊겼어요. 다시 연결해 주세요.' };
   const why = e => ERR[e.message] || '잠시 뒤에 다시 해 주세요. (' + e.message + ')';
@@ -131,9 +141,11 @@
     if (!rows.length) $('rows').firstChild.style.display = 'block';
     $('unit').textContent = R.GAMES.find(g => g.id === game).unit;
     const wait = Object.keys(s.queue).length;
-    $('state').textContent = !s.token ? '지금은 이 기기에서 한 점수만 보여요.' : s.lost ? '등수판 연결이 끊겼어요. 부모님 설정에서 다시 연결해 주세요.' : sync === 'no' ? '인터넷이 안 돼서 저번에 받은 등수를 보여 줘요.' + (wait ? ' 새 점수는 나중에 보낼게요.' : '') : sync === 'ing' ? '새 점수를 가져오고 있어요.' : '';
+    $('state').textContent = !s.token ? (!Net.linked() ? '지금은 이 기기에서 한 점수만 보여요.' : sync === 'no' ? '인터넷이 안 돼서 저번에 받은 등수를 보여 줘요. 새 점수는 나중에 올릴게요.' : sync === 'ing' ? '다른 태블릿의 점수를 가져오고 있어요.' : '모든 태블릿의 점수를 함께 보여 줘요.') : s.lost ? '등수판 연결이 끊겼어요. 부모님 설정에서 다시 연결해 주세요.' : sync === 'no' ? '인터넷이 안 돼서 저번에 받은 등수를 보여 줘요.' + (wait ? ' 새 점수는 나중에 보낼게요.' : '') : sync === 'ing' ? '새 점수를 가져오고 있어요.' : '';
   }
-  async function refresh() { if (!R.load().token) return draw(); sync = 'ing'; draw(); sync = await R.sync() ? 'ok' : 'no'; draw(); }
+  async function refresh() {
+    if (!R.load().token) { if (!Net.linked()) return draw(); if (sync !== 'ok') { sync = 'ing'; draw(); } Net.rank(); await Net.flush(); await Net.pull(); sync = Net.state() ? 'no' : 'ok'; draw(); if (!$('set').hidden) net(); return; }
+    sync = 'ing'; draw(); sync = await R.sync() ? 'ok' : 'no'; draw(); }
 
   $('hear').onclick = () => {
     const syn = window.speechSynthesis; if (!syn) return; const again = syn.speaking; syn.cancel(); if (again) return;
@@ -148,29 +160,35 @@
   $('open').addEventListener('pointerdown', () => { $('open').classList.add('on'); hold = setTimeout(openSet, 1000); }); for (const k of ['pointerup', 'pointerleave', 'pointercancel']) $('open').addEventListener(k, stop);
   $('open').addEventListener('contextmenu', e => e.preventDefault()); $('open').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.repeat) openSet(); });
   let edits = [];
+  const net = () => {
+    const on = Net.linked(), bad = on && /key|deny/.test(Net.state());
+    $('net').textContent = bad ? '연결 열쇠가 맞지 않아요. 부모님 화면의 설정에서 다시 연결해 주세요.' : on ? '✅ 저절로 연결돼 있어요. 여기에 넣으실 것은 없어요. 태블릿마다 아이 이름을 골라 놀면 점수가 모여요.' : '아직 이 기기에서 한 점수끼리만 보여요. 부모님 화면의 설정에서 태블릿 기록 모으기를 연결하면 등수도 함께 나와요.'; $('netGo').hidden = on && !bad;
+  };
   function settings() {
     const s = R.load(); edits = s.players.map(p => ({ ...p })); drawWho();
-    const on = !!s.token && !s.lost; $('off').hidden = on; $('on').hidden = !on; $('hostOnly').hidden = s.house !== 'home'; $('urlBox').hidden = !!R.SERVER; $('url').value = s.server || R.SERVER;
+    net(); const on = !!s.token && !s.lost; $('kin').open = !!s.token; $('off').hidden = on; $('on').hidden = !on; $('hostOnly').hidden = s.house !== 'home'; $('urlBox').hidden = !!R.SERVER; $('url').value = s.server || R.SERVER;
   }
   function drawWho() {
     $('who').replaceChildren(...edits.map((p, i) => {
       const row = el('div', 'who'), f = el('button', 'face', p.face), box = el('div'), lab = el('label', '', p.kid ? R.KID[p.kid] + '의 별명' : '별명'), inp = el('input'), del = el('button', 'bad', '빼기');
       f.type = del.type = 'button'; f.setAttribute('aria-label', '얼굴 바꾸기'); f.onclick = () => { p.face = FACES[(FACES.indexOf(p.face) + 1) % FACES.length]; f.textContent = p.face; };
       inp.type = 'text'; inp.maxLength = 8; inp.value = p.nick; inp.id = 'nick' + i; lab.htmlFor = inp.id; inp.oninput = () => { p.nick = inp.value; };
-      let sure = false; del.onclick = async () => { if (!sure) { sure = true; del.textContent = '점수도 지워요'; setTimeout(() => { sure = false; del.textContent = '빼기'; }, 4000); return; } await remove(p); };
-      box.append(lab, inp); row.append(f, box, del); return row;
+      let sure = false; del.onclick = async () => { if (!sure) { sure = true; del.textContent = Net.linked() ? '모든 태블릿에서 지워요' : '점수도 지워요'; setTimeout(() => { sure = false; del.textContent = '빼기'; }, 4000); return; } await remove(p); };
+      box.append(lab, inp); row.append(f, box); if (!(p.kid && Net.linked())) row.append(del); return row;   // 삼남매 자리는 모든 태블릿이 함께 쓰니 빼지 않는다
     })); $('more').hidden = edits.length >= 8;
   }
   async function remove(p) {
     const s = R.load();
     if (s.token && s.players.some(q => q.key === p.key)) { try { await R.call('/remove-player', { key: p.key }); } catch (e) { $('whoSay').textContent = why(e); return; } }
-    R.edit(t => { t.players = t.players.filter(q => q.key !== p.key); for (const w in t.weeks) for (const g in t.weeks[w]) delete t.weeks[w][g][p.key]; for (const g in t.best) delete t.best[g][p.key]; for (const k in t.queue) if (t.queue[k].key === p.key) delete t.queue[k]; });
+    R.edit(t => { t.gone[p.key] = Date.now(); t.players = t.players.filter(q => q.key !== p.key); for (const w in t.weeks) for (const g in t.weeks[w]) delete t.weeks[w][g][p.key]; for (const g in t.best) delete t.best[g][p.key]; for (const k in t.queue) if (t.queue[k].key === p.key) delete t.queue[k]; });
     edits = edits.filter(q => q !== p); drawWho(); $('whoSay').textContent = '뺐어요.'; refresh();
   }
   $('more').onclick = () => { edits.push({ key: 'p' + Math.random().toString(36).slice(2, 10), nick: '', face: FACES[(edits.length * 3 + 3) % FACES.length] }); drawWho(); const i = document.querySelectorAll('#who input'); i[i.length - 1].focus(); };
   $('saveWho').onclick = async () => {
     edits.forEach(p => { p.nick = p.nick.replace(/[<>&"'`\\]/g, '').trim(); }); if (edits.some(p => !p.nick)) { $('whoSay').textContent = '별명이 빈 칸이 있어요.'; return; }
     if (edits.some(p => Object.values(R.KID).some(n => p.nick.includes(n)))) { $('whoSay').textContent = '진짜 이름 대신 별명을 넣어 주세요.'; return; }
+    const old = R.load().players, same = p => old.some(q => q.key === p.key && q.nick === p.nick && q.face === p.face);
+    edits.forEach(p => { if (!same(p)) p.nat = Date.now(); });   // 가장 나중에 고친 별명이 모든 태블릿에 쓰인다
     R.edit(t => { t.players = edits.map(p => ({ ...p })); t.dirty = true; }); $('whoSay').textContent = '저장했어요.'; await refresh(); if (sync === 'no') $('whoSay').textContent = '이 기기에 저장했어요. 인터넷이 되면 등수판에도 보낼게요.';
   };
 
@@ -212,7 +230,7 @@
   let sureLeave = false; $('leave').onclick = () => { if (!sureLeave) { sureLeave = true; $('leave').textContent = '한 번 더 누르면 끊어요'; setTimeout(() => { sureLeave = false; $('leave').textContent = '이 기기 연결 끊기'; }, 4000); return; } R.edit(t => { t.token = ''; t.board = null; t.lost = false; t.house = t.house === 'home' ? '' : t.house; }); sync = ''; settings(); draw(); };
 
   addEventListener('pgrank', draw); document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); }); setInterval(() => { if (!document.hidden) refresh(); }, 60000);
-  draw(); refresh(); fromHash();
+  draw(); Net.start(P.read, null, true).then(refresh); fromHash();
 })();
 </script>
 </body>

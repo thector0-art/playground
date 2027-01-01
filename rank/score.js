@@ -1,5 +1,6 @@
 // 슈연린팜 놀이터 점수판: 게임이 PGRank.add('darts', 320, {kid:'siwoo'})처럼 부르면
-//  1) 이 기기에 이번 주 점수와 최고 기록을 남기고  2) 점수 서버가 연결돼 있으면 보내요.
+//  1) 이 기기에 이번 주 점수와 최고 기록을 남기고  2) 놀이 기록 모으기(play/net.js)가 연결돼 있으면 모든 태블릿의 점수를 합쳐 보여 줘요.
+//  친척 집과 함께 보는 점수 서버(rank-server)는 따로 켠 집만 써요.
 // 서버나 인터넷이 없어도 게임은 그대로 되고, 못 보낸 점수는 모아 두었다가 다음에 보내요.
 (function () {
   'use strict';
@@ -23,12 +24,12 @@
   const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
   function load() {
     let s = {}; try { s = obj(JSON.parse(localStorage.getItem(KEY))); } catch (e) {}
-    return { server: '', token: '', house: '', lost: false, last: '', dirty: false, board: null, ...s, players: Array.isArray(s.players) ? s.players : FIRST.map(p => ({ ...p })), weeks: obj(s.weeks), best: obj(s.best), queue: obj(s.queue) };
+    return { server: '', token: '', house: '', lost: false, last: '', dirty: false, board: null, ...s, players: Array.isArray(s.players) ? s.players : FIRST.map(p => ({ ...p })), weeks: obj(s.weeks), best: obj(s.best), queue: obj(s.queue), gone: obj(s.gone) };
   }
   function edit(f) {   // 다른 탭과 섞이지 않게, 바꿀 때마다 새로 읽고 바로 적는다
     const s = load(), r = f(s), now = Date.now(), keep = [weekOf(now), weekOf(now - 7 * DAY)];
     for (const w in s.weeks) if (!keep.includes(w)) delete s.weeks[w];
-    try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} return r;
+    try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} if (window.PGNet) PGNet.rank(); return r;   // 모으기가 연결돼 있으면 잠시 뒤에 올라간다
   }
   const serverOf = s => s.server || SERVER;
 
@@ -47,6 +48,27 @@
     });
   }
 
+  // ---------- 다른 태블릿의 점수 (play/net.js가 깃허브에서 받아 둔 것). 아는 모양만 골라 쓴다 ----------
+  const json = k => { try { return obj(JSON.parse(localStorage.getItem(k))); } catch (e) { return {}; } };
+  const num = v => Number.isFinite(v) && v > 0 ? v : 0, KEYS = /^[a-z0-9]{1,10}$/, linked = () => !!json('pg.net').token;
+  const others = () => linked() ? Object.values(json('pg.rank.net')).map(x => obj(obj(x).doc)) : [];
+  // 별명을 고친 때. 예전 판에서 고친 것은 때를 모르니 처음 별명보다만 새것으로 친다
+  const natOf = p => num(p.nat) || (FIRST.some(f => f.key === p.key && f.nick === p.nick && f.face === p.face) ? 0 : 1);
+  function mix() {   // 다른 태블릿에서 더하거나 고치거나 뺀 선수를 이 기기에도
+    const s = load(); if (s.token) return; const gone = { ...s.gone }, P = new Map(s.players.map(p => [p.key, p])), was = JSON.stringify([s.players, s.gone]);
+    for (const d of others()) {
+      for (const k in obj(d.gone)) if (KEYS.test(k) && num(d.gone[k]) > (gone[k] || 0)) gone[k] = num(d.gone[k]);
+      for (const q of Array.isArray(d.players) ? d.players : []) {
+        if (!q || !KEYS.test(q.key) || typeof q.nick !== 'string' || typeof q.face !== 'string') continue;
+        const n = { key: q.key, nick: q.nick.slice(0, 8), face: q.face.slice(0, 8) }, f = FIRST.find(x => x.key === q.key), nat = natOf({ ...n, nat: q.nat }), o = P.get(q.key), a = o ? natOf(o) : -1;
+        if (nat > a || (nat === a && n.nick > o.nick)) P.set(q.key, { ...n, ...(f ? { kid: f.kid } : {}), ...(nat > 1 ? { nat } : {}) });
+      }
+    }
+    const players = [...P.values()].filter(p => !(gone[p.key] > natOf(p))); if (JSON.stringify([players, gone]) === was) return;
+    edit(t => { t.players = players; t.gone = gone; });
+  }
+  addEventListener('pgranknet', () => { mix(); dispatchEvent(new Event('pgrank')); });
+
   // ---------- 등수 계산: 서버 점수와 이 기기 점수를 합쳐서 ----------
   function table(which) {   // which: 'now' 이번 주, 'before' 지난주, 'best' 최고 기록
     const s = load(), now = Date.now(), w = weekOf(which === 'before' ? now - 7 * DAY : now), B = s.token && s.board, out = {}, who = {};
@@ -58,6 +80,10 @@
     s.players.forEach(p => { who[mine(p.key)] = { id: mine(p.key), nick: p.nick, face: p.face, kid: p.kid, mine: true }; });
     if (which === 'best') for (const g in s.best) for (const k in s.best[g]) add(g, mine(k), s.best[g][k]);
     else for (const g in obj(s.weeks[w])) for (const k in s.weeks[w][g]) add(g, mine(k), s.weeks[w][g][k].score, s.weeks[w][g][k].at);
+    if (!s.token) for (const d of others()) {
+      const g0 = obj(which === 'best' ? d.best : obj(d.weeks)[w]);
+      for (const { id: g } of GAMES) for (const k in obj(g0[g])) { const v = g0[g][k], n = num(which === 'best' ? v : obj(v).score); if (n) add(g, mine(k), n, num(obj(v).at)); }
+    }
     const res = {};
     for (const g in out) {
       const rows = Object.keys(out[g]).filter(id => who[id]).map(id => ({ ...who[id], ...out[g][id] })).sort((a, b) => b.score - a.score || a.at - b.at);
@@ -153,7 +179,8 @@ a{background:#ffd95e}.x{background:none;padding:4px 10px;color:#7a6a60}`;
     } catch (e) { console.warn('점수판', e); }   // 점수판 때문에 게임이 멈추면 안 된다
   }
 
-  window.PGRank = { add, table, sync, join, call, load, edit, weekOf, nameOf, GAMES, KID, SERVER };
+  window.PGRank = { add, table, sync, join, call, load, edit, mix, linked, weekOf, nameOf, GAMES, KID, SERVER };
   addEventListener('online', () => sync()); addEventListener('pagehide', () => { if (Object.keys(load().queue).length) sync(true); });
   if (Object.keys(load().queue).length) setTimeout(sync, 1500);
+  mix();
 })();

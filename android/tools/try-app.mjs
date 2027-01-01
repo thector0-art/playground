@@ -90,6 +90,14 @@ for (const [id, want] of [['yeonwoo', 1], ['guest', 1]]) {
   if (n !== want || !seen) bad++;
   note(`놀이 기록 ${id}: 연우 문제 ${n}개, 부모님 화면 ${seen ? '나옴' : '안 나옴'}`); shot('70-play-' + id);
 }
+// 이번 주 등수: 다른 태블릿에서 받아 둔 점수가 인터넷 없이도 이 기기 점수와 함께 나와야 해요 (열쇠는 가짜)
+await run(`(()=>{const d=new Date(Date.now()+9*36e5),w=new Date(d-((d.getUTCDay()+6)%7)*864e5).toISOString().slice(0,10);
+  localStorage.setItem('pg.net',JSON.stringify({repo:'me/none',token:'github_pat_TEST',from:'here',dev:'00000001',sha:{},todo:{},seen:0}));
+  localStorage.setItem('pg.rank.net',JSON.stringify({'00000002':{sha:'x',doc:{v:1,players:[],weeks:{[w]:{darts:{k3:{score:777,at:1}}}},best:{darts:{k3:777}}}}}))})()`);
+await send('Page.navigate', { url: ORIGIN + '/rank/index.html' }); await wait(6000);
+const ranked = await run(`document.querySelector('#rows').innerText.replace(/\\s+/g,' ')`); if (!/777/.test(ranked)) bad++;
+note('이번 주 등수: ' + ranked); shot('75-rank');
+await run(`localStorage.removeItem('pg.net');localStorage.removeItem('pg.rank.net')`);
 // 태블릿을 세로로 들어도 그림책은 가로로 열리고, 메인은 세로로 돌아와야 해요 (픽셀 태블릿은 가로가 기본이라 1이 세로)
 adb('shell', 'settings', 'put', 'system', 'accelerometer_rotation', '0');
 adb('shell', 'settings', 'put', 'system', 'user_rotation', '1');

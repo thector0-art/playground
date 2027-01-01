@@ -21,13 +21,25 @@ window.PGNet = (() => {
   const fresh = (repo, token, from) => ({ repo, token, from, dev: (c && c.dev) || newDev(), sha: {}, todo: {}, seen: 0 });
   const month = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 
+  /* 이번 주 등수: p/태블릿/rank.json 하나에 이 기기의 점수를 담고, 다른 태블릿 것은 RN에 받아 둔다. 합치는 일은 rank/score.js가 한다.
+     별명과 k1, k2, k3만 올리고 어느 아이인지(kid)는 올리지 않는다 */
+  const RN = 'pg.rank.net', hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h.toString(36) + s.length; };
+  const rankBody = () => { const s = raw.get('pg.rank'); if (!s || !(Object.keys(s.best || {}).length || Object.keys(s.gone || {}).length || (s.players || []).some(p => p.nat))) return ''; return JSON.stringify({ v: 1, players: (s.players || []).map(({ key, nick, face, nat }) => ({ key, nick, face, nat })), gone: s.gone, weeks: s.weeks, best: s.best }); };
+  function rank() { if (!c) return; const b = rankBody(); if (b && hash(b) !== c.ranked) { c.todo.rank = Math.random(); keep(); later(onlySend ? 4000 : 500); } }
+  async function pullRank(tree) {
+    const old = raw.get(RN) || {}, now = {}; let n = 0;
+    for (const f of tree) { const m = /^p\/([0-9a-f]{8})\/rank\.json$/.exec(f.path); if (!m || m[1] === c.dev) continue; now[m[1]] = old[m[1]];
+      if (!old[m[1]] || old[m[1]].sha !== f.sha) { const g = await call('/git/blobs/' + f.sha); if (g.ok) try { now[m[1]] = { sha: f.sha, doc: JSON.parse(un64((await g.json()).content.replace(/\s/g, ''))) }; n++; } catch (e) {} if (!now[m[1]]) delete now[m[1]]; } }
+    if (c && (n || Object.keys(old).some(d => !now[d]))) { raw.set(RN, now); dispatchEvent(new Event('pgranknet')); }
+  }
+
   /* 달마다 파일 하나: p/태블릿/k1-2027-01.json. 이 기기에 그 달 기록이 없으면 올리지 않는다(빈 것으로 덮지 않게) */
   async function send(name) {
-    const log = source(IDS[+name[1] - 1]).filter(x => x.t.startsWith(name.slice(3))); if (!log.length) return '';
-    const path = `/contents/p/${c.dev}/${name}.json`, body = b64(JSON.stringify({ v: 1, at: Date.now(), log }));
+    const rk = name === 'rank' ? rankBody() : '', log = name === 'rank' ? rk : source(IDS[+name[1] - 1]).filter(x => x.t.startsWith(name.slice(3))); if (!log.length) return '';
+    const path = `/contents/p/${c.dev}/${name}.json`, body = b64(rk || JSON.stringify({ v: 1, at: Date.now(), log }));
     for (let i = 0; i < 3; i++) {
       const r = await call(path, { method: 'PUT', body: JSON.stringify({ message: '놀이 기록', content: body, ...(c.sha[name] ? { sha: c.sha[name] } : {}) }) });
-      if (r.ok) { c.sha[name] = (await r.json()).content.sha; return ''; }
+      if (r.ok) { c.sha[name] = (await r.json()).content.sha; if (rk) c.ranked = hash(rk); return ''; }
       if (r.status === 409 || r.status === 422) { const g = await call(path); if (g.ok) c.sha[name] = (await g.json()).sha; else delete c.sha[name]; continue; }
       return why(r);
     }
@@ -40,13 +52,14 @@ window.PGNet = (() => {
     })().finally(() => { busy = null; if (c && Object.keys(c.todo).length) later(60000); });
     return busy;
   }
-  const later = ms => { if (!timer) timer = setTimeout(() => { timer = 0; flush(); }, ms); };
+  let due = 0; const later = ms => { const t = Date.now() + ms; if (timer && due <= t) return; clearTimeout(timer); due = t; timer = setTimeout(() => { timer = 0; flush(); }, ms); };
   function pull() {
-    if (!c || pulling || onlySend) return pulling;
+    if (!c || pulling) return pulling;
     pulling = (async () => {
       try {
         const r = await call('/git/trees/HEAD?recursive=1'); if (r.status === 409) { c.seen = Date.now(); keep(); tell(''); return; } if (!r.ok) { tell(why(r)); return; }
-        const want = ((await r.json()).tree || []).filter(f => /^p\/[0-9a-f]{8}\/k[123]-\d{4}-\d\d\.json$/.test(f.path) && !f.path.startsWith(`p/${c.dev}/`)), have = new Set(want.map(f => f.path)); let n = 0;
+        const tree = (await r.json()).tree || []; await pullRank(tree); if (!c) return; if (onlySend) { if (!Object.keys(c.todo).length) tell(''); return; }   // 게임에서는 등수만 받는다
+        const want = tree.filter(f => /^p\/[0-9a-f]{8}\/k[123]-\d{4}-\d\d\.json$/.test(f.path) && !f.path.startsWith(`p/${c.dev}/`)), have = new Set(want.map(f => f.path)); let n = 0;
         for (const p in cache) if (!have.has(p)) { delete cache[p]; n++; }
         for (const f of want) if (!cache[f.path] || cache[f.path].sha !== f.sha) { const g = await call('/git/blobs/' + f.sha); if (!g.ok) continue; try { cache[f.path] = { sha: f.sha, doc: JSON.parse(un64((await g.json()).content.replace(/\s/g, ''))) }; n++; } catch (e) {} }
         if (!c) return; if (n) { IDS.forEach(k => delete by[k]); put('docs', cache); } c.seen = Date.now(); keep(); tell(Object.keys(c.todo).length ? undefined : '');
@@ -54,7 +67,7 @@ window.PGNet = (() => {
     })().finally(() => { pulling = null; });
     return pulling;
   }
-  const S = { flush, pull };
+  const S = { flush, pull, rank, state: () => state };
   /* 다른 태블릿의 기록. 아는 모양만 골라 쓴다 */
   S.docs = k => { if (!c || !clean) return []; if (by[k]) return by[k]; const n = '/k' + (IDS.indexOf(k) + 1) + '-'; return by[k] = Object.keys(cache).filter(p => p.includes(n)).flatMap(p => clean(cache[p].doc && cache[p].doc.log)); };
   S.push = k => { if (!c) return; c.todo[`k${IDS.indexOf(k) + 1}-${month()}`] = Math.random(); keep(); later(onlySend ? 90000 : 1500); };   // 노는 동안에는 1분 반에 한 번만
@@ -66,7 +79,7 @@ window.PGNet = (() => {
     const K = window.PG_KEY; if (K && !(raw.get(KEY) || {}).off && (!c || (c.from === 'app' && c.token !== K[1]))) { c = fresh(K[0], K[1], 'app'); pushAll(); }
     if (!c || !c.token) { c = null; tell(); return; }
     if (!onlySend) { const d = await Promise.race([get('docs'), new Promise(r => setTimeout(r, 1500))]); if (d) cache = d; IDS.forEach(k => delete by[k]); }
-    tell(); if (!onlySend) flush(); else if (Object.keys(c.todo).length) later(20000); pull();
+    tell(); if (!onlySend) flush(); else if (Object.keys(c.todo).length) later(20000); rank(); pull();
   };
   /* 연결 코드: 저장소 이름과 열쇠를 한 줄로. 수학 공책의 연결 링크도 그대로 쓸 수 있다 */
   S.code = () => c ? btoa(JSON.stringify([c.repo, c.token])).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') : '';
@@ -75,9 +88,9 @@ window.PGNet = (() => {
     if (!n || !/^[\w.-]+\/[\w.-]+$/.test(n[0] || '') || !/^(github_pat_|ghp_)\w+$/.test(n[1] || '')) return 'bad';
     const old = c; c = fresh(n[0], n[1], 'here');
     try { const r = await call(''); if (!r.ok) { const e = why(r); c = old; return e; } const j = await r.json(); if (!j.private) { c = old; return 'open'; } if (j.permissions && !j.permissions.push) { c = old; return 'deny'; } } catch (e) { c = old; return 'net'; }
-    pushAll(); tell(''); await flush(); const e = state; if (!e) await pull(); return e;
+    pushAll(); rank(); tell(''); await flush(); const e = state; if (!e) await pull(); return e;
   };
-  S.unlink = () => { c = null; cache = {}; IDS.forEach(k => delete by[k]); raw.set(KEY, { off: 1 }); put('docs', {}); tell(''); };
+  S.unlink = () => { c = null; cache = {}; IDS.forEach(k => delete by[k]); raw.set(KEY, { off: 1 }); raw.del(RN); put('docs', {}); tell(''); };
   S.again = () => { if (!c) return; pushAll(); return flush(); };
   const ago = t => { const m = Math.round((Date.now() - t) / 60000); return !t ? '아직 확인 전' : m < 1 ? '방금 확인함' : m < 60 ? `${m}분 전 확인함` : m < 1440 ? `${Math.round(m / 60)}시간 전 확인함` : `${Math.round(m / 1440)}일 전 확인함`; };
   S.status = () => !c ? '' : state === 'key' || state === 'deny' ? '연결 열쇠가 맞지 않아요. 아래에서 연결을 끊고 다시 연결해 주세요.' : Object.keys(c.todo).length || state ? `인터넷이 이어지면 나머지를 올려요 (${ago(c.seen)})` : `모든 태블릿의 놀이 기록을 모으고 있어요 (${ago(c.seen)})`;
