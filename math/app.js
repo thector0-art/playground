@@ -84,7 +84,7 @@ const topbar = (t, extra) => `<header class="top"><button class="back" aria-labe
 /* ---------- 처음 ---------- */
 function home() {
   screen(`<div class="home">${IDS.map(k => { const d = today(k), n = d.list.length, end = d.i >= n; return `<button class="band ${k}" data-go="${k}">${Scene.of(k)}<b>${KIDS[k].name}</b><span class="lv">${KIDS[k].level}</span><span class="pic">${pic(k)}</span><span class="foot">${end ? '오늘 문제를 다 풀었어요' : d.i ? `오늘 ${n}문제 중 ${d.i}문제 풀었어요` : `오늘 ${n}문제`}<span class="bar" style="display:block"><i style="width:${d.i / n * 100}%"></i></span></span></button>`; }).join('')}<button class="par">부모님 화면</button></div>`);
-  on('[data-go]', e => kid(e.dataset.go)); on('.par', () => parent()); fillPics();
+  on('[data-go]', e => kid(e.dataset.go)); on('.par', gate); fillPics();
 }
 /* ---------- 아이 화면 ---------- */
 function kid(k) {
@@ -185,6 +185,17 @@ function room(k) {
   on('[data-c]', e => { if (tryIt) { tryIt = null; wear(); } cat = e.dataset.c; list(); }); list();
   if (!stop) stop = () => { live = false; };
 }
+/* ---------- 부모님 비밀번호: 아이들이 누르지 못하게 하는 네 자리 ---------- */
+const PIN = () => /^\d{4}$/.test(st.set.pin) ? st.set.pin : '0000';
+function pad4(box, title, done) { /* 네 자리를 누르면 done(값)을 부른다. done이 글을 돌려주면 그 글을 보여 주고 다시 받는다 */
+  let v = ''; box.innerHTML = `<div class="pin"><h2>${title}</h2><div class="dots" role="status" aria-label="0자리 입력">${'<i></i>'.repeat(4)}</div><p aria-live="polite"></p><div class="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(x => `<button data-pn="${x}">${x}</button>`).join('')}<span></span><button data-pn="0">0</button><button class="w" data-pn="B">지우기</button></div></div>`;
+  const dots = box.querySelector('.dots'), draw = () => { dots.setAttribute('aria-label', v.length + '자리 입력'); [...dots.children].forEach((d, i) => d.classList.toggle('on', i < v.length)); }, hit = x => { box.querySelector('p').textContent = ''; if (x === 'B') v = v.slice(0, -1); else if (v.length < 4) v += x; draw(); if (v.length === 4) { const w = v; v = ''; setTimeout(() => { const msg = done(w); if (msg && box.isConnected) { draw(); box.querySelector('p').textContent = msg; } }, 130); } };
+  box.querySelectorAll('[data-pn]').forEach(b => b.addEventListener('click', () => hit(b.dataset.pn))); const kb = e => { if (!box.isConnected || !box.querySelector('.pin')) return removeEventListener('keydown', kb); if (/^\d$/.test(e.key)) hit(e.key); else if (e.key === 'Backspace') hit('B'); }; addEventListener('keydown', kb);
+}
+function gate() {
+  screen(topbar('부모님 화면') + '<div class="gate"></div>'); on('.back', home); pad4($('.gate'), '부모님 비밀번호', w => { if (w === PIN()) { parent(); return ''; } return '비밀번호가 달라요.'; });
+  /* 잊었을 때: 제목을 열 번 누르면 0000으로 돌아간다 */ let n = 0; $('.top h1').addEventListener('click', () => { if (++n === 10) { st.set.pin = '0000'; save(); $('.pin p').textContent = '비밀번호를 0000으로 되돌렸어요.'; } });
+}
 /* ---------- 부모님 화면 ---------- */
 let pk = 'siwoo', span = 30, view = 'cal', mon = '', pick = '';
 const MARK = ['<circle cx="10" cy="10" r="6.5"/>', '<path d="M10 3.5L17 16H3z"/>', '<path d="M4 4l12 12M16 4L4 16"/>'].map(p => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`);
@@ -223,16 +234,18 @@ ${none.length ? `<h2>아직 안 푼 유형 <small>${none.length}가지</small></
   }
   const missView = () => { const l = some.filter(l => l[4] > 0).reverse().slice(0, 60); return spans + `<h2>틀린 문제</h2>${l.length ? missHtml(l) : '<p class="none">이 기간에 틀린 문제가 없어요.</p>'}`; };
   const setView = () => `<h2>하루 문제 수, 범위, 소리</h2><div class="set">${IDS.map(k => `<span>${KIDS[k].name} 하루 문제 수</span><div class="step"><button data-d="-5" data-k="${k}" aria-label="${KIDS[k].name} 5문제 줄이기">−</button><b>${st.set.n[k]}문제</b><button data-d="5" data-k="${k}" aria-label="${KIDS[k].name} 5문제 늘리기">+</button></div>`).join('')}<span>연우 단원 범위</span><div class="tabs">${[[1, '1학기'], [2, '2학기'], [0, '모두']].map(([v, t]) => `<button data-t="${v}" aria-pressed="${st.set.term === v}">${t}</button>`).join('')}</div><span>린우 숫자 범위</span><div class="tabs">${[5, 10, 20].map(v => `<button data-x="${v}" aria-pressed="${st.set.max === v}">${v}까지</button>`).join('')}</div><span>효과음</span><div class="tabs">${[[1, '켜기'], [0, '끄기']].map(([v, t]) => `<button data-snd="${v}" aria-pressed="${(st.set.snd !== 0) === !!v}">${t}</button>`).join('')}</div></div><p class="none">이미 풀기 시작한 날은 다음 날부터 바뀐 내용으로 나와요. 기록은 이 태블릿에만 저장돼요.</p>
+<h2>부모님 비밀번호</h2><p class="none">${PIN() === '0000' ? '지금은 처음 비밀번호 0000이에요. 바꿔 두시는 게 좋아요.' : '바꾼 비밀번호를 쓰고 있어요.'}</p><div class="row"><button class="sub" id="chpin">비밀번호 바꾸기</button></div><div id="pinbox"></div>
 <h2>기록 옮기기</h2><p class="none">점수, 산 물건, 푼 기록을 파일로 저장해서 다른 태블릿이나 설치한 앱으로 옮길 수 있어요. 파일은 다운로드 폴더에 저장돼요.</p><div class="row"><button class="sub" id="out">파일로 저장하기</button><button class="sub" id="in">파일에서 가져오기</button><input type="file" id="pick" accept=".json,application/json" hidden></div><div id="mv" aria-live="polite"></div>`;
   screen(topbar('부모님 화면') + `<div class="par2 ${pk}"><div class="tabs">${view === 'set' ? '' : IDS.map(k => `<button data-p="${k}" aria-pressed="${k === pk}">${KIDS[k].name}</button>`).join('')}<span class="sp"></span><div class="tabs vw">${[['cal', '학습 달력'], ['type', '유형 분석'], ['miss', '틀린 문제'], ['set', '설정']].map(([v, t]) => `<button data-v="${v}" aria-pressed="${v === view}">${t}</button>`).join('')}</div></div>${{ cal: calView, type: typeView, miss: missView, set: setView }[view]()}</div>`);
   on('[data-v]', e => { view = e.dataset.v; parent(); }); on('[data-mon]', e => { const [y, m] = mon.split('-').map(Number); mon = day(new Date(y, m - 1 + +e.dataset.mon, 1)).slice(0, 7); again(); }); on('[data-day]', e => { pick = e.dataset.day; again(); if (innerWidth < 901) $('.dayb').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
   on('[data-more]', e => solve(pk, { list: Array.from({ length: 5 }, () => ({ id: e.dataset.more, seed: newSeed(), max: st.set.max })), i: 0, tries: 0, wrong: [], sim: null, got: 0, first: 0 }));
   if (view === 'set') {
-  on('#out', () => { const o = JSON.parse(JSON.stringify(st)), u = URL.createObjectURL(new Blob([JSON.stringify({ app: 'mathbook', saved: day(), data: o }, (x, v) => x === 'pic' ? null : v)], { type: 'application/json' })), l = document.createElement('a'); l.href = u; l.download = `mathbook-${day()}.json`; document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 20000); $('#mv').innerHTML = '<p class="moved">기록 파일을 저장했어요. 옮길 곳의 부모님 화면에서 ‘파일에서 가져오기’를 눌러 주세요.</p>'; });
+  on('#chpin', () => { const b = $('#pinbox'), ask = () => pad4(b, '새 비밀번호 네 자리', w => { pad4(b, '한 번 더 눌러 주세요', w2 => { if (w2 !== w) { ask(); return ''; } st.set.pin = w; save(); again(); $('#pinbox').innerHTML = '<p class="moved">비밀번호를 바꿨어요. 이 태블릿에만 적용돼요.</p>'; return ''; }); return ''; }); ask(); b.scrollIntoView({ block: 'nearest' }); });
+  on('#out', () => { const o = JSON.parse(JSON.stringify(st)); delete o.set.pin; const u = URL.createObjectURL(new Blob([JSON.stringify({ app: 'mathbook', saved: day(), data: o }, (x, v) => x === 'pic' ? null : v)], { type: 'application/json' })), l = document.createElement('a'); l.href = u; l.download = `mathbook-${day()}.json`; document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 20000); $('#mv').innerHTML = '<p class="moved">기록 파일을 저장했어요. 옮길 곳의 부모님 화면에서 ‘파일에서 가져오기’를 눌러 주세요.</p>'; });
   on('#in', () => $('#pick').click()); $('#pick').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; let n = null; try { n = f.size < 2e7 ? clean(JSON.parse(await f.text())) : null; } catch (x) { } if (!$('#mv')) return;
     if (!n) { $('#mv').innerHTML = '<p class="moved">수학 공책 기록 파일이 아니에요. 다른 파일을 골라 주세요.</p>'; return; }
     $('#mv').innerHTML = `<div class="moved"><p>가져올 기록: ${IDS.map(k => `${KIDS[k].name} ${n.kids[k].pts}점`).join(', ')}<br>지금 이 기기의 기록(${IDS.map(k => `${KIDS[k].name} ${st.kids[k].pts}점`).join(', ')})은 지워지고 바뀌어요.</p><div class="row"><button class="go" id="yes">가져오기</button><button class="sub" id="nope">그만두기</button></div></div>`; $('#mv').scrollIntoView({ block: 'nearest' });
-    on('#nope', () => { $('#mv').innerHTML = ''; }); on('#yes', () => { st = n; Sfx.on = st.set.snd !== 0; Sfx.penOn = st.set.pen !== 0; save(); home(); }); });
+    on('#nope', () => { $('#mv').innerHTML = ''; }); on('#yes', () => { n.set.pin = st.set.pin; st = n; Sfx.on = st.set.snd !== 0; Sfx.penOn = st.set.pen !== 0; save(); home(); }); });
   }
   const again = () => { const y = scrollY; parent(); scrollTo(0, y); };
   on('.back', home); on('[data-p]', e => { pk = e.dataset.p; again(); }); on('[data-s]', e => { span = +e.dataset.s; again(); });
