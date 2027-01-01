@@ -166,3 +166,5 @@ details{border-bottom:1px solid var(--line)}summary{padding:13px 0;cursor:pointe
 @media(prefers-reduced-motion:reduce){.rk li,.tr i,.stars .on{animation:none}}
 .code{flex:1;min-width:min(320px,100%);font:inherit;font-size:16px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}.moved .code{width:100%}.pin .row{justify-content:center}
 .how{padding-left:22px;margin:4px 0 14px;display:grid;gap:6px;font-size:17px}.how a{color:#1d42ab;font-weight:700;text-decoration:underline}
+
+.mixn{margin:0;line-height:1.45}.mixn small{display:block;color:var(--soft);font-size:.86em}

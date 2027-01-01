@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """수학 공책 앱(math.apk)을 만들어요. 놀이터 앱의 틀을 그대로 쓰고 이름, 아이콘, 속 파일만 바꿔요.
-사용: python3 -I android/tools/make-math-app.py 버전번호 서명안한.apk   (그다음 zipalign -p 4, apksigner)
+사용: python3 -I android/tools/make-math-app.py 버전번호 서명안한.apk [열쇠파일]   (그다음 zipalign -p 4, apksigner)
+열쇠파일(key.json, {"code": 연결 코드})을 주면 켜자마자 기록 모으기에 연결되는 가족용 앱이 돼요. 그 파일과 가족용 앱은 공개 저장소에 절대 올리지 마세요.
 필요: pillow. 마이크 권한은 필요 없어서 빼요. 인터넷 권한은 부모님이 '태블릿 기록 모으기'를 연결했을 때만 써요."""
 import io, os, struct, sys, zipfile
 from PIL import Image
@@ -88,5 +89,7 @@ for dp, _, fs in os.walk(src):
 h = www['index.html'].decode(); assert '<head>' in h and 'rel="manifest"' in h
 h = h.replace('<head>', '<head>\n<script src="app-bridge.js"></script>').replace('<link rel="manifest" href="manifest.webmanifest">\n', ''); www['index.html'] = h.encode()
 www['app-bridge.js'] = open(os.path.join(ROOT, 'android/web/app-bridge.js'), 'rb').read(); www['favicon.ico'] = www['icon-192.png']
+assert 'key.json' not in www
+if len(sys.argv) > 3: www['key.json'] = open(sys.argv[3], 'rb').read()
 for r, d in sorted(www.items()): o.writestr('assets/www/' + r, d, compress_type=0 if r.endswith(('.woff2', '.png', '.webp', '.mp3')) else 8)
 o.close(); print(len(www), '개 파일', os.path.getsize(OUT) // 1024, 'KB')

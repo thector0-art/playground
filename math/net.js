@@ -30,8 +30,13 @@ window.Net = (() => {
   S.push = k => { if (!c) return; c.todo[`k${IDS.indexOf(k) + 1}-${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`] = Math.random(); keep(); clearTimeout(timer); timer = setTimeout(flush, 700); };
   const pushAll = () => { IDS.forEach((k, i) => { const K = source(k); if (K.log.length) new Set(K.log.map(l => l[0].slice(0, 7))).forEach(m => c.todo[`k${i + 1}-${m}`] = Math.random()); }); keep(); };
   S.pull = pull; S.on = f => { subs.add(f); return () => subs.delete(f); }; S.linked = () => !!c; S.repo = () => c && c.repo;
+  /* 가족용 앱에는 연결 코드가 든 key.json이 들어 있다(공개 저장소와 웹에는 없다). 새 열쇠를 만나면 한 번 저절로 연결하고, 인터넷이 없으면 나중에 다시 해 본다.
+     '연결 끊기'를 누른 태블릿은 새 열쇠가 든 앱을 깔기 전까지 다시 연결하지 않는다 */
+  let auto = null; const TAKEN = 'mathbook-key', taken = () => { try { return localStorage.getItem(TAKEN); } catch (e) { return ''; } }, print = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].slice(0, 8).map(x => x.toString(16).padStart(2, '0')).join('');
+  async function builtIn(force) { if (auto || !S.app) return auto; auto = (async () => { try { const r = await fetch('key.json', { cache: 'no-store' }); if (!r.ok) { S.app = false; return; } const code = (await r.json()).code, id = await print(code); S.key = true; if (!force && taken() === id) return; if (c && S.code() === code) { try { localStorage.setItem(TAKEN, id); } catch (e) { } return; } if (!(await S.link(code, '')) || c && S.code() === code) try { localStorage.setItem(TAKEN, id); } catch (e) { } } catch (e) { } })().finally(() => { auto = null; }); return auto; }
+  S.auto = () => builtIn(1); S.key = false; S.app = !/github\.io$/.test(location.hostname);
   /* app.js가 기록을 읽은 뒤에 부른다 */
-  S.start = async (src, clean) => { source = src; sane = clean; if (!c) { const o = await Promise.race([get('cfg'), new Promise(r => setTimeout(r, 1500))]); if (o) c = o; } if (!c) return; const d = await Promise.race([get('docs'), new Promise(r => setTimeout(r, 1500))]); if (d) cache = d; tell(); flush(); pull(); };
+  S.start = async (src, clean) => { source = src; sane = clean; if (!c) { const o = await Promise.race([get('cfg'), new Promise(r => setTimeout(r, 1500))]); if (o) c = o; } if (!c) return builtIn(); const d = await Promise.race([get('docs'), new Promise(r => setTimeout(r, 1500))]); if (d) cache = d; tell(); flush(); pull(); builtIn(); };
   /* 연결 코드: 저장소 이름과 토큰을 한 줄로. 링크 통째로 붙여도 된다 */
   S.code = () => c ? btoa(JSON.stringify([c.repo, c.token])).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') : '';
   S.link = async (text, repo) => { const t = String(text).trim(), m = t.match(/(?:#join=)?([A-Za-z0-9_-]{60,})$/); let n = null; if (/^(github_pat_|ghp_)\w+$/.test(t)) n = [repo, t]; else if (m) try { n = JSON.parse(atob(m[1].replace(/-/g, '+').replace(/_/g, '/'))); } catch (e) { } if (!n || !/^[\w.-]+\/[\w.-]+$/.test(n[0] || '') || !/^(github_pat_|ghp_)\w+$/.test(n[1] || '')) return 'bad';
@@ -42,6 +47,6 @@ window.Net = (() => {
   const ago = t => { const m = Math.round((Date.now() - t) / 60000); return !t ? '아직 확인 전' : m < 1 ? '방금 확인함' : m < 60 ? `${m}분 전 확인함` : m < 1440 ? `${Math.round(m / 60)}시간 전 확인함` : `${Math.round(m / 1440)}일 전 확인함`; };
   S.status = () => !c ? '' : state === 'key' || state === 'deny' ? '연결 열쇠가 맞지 않아요. 부모님 화면의 설정에서 다시 연결해 주세요.' : Object.keys(c.todo).length || state ? `인터넷이 이어지면 나머지를 올려요 (${ago(c.seen)})` : `모든 태블릿의 기록을 모으고 있어요 (${ago(c.seen)})`;
   S.note = () => `<p class="nt">${c ? S.status() : '지금은 이 태블릿에서 푼 점수만 보여요.'}</p>`;
-  addEventListener('online', () => { flush(); pull(); }); document.addEventListener('visibilitychange', () => { if (!c) return; if (document.hidden) flush(); else { flush(); pull(); } }); setInterval(() => { if (c && !document.hidden) { if (Object.keys(c.todo).length) flush(); pull(); } }, 60000);
+  addEventListener('online', () => { builtIn(); flush(); pull(); }); document.addEventListener('visibilitychange', () => { if (!c) return; if (document.hidden) flush(); else { flush(); pull(); } }); setInterval(() => { if (!c && !document.hidden) builtIn(); if (c && !document.hidden) { if (Object.keys(c.todo).length) flush(); pull(); } }, 60000);
   return S;
 })();
