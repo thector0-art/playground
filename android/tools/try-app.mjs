@@ -78,6 +78,18 @@ for (const [i, g] of games.entries()) {
   if (!ok || errors.length) bad++;
   note(`${ok ? '열림' : '안 열림(' + state + ')'} ${name} ${JSON.stringify([...new Set(errors)])}${said ? ' 목소리: ' + said : ''}`);
 }
+// 놀이 기록: 연우로 문제를 풀면 부모님 화면에 나오고, 슈연린팜으로 놀면 늘지 않아야 해요
+for (const [id, want] of [['yeonwoo', 1], ['guest', 1]]) {
+  await run(`localStorage.setItem('pg.who',JSON.stringify({id:'${id}',at:Date.now()}))`);
+  await send('Page.navigate', { url: ORIGIN + '/draw/index.html' }); await wait(9000);
+  await run(`PGPlay.quiz(true,'math');PGPlay.mark('시험',7)`); await wait(1000);
+  await send('Page.navigate', { url: ORIGIN + '/play/index.html' }); await wait(4000);
+  await run(`(async()=>{for(let i=0;i<4;i++){[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='0').click();await new Promise(r=>setTimeout(r,200))}})()`); await wait(1500);
+  await run(`[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='연우').click()`); await wait(1500);
+  const n = await run(`PGPlay.read('yeonwoo').reduce((a,x)=>a+x.n,0)`), seen = await run(`/수학 1\\/1/.test(document.body.innerText)`);
+  if (n !== want || !seen) bad++;
+  note(`놀이 기록 ${id}: 연우 문제 ${n}개, 부모님 화면 ${seen ? '나옴' : '안 나옴'}`); shot('70-play-' + id);
+}
 // 태블릿을 세로로 들어도 그림책은 가로로 열리고, 메인은 세로로 돌아와야 해요 (픽셀 태블릿은 가로가 기본이라 1이 세로)
 adb('shell', 'settings', 'put', 'system', 'accelerometer_rotation', '0');
 adb('shell', 'settings', 'put', 'system', 'user_rotation', '1');
