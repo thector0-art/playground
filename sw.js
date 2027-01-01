@@ -1,5 +1,5 @@
 // 메인 화면을 인터넷이 약할 때도 열 수 있게 저장해 둡니다. (각 게임은 각자 저장소에서 관리)
-const CACHE = 'playground-v4';
+const CACHE = 'playground-v5';
 const FILES = ['./', './index.html', './games.js', './play/play.js', './play/net.js', './play/index.html', './play/style.css', './play/view.js', './rank/index.html', './rank/score.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

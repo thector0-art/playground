@@ -14,7 +14,8 @@
     { id: 'pipes', name: '토관 대모험', emoji: '🥕', unit: '스테이지 하나를 통과할 때 얻은 점수예요. 동전을 모으고 깃발 꼭대기를 잡으면 높아요.' },
     { id: 'darts', name: '다트', emoji: '🎯', unit: '카운트업 8라운드 합계예요.' },
     { id: 'darts50', name: '다트 (불 50점)', emoji: '🎯', unit: '불을 모두 50점으로 바꾼 카운트업 합계예요.', extra: true },
-    { id: 'gecko', name: '게코와 불씨', emoji: '🦎', unit: '한 곡의 정확도 점수예요. 보통은 1.5배, 어려움은 2배로 쳐요.' }
+    { id: 'gecko', name: '게코와 불씨', emoji: '🦎', unit: '한 곡의 정확도 점수예요. 보통은 1.5배, 어려움은 2배로 쳐요.' },
+    { id: 'tidy', name: '정리 대작전 별', emoji: '🧹', unit: '이번 주에 모은 별이에요. 방 미션으로 하루 10개, 잠잘 준비로 하루 22개까지 받아서 매일 하면 높아요.', sum: true }   // sum: 태블릿마다 모은 것을 더한다
   ];
   // 처음에는 삼남매 자리 셋. 서버에는 별명만 가고, kid(어느 아이인지)는 이 기기에만 남아요
   const FIRST = [{ key: 'k1', nick: '우주대장', face: '🚀', kid: 'siwoo' }, { key: 'k2', nick: '로봇대장', face: '🤖', kid: 'yeonwoo' }, { key: 'k3', nick: '꽃대장', face: '🌸', kid: 'rinwoo' }];
@@ -72,7 +73,7 @@
   // ---------- 등수 계산: 서버 점수와 이 기기 점수를 합쳐서 ----------
   function table(which) {   // which: 'now' 이번 주, 'before' 지난주, 'best' 최고 기록
     const s = load(), now = Date.now(), w = weekOf(which === 'before' ? now - 7 * DAY : now), B = s.token && s.board, out = {}, who = {};
-    const mine = k => (s.house || 'me') + ':' + k, add = (game, id, score, at) => { const g = out[game] = out[game] || {}; if (!g[id] || g[id].score < score) g[id] = { score, at: at || 0 }; };
+    const mine = k => (s.house || 'me') + ':' + k, add = (game, id, score, at) => { const g = out[game] = out[game] || {}; if (which !== 'best' && g[id] && GAMES.some(x => x.sum && x.id === game)) g[id] = { score: g[id].score + score, at: Math.max(g[id].at, at || 0) }; else if (!g[id] || g[id].score < score) g[id] = { score, at: at || 0 }; };
     if (B) {
       B.players.forEach(p => { who[p.id] = p; });
       const list = which === 'best' ? B.best : w === B.week ? B.scores : w === B.last ? B.before : []; list.forEach(r => add(r.game, r.id, r.score, r.at));
@@ -84,6 +85,7 @@
       const g0 = obj(which === 'best' ? d.best : obj(d.weeks)[w]);
       for (const { id: g } of GAMES) for (const k in obj(g0[g])) { const v = g0[g][k], n = num(which === 'best' ? v : obj(v).score); if (n) add(g, mine(k), n, num(obj(v).at)); }
     }
+    if (which === 'best') for (const g of GAMES) if (g.sum) for (const k of ['now', 'before']) for (const r of table(k)[g.id] || []) add(g.id, r.id, r.score, r.at);   // 더해서 나온 한 주 점수도 최고 기록이 될 수 있다
     const res = {};
     for (const g in out) {
       const rows = Object.keys(out[g]).filter(id => who[id]).map(id => ({ ...who[id], ...out[g][id] })).sort((a, b) => b.score - a.score || a.at - b.at);
@@ -172,6 +174,7 @@ a{background:#ffd95e}.x{background:none;padding:4px 10px;color:#7a6a60}`;
     try {
       if (window.PGPlay && PGPlay.guest) return;   // 슈연린팜으로 놀면 등수에 남기지 않는다
       score = Math.round(score); if (!GAMES.some(g => g.id === game) || !(score > 0)) return;
+      if (who.quiet) { const q = load().players.find(x => x.kid === who.kid); if (q) { const s = load(), g = obj(obj(s.weeks[weekOf(Date.now())])[game])[q.key]; if (!g || g.score < score) put(game, score, q.key, Date.now()); } return; }   // 알림 없이 적기만
       if (card) { line.push(() => add(game, score, who)); return; }
       const at = Date.now(), name = String(who.name || '').trim(), p = load().players.find(q => who.kid ? q.kid === who.kid : name && (q.nick === name || KID[q.kid] === name));
       const k = p ? p.kid : !name || name === '나' ? window.PGPlay && PGPlay.kid : ''; if (k && window.PGPlay) PGPlay.mark('한 판 점수', score, k);   // 놀이 기록(부모님 화면)
