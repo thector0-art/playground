@@ -145,7 +145,7 @@ function after(hintDone) {
 }
 function endHint() { guide = []; B.point(null); B.mark(null); $('panel').hidden = true; layout(); }
 async function win() {
-  const id = shown, ms = G.from ? performance.now() - G.from : 0, was = mode; G.over = true; B.locked = true; endHint(); $('tools').classList.add('off'); if (was === 'play') hud(); SFX.win(); B.spin(true); let kids;
+  const id = shown, ms = G.from ? performance.now() - G.from : 0, was = mode; G.over = true; window.PGPlay?.mark('큐브 완성'); B.locked = true; endHint(); $('tools').classList.add('off'); if (was === 'play') hud(); SFX.win(); B.spin(true); let kids;
   if (was === 'play') {
     const a = G.hints <= STAR.hints, b = G.turns <= STAR.turns, n = 1 + a + b, first = !D.solves; D.turns = D.turns ? Math.min(D.turns, G.turns) : G.turns; D.solves++; D.stars = Math.max(D.stars, n); D.play = null;
     kids = [el('h2', { textContent: '큐브 완성!' }), el('div', { className: 'stars' }, ...[1, 2, 3].map(i => el('i', { className: i <= n ? 'on' : '', textContent: '★' }))), el('ul', { className: 'why' }, el('li', { className: 'ok', textContent: '여섯 면을 모두 맞췄어요' }), el('li', { className: a ? 'ok' : '', textContent: `힌트 ${STAR.hints}번까지 (${G.hints}번 썼어요)` }), el('li', { className: b ? 'ok' : '', textContent: `${STAR.turns}번 안에 돌리기 (${G.turns}번 돌렸어요)` })), first ? el('p', { textContent: '⏱️ 시간 기록 도전이 열렸어요!' }) : null, el('div', { className: 'row' }, btn('처음 화면', home), btn('시간 기록 도전', race), btn('한 번 더', () => play(null), 'go'))];
@@ -166,7 +166,7 @@ function askHint() {
 }
 function ask(hard, before) {
   const q = Quiz.make(hard); Quiz.stop(); Quiz.current = q; const ch = el('div', { className: 'ch' + (q.ch.some(c => Quiz.plain(c).length > 9) ? ' long' : '') });
-  q.ch.forEach(c => { const b = el('button', { innerHTML: c, onclick: async () => { if (q.done) return; q.done = true; Quiz.stop(); if (c === q.ans) { b.className = 'yes'; SFX.right(); await wait(650); if (Quiz.current !== q) return; closeModal(); give(hard); return; }
+  q.ch.forEach(c => { const b = el('button', { innerHTML: c, onclick: async () => { if (q.done) return; q.done = true; Quiz.stop(); window.PGPlay?.quiz(c === q.ans, q.subj); if (c === q.ans) { b.className = 'yes'; SFX.right(); await wait(650); if (Quiz.current !== q) return; closeModal(); give(hard); return; }
     b.className = 'no'; SFX.wrong(); [...ch.children].forEach((x, i) => { if (q.ch[i] === q.ans) x.className = 'yes'; }); msg.replaceChildren(wrongNote(q), btn('다른 문제 풀기 →', () => ask(hard, true), 'go')); } }); ch.append(b); });
   const msg = el('div', { className: 'msg' }), text = el('div', { className: 'q' }); text.innerHTML = q.q;
   modal(el('div', { className: 'qh' }, el('span', { textContent: `${Quiz.SUBJ_NAME[q.subj]} · ${hard ? '어려운 문제' : '쉬운 문제'}` }), Quiz.canSpeak ? btn('🔊 읽어 주기', () => Quiz.read(q)) : null), before ? el('p', { className: 'note', textContent: '다른 문제예요. 이번에는 맞혀 봐요!' }) : null, text, ch, msg, el('div', { className: 'row' }, btn('힌트 안 볼래요', closeModal)));

@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<script src="../play/play.js" data-game="letters"></script><!-- 놀이 기록 (놀이터 play 폴더) -->
 <script src="../voice/voice.js" data-game="letters2"></script><!-- 캐릭터 목소리 (놀이터 voice 폴더). 없으면 기기 음성 -->
 <title>반짝섬 글자 모험</title>
 <meta name="claude:search" content="한글과 숫자를 60일 동안 배우는 아이용 화면 학습지 동화책이에요. 하루 두 쪽씩 글자를 색칠하고, 점선을 따라 쓰고, 혼자 써 본 뒤 빈칸에 넣으면 이야기가 이어지고, 복습을 마치면 칭찬 도장을 찍어요. 린우 책에는 꽃 요정 초롱이, 연우 책에는 꼬마 로봇 뚜벅이가 나와요. 밝은 그림책 화면의 한글 따라쓰기, 숫자 쓰기, hangul tracing workbook.">
@@ -721,7 +722,7 @@ async function playActs(my,p){const sv=save[book],prev=prevOf(book,at-1),list=p.
     await say(R.q.say);if(my!==run)return false;if(i===list.length-1||R.q.say!==TALK.good[1]){await say(TALK.good[goodN++%TALK.good.length]);if(my!==run)return false}
     Q.cheer=0;sv.part={at,i:i+1};store()}
   Q.act=null;return true}
-function actDone(){const R=Q.act.R;if(R.end)return;R.end=true;redrawCard();beep([660,880,1100],.12);const r=Q.ok;Q.ok=null;r&&setTimeout(r,320)}
+function actDone(){const R=Q.act.R;if(R.end)return;R.end=true;window.PGPlay?.quiz(true,/^\d+$/.test(R.q.ans)?'num':'ko');redrawCard();beep([660,880,1100],.12);const r=Q.ok;Q.ok=null;r&&setTimeout(r,320)}
 function actMiss(){const R=Q.act.R;R.miss++;window.ISLE_PLUS?.miss(book,R.q,page());turn++;Q.read=-1;drawStrip();beep([220,180],.12,'triangle');say(TALK.again)}
 // 고르기: 틀리면 정답을 보여 준 뒤 같은 종류의 다른 문제로 바꾼다
 async function opt(i){const R=Q.act?.R;if(!R||R.end||R.lock||!R.opt)return;if(R.opt[i]===R.q.ans)return actDone();
@@ -1131,13 +1132,13 @@ async function playReview(d){
   playStamp(d)}
 async function readAsk(my){const me=++turn,q=Q.R[Q.i],go=await say(q.ask,{on:i=>{if(my===run&&me===turn){Q.read=i;drawStrip()}}});if(go&&q.hear&&my===run&&me===turn){Q.read=-1;drawStrip();await say(q.hear)}if(my===run&&me===turn){Q.read=-1;drawStrip()}}
 async function pick(i){const q=Q.R?.[Q.i];if(mode!=='review'||!q||Q.hit||Q.lock||!Q.ok)return;turn++;Q.read=-1;
-  if(q.pick[i]===q.ch){Q.hit=1;if(!Q.re)window.ISLE_PLUS?.right(book,q);beep([660,880,1100],.12);const r=Q.ok;Q.ok=null;r()}
+  if(q.pick[i]===q.ch){Q.hit=1;window.PGPlay?.quiz(true,/^\d+$/.test(q.ch)?'num':'ko');if(!Q.re)window.ISLE_PLUS?.right(book,q);beep([660,880,1100],.12);const r=Q.ok;Q.ok=null;r()}
   else{ // 틀리면 정답을 보여 준 뒤 다른 문제로 바꾼다
     const my=run,Q0=Q;Q.miss=Q.re=Q.lock=1;window.ISLE_PLUS?.miss(book,q,q.page);Q.bad.push(+i);beep([220,180],.12,'triangle');drawBoard();drawStrip();
     await tellAns(q.k==='R'?q:{say:q.k==='N'?nSino(+q.ch)+'!':q.call?.endsWith?.('!')?q.call:q.k==='W'?q.ch+'!':''});if(my!==run||Q!==Q0)return;
     const n=altQ(q,book,day*2-1);Q.R[Q.i]={...n,k:'R',page:q.page,ch:n.ans,pick:shuf(n.opt)};Q.miss=Q.lock=0;Q.bad=[];drawScene();drawBoard();drawStrip();readAsk(my)}}
 function playStamp(d){run++;hush();mode='stamp';view='book';over='';day=d;at=Math.min(d*2,N());Q={hit:0,read:-1,busy:true};draw();keep();say(TALK.stamp)}
-async function press(){if(mode!=='stamp'||Q.hit)return;const my=run;Q.hit=1;save[book].days[day]=today();store();paint();beep([160],.1,'square',.2);setTimeout(()=>beep([523,659,784,1047,1319],.13),160);
+async function press(){if(mode!=='stamp'||Q.hit)return;const my=run;Q.hit=1;window.PGPlay?.mark(day+'일째 공부 끝');save[book].days[day]=today();store();paint();beep([160],.1,'square',.2);setTimeout(()=>beep([523,659,784,1047,1319],.13),160);
   await wait(450);if(my!==run)return;await say(TALK.bye,{on:i=>{if(my===run){Q.read=i;drawStrip()}}});if(my!==run)return;Q.read=-2;Q.busy=false;drawStrip()}
 let turn=0; // 읽기는 한 번에 하나만: 새로 시작하면 앞의 읽기는 화면을 더 바꾸지 않는다
 const mark1=i=>{Q.read=i;drawStrip()}, finish=()=>{Q.read=-2;Q.busy=false;drawStrip()};
@@ -1154,7 +1155,7 @@ function toHome(){run++;hush();view='home';over='';draw();keep()}
 function next(){if(mode==='stamp'){if(!Q.hit)return;if(day>=DAYS(book))return go(N()+1);toHome();window.ISLE_PLUS?.open(book,day);return}
   if(mode==='chap')return go(at,1);if(mode!=='page'||!Q.open)return;if(at>N())return toHome();at===0&&save[book].days[1]?resume(book):at>0&&at%2===0?playReview(at/2):go(at+1)}
 // 책을 열면 오늘 할 곳으로: 도장이 없는 첫날의, 아직 안 한 쪽이나 복습
-function resume(b){book=b;const d=nextDay(b),v=save[b].done;if(!d||(d===1&&!v[1]&&!v[2]&&save[b].part===null))return go(0);const a=d*2-1;v[a]?v[a+1]?playReview(d):go(a+1):go(a)}
+function resume(b){book=b;window.PGPlay?.who(b==='rin'?'rinwoo':'yeonwoo');const d=nextDay(b),v=save[b].done;if(!d||(d===1&&!v[1]&&!v[2]&&save[b].part===null))return go(0);const a=d*2-1;v[a]?v[a+1]?playReview(d):go(a+1):go(a)}
 const ACT={nextday:()=>resume(book),isle:b=>window.ISLE_PLUS?.open(b),islefree:()=>window.ISLE_PLUS?.free(),open:resume,home:()=>toHome(),grid:()=>{over='grid';hush();redrawOver()},plan:()=>{over='plan';planK=book;planS=stageOf(book,nextDay(book)||60);redrawOver()},planb:b=>{planK=b;planS=stageOf(b,nextDay(b)||60);redrawOver()},planp:()=>{planS=Math.max(0,planS-1);redrawOver()},plann:()=>{planS=Math.min(5,planS+1);redrawOver()},day:d=>go(d*2-1),opt:i=>opt(+i),flip:i=>flip(+i),parent:()=>{over='parent';ask=0;redrawOver()},shut:()=>{over='';redrawOver()},
  go:n=>go(+n),prev:()=>mode==='page'?at?go(at-1):toHome():mode==='chap'?go(at-1):go(at),next,redo:()=>play(true),pick:i=>pick(+i),press,
  say:()=>{if((mode==='page'||mode==='chap')&&Q.open)read(run);else if(mode==='review'){if(!Q.hit&&Q.ok)readAsk(run)}else if(mode==='stamp')say(Q.hit?TALK.bye:TALK.stamp);else if(!board.end)prompt()},

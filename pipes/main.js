@@ -50,7 +50,7 @@ function radio(box, items, get, set) {
   box.innerHTML = ''; items.forEach(([id, name, art]) => { const b = document.createElement('button'); b.setAttribute('role', 'radio'); b.dataset.id = id; if (art) { const c = document.createElement('canvas'); c.width = 96; c.height = 128; drawKid(c, id); b.append(c); } b.append(name); b.onclick = () => { set(id); Snd.fx('tap'); sync(); }; box.append(b); });
 }
 function sync() { document.querySelectorAll('#kids button').forEach(b => b.setAttribute('aria-checked', b.dataset.id === save.kid)); document.querySelectorAll('#diffs button').forEach(b => b.setAttribute('aria-checked', b.dataset.id === diff())); $('diffNote').textContent = safeKid() ? NOTE_SAFE[diff()] : NOTE[diff()]; store(); }
-radio($('kids'), Object.keys(KID).map(k => [k, KID[k].name, true]), 0, id => { save.kid = id; if (KID[id].lv !== 'g6') Q.say(KID[id].name + ', 안녕!'); });
+radio($('kids'), Object.keys(KID).map(k => [k, KID[k].name, true]), 0, id => { save.kid = id; window.PGPlay?.who(id); if (KID[id].lv !== 'g6') Q.say(KID[id].name + ', 안녕!'); });
 radio($('diffs'), Object.keys(E.DIFF).map(k => [k, E.DIFF[k].name]), 0, id => { save.diff[save.kid] = id; });
 function title() { G.mode = 'title'; G.paused = false; demo(0); Snd.play('title'); Snd.speed(1); msg(''); sync(); show('title'); }
 function demo(i) { G.w = E.create(L[i], { diff: 'easy', viewW }); G.demo = 0; R.reset(); }
@@ -110,10 +110,10 @@ function ask(prev) {   // prev: 틀려서 다른 문제로 바꿀 때 방금 문
 function answer(b, c) {
   if (q.done || b.classList.contains('bad')) return; tries++;
   if (c !== q.ans) {   // 틀리면 정답을 보여 준 뒤, 같은 난이도의 다른 문제로 바꾼다 (맞혀야 통과)
-    const old = q, k = q.ch.indexOf(q.ans); q.done = true; b.classList.add('bad'); if (k >= 0) $('qCh').children[k].classList.add('good'); Snd.fx('no'); Q.stop(); $('qMsg').textContent = '아깝다! 초록색이 정답이에요. 다른 문제가 나와요!';
+    const old = q, k = q.ch.indexOf(q.ans); window.PGPlay?.quiz(false, q.subj); q.done = true; b.classList.add('bad'); if (k >= 0) $('qCh').children[k].classList.add('good'); Snd.fx('no'); Q.stop(); $('qMsg').textContent = '아깝다! 초록색이 정답이에요. 다른 문제가 나와요!';
     if (q.lv !== 'g6') Q.miss(q); setTimeout(() => { if (G.mode === 'quiz' && q === old) ask(old); }, q.lv === 'g6' ? 2600 : 4200); return;
   }
-  q.done = true; b.classList.add('good'); Snd.fx('ok'); const n = tries === 1 ? 30 : 10, p = prog(); G.coins += n; $('qMsg').textContent = tries === 1 ? `한 번에 정답! 별 하나와 동전 ${n}개` : `정답! 동전 ${n}개`; Q.stop(); if (q.lv !== 'g6') Q.say(tries === 1 ? '정답! 참 잘했어요!' : '정답이에요!');
+  window.PGPlay?.quiz(true, q.subj); q.done = true; b.classList.add('good'); Snd.fx('ok'); const n = tries === 1 ? 30 : 10, p = prog(); G.coins += n; $('qMsg').textContent = tries === 1 ? `한 번에 정답! 별 하나와 동전 ${n}개` : `정답! 동전 ${n}개`; Q.stop(); if (q.lv !== 'g6') Q.say(tries === 1 ? '정답! 참 잘했어요!' : '정답이에요!');
   if (tries === 1) p.star[G.stage] = 1; if (lives() && Math.floor(G.coins / 100) > Math.floor((G.coins - n) / 100)) G.lives++; p.clear[G.stage] = 1; delete p.at; p.open = Math.max(p.open, Math.min(15, G.stage + 1)); p.coins += G.w.coins - (G.banked || 0) + n; G.banked = G.coins; p.best = Math.max(p.best, G.score); store(); if (window.PGRank) PGRank.add('pipes', G.score - G.from, { kid: save.kid });
   $('qNext').textContent = G.stage === 15 ? '축하 잔치로!' : '다음 스테이지로'; $('qNext').hidden = false; $('qNext').focus();
 }

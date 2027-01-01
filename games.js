@@ -5,10 +5,10 @@
 //  플레이 화면은 shots/<id>.webp (1280×800 화면을 800×500으로). 없으면 emoji만 나와요.
 //  cat : 'move' 모험·액션, 'study' 공부, 'make' 만들기·꾸미기, 'think' 생각 퍼즐
 window.KIDS = [
-  { id: 'all',     name: '모두',  emoji: '🏡', color: '#7bc67e' },
   { id: 'siwoo',   name: '시우',  emoji: '🚀', color: '#4f8df5' },
   { id: 'yeonwoo', name: '연우',  emoji: '⭐', color: '#f5a623' },
-  { id: 'rinwoo',  name: '린우',  emoji: '🎀', color: '#f06fa4' }
+  { id: 'rinwoo',  name: '린우',  emoji: '🎀', color: '#f06fa4' },
+  { id: 'guest',   name: '슈연린팜', emoji: '🏡', color: '#4f9d57' }   // 기록에 남지 않는 사람 (play/play.js)
 ];
 
 window.CATS = [

@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<script src="play/play.js"></script><!-- 누가 노는지, 얼마나 놀았는지 (play/) -->
 <script src="voice/voice.js" data-game="home"></script><!-- 캐릭터 목소리 (놀이터 voice 폴더). 없으면 기기 음성 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>슈연린팜 playground</title>
@@ -186,6 +187,10 @@
   }
   .open-guide:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,.12); }
   .open-rank { background: #ffe27a; color: var(--ink); margin-bottom: 14px; }
+  .note { text-align: center; font-size: 17px; color: #4b5f3c; margin: -6px 0 14px; }
+  .more, .parents {
+    display: block; margin: 26px auto 0; min-height: 48px; padding: 10px 22px; border: 3px solid #cdbfa8; border-radius: 999px; background: #fffaf0; font-size: 19px; text-align: center; width: fit-content;
+  }
   .guide { display: grid; gap: 20px; }
   .row-game { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); background: #fff; border-radius: 30px; overflow: hidden; box-shadow: 0 7px 0 rgba(0,0,0,.1); }
   .row-game .shot { aspect-ratio: 16 / 10; font-size: 110px; }
@@ -232,7 +237,10 @@
   <div class="kids" id="kids" role="group" aria-label="누가 놀까요?"></div>
   <a class="open-guide open-rank" href="rank/index.html">🏆 이번 주 등수</a>
   <button class="open-guide" id="openGuide" type="button">🖼️ 그림 보고 고르기 · 게임 설명</button>
+  <p class="note" id="note" hidden></p>
   <section id="stage"></section>
+  <button class="more" id="more" type="button"></button>
+  <a class="parents" href="play/index.html">🔒 부모님 화면 (놀이 기록)</a>
 </main>
 
 <nav class="views" id="views" aria-label="보기 바꾸기"></nav>
@@ -255,12 +263,16 @@
     { id: 'guide', icon: '🖼️', name: '게임 설명' }
   ];
 
-  let state = { view: store.get('view', 'kid'), kid: store.get('kid', 'all') };
+  // kid: 지금 노는 사람. '' 는 아직 안 고름, 'guest'(슈연린팜)는 기록에 남지 않고 모든 게임을 본다
+  const P = window.PGPlay;
+  let state = { view: store.get('view', 'kid'), kid: P.player(), all: false };
   if (!VIEWS.some(v => v.id === state.view)) state.view = 'kid';
 
   const catOf = (id) => CATS.find(c => c.id === id) || CATS[0];
   const kidOf = (id) => KIDS.find(k => k.id === id) || KIDS[0];
-  const visible = () => GAMES.filter(g => state.kid === 'all' || g.kids.includes(state.kid));
+  const everyone = () => !state.kid || state.kid === 'guest' || state.all;
+  const visible = () => GAMES.filter(g => everyone() || g.kids.includes(state.kid));
+  function choose(id) { P.setPlayer(id); state.kid = id; state.all = false; render(); }
 
   function el(tag, props, children) {
     const n = document.createElement(tag);
@@ -286,7 +298,10 @@
   // 게임을 열 때 기록 (최근 놀이)
   function link(g, cls, children) {
     const a = el('a', { href: g.url, class: cls, style: grad(g), 'aria-label': g.title }, children);
-    a.addEventListener('click', () => {
+    a.addEventListener('click', e => {
+      // 누가 노는지 아직 모르면 먼저 물어본 뒤 게임을 연다
+      if (!P.player()) { e.preventDefault(); P.ask(id => { choose(id); a.click(); }); return; }
+      P.setPlayer(P.player()); if (state.kid === 'guest') return;
       const recent = store.get('recent', []).filter(id => id !== g.id);
       recent.unshift(g.id);
       store.set('recent', recent.slice(0, 6));
@@ -448,7 +463,7 @@
       const b = el('button', { class: 'kid', style: { '--c': k.color }, 'aria-pressed': String(state.kid === k.id) }, [
         el('span', { class: 'face', text: k.emoji }), document.createTextNode(k.name)
       ]);
-      b.addEventListener('click', () => { state.kid = k.id; store.set('kid', k.id); render(); });
+      b.addEventListener('click', () => { choose(k.id); });
       box.appendChild(b);
     });
   }
@@ -472,15 +487,25 @@
     const k = kidOf(state.kid);
     const h = new Date().getHours();
     const greet = h < 12 ? '좋은 아침!' : h < 18 ? '신나는 오후!' : '즐거운 저녁!';
-    $('#hello').textContent = state.kid === 'all'
-      ? greet + ' 오늘은 뭐 하고 놀까요?'
+    $('#hello').textContent = !state.kid ? greet + ' 누가 놀까요? 이름을 눌러 주세요.'
+      : state.kid === 'guest' ? greet + ' 슈연린팜으로 놀아요. 🏡'
       : greet + ' ' + k.name + '야, 오늘은 뭐 하고 놀까? ' + k.emoji;
+    $('#note').hidden = state.kid !== 'guest'; $('#note').textContent = '슈연린팜으로 놀면 아이들 기록과 등수에 남지 않아요.';
+    $('#more').hidden = !state.kid || state.kid === 'guest'; $('#more').textContent = state.all ? k.name + ' 게임만 보기' : '다른 게임도 모두 보기';
     renderKids(); renderViews();
     const stage = $('#stage'); stage.textContent = '';
     stage.appendChild(RENDER[state.view](visible()));
   }
 
+  $('#more').addEventListener('click', () => { state.all = !state.all; render(); });
   render();
+  if (!state.kid) P.ask(choose);
+  // 게임에 다녀오거나 오래 쉬었다 돌아오면 누가 노는지 다시 본다
+  const again = () => { const now = P.player(); if (now === state.kid) return; state.kid = now; state.all = false; render(); if (!now) P.ask(choose); };
+  addEventListener('pageshow', e => { if (e.persisted) again(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) again(); });
+  // 게임하는 동안 못 올린 놀이 기록을 마저 올린다
+  const s = document.createElement('script'); s.src = 'play/net.js'; s.onload = () => PGNet.start(P.read, null, true); document.body.append(s);
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('sw.js').catch(() => {});
