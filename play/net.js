@@ -18,7 +18,7 @@ window.PGNet = (() => {
   const un64 = s => new TextDecoder().decode(Uint8Array.from(atob(s), x => x.charCodeAt(0)));
   const why = r => r.status === 401 ? 'key' : r.status === 403 || r.status === 404 ? 'deny' : 'net';
   const newDev = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), x => x.toString(16).padStart(2, '0')).join('');
-  const fresh = (repo, token, from) => ({ repo, token, from, dev: (c && c.dev) || newDev(), sha: {}, todo: {}, seen: 0 });
+  const fresh = (repo, token, from) => ({ repo, token, from, dev: (c && c.dev) || (raw.get(KEY) || {}).dev || newDev(), sha: {}, todo: {}, seen: 0 });
   const month = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 
   /* 이번 주 등수: p/태블릿/rank.json 하나에 이 기기의 점수를 담고, 다른 태블릿 것은 RN에 받아 둔다. 합치는 일은 rank/score.js가 한다.
@@ -90,7 +90,8 @@ window.PGNet = (() => {
     try { const r = await call(''); if (!r.ok) { const e = why(r); c = old; return e; } const j = await r.json(); if (!j.private) { c = old; return 'open'; } if (j.permissions && !j.permissions.push) { c = old; return 'deny'; } } catch (e) { c = old; return 'net'; }
     pushAll(); rank(); tell(''); await flush(); const e = state; if (!e) await pull(); return e;
   };
-  S.unlink = () => { c = null; cache = {}; IDS.forEach(k => delete by[k]); raw.set(KEY, { off: 1 }); raw.del(RN); put('docs', {}); tell(''); };
+  S.unlink = () => { const dev = c ? c.dev : (raw.get(KEY) || {}).dev; c = null;   // 다시 연결해도 같은 태블릿으로 친다(더하는 등수가 두 번 세어지지 않게)
+    cache = {}; IDS.forEach(k => delete by[k]); raw.set(KEY, { off: 1, dev }); raw.del(RN); put('docs', {}); tell(''); };
   S.again = () => { if (!c) return; pushAll(); return flush(); };
   const ago = t => { const m = Math.round((Date.now() - t) / 60000); return !t ? '아직 확인 전' : m < 1 ? '방금 확인함' : m < 60 ? `${m}분 전 확인함` : m < 1440 ? `${Math.round(m / 60)}시간 전 확인함` : `${Math.round(m / 1440)}일 전 확인함`; };
   S.status = () => !c ? '' : state === 'key' || state === 'deny' ? '연결 열쇠가 맞지 않아요. 아래에서 연결을 끊고 다시 연결해 주세요.' : Object.keys(c.todo).length || state ? `인터넷이 이어지면 나머지를 올려요 (${ago(c.seen)})` : `모든 태블릿의 놀이 기록을 모으고 있어요 (${ago(c.seen)})`;
