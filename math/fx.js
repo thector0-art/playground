@@ -31,14 +31,14 @@ window.Fx = (() => {
   S.ok = (k, from, to, combo, pts) => {
     const old = document.querySelector('.combo'); if (old) old.remove();
     const lv = combo >= 10 ? 4 : combo >= 5 ? 3 : combo >= 3 ? 2 : combo >= 2 ? 1 : 0;
-    const d = document.createElement('div'); d.className = `combo k-${k} lv${lv}`; d.setAttribute('aria-hidden', 'true'); d.innerHTML = `<b>${lv ? `<i>${combo}</i>문제 연속` : '정답'}</b><span>+${pts}점</span>`; document.body.append(d); setTimeout(() => d.remove(), lv ? 2100 : 1500);
+    const d = document.createElement('div'); d.className = `combo k-${k} lv${lv}`; d.setAttribute('aria-hidden', 'true'); d.innerHTML = `<b>${lv ? `<i>${combo}</i>문제 연속` : '정답'}</b>${pts ? `<span>+${pts}점</span>` : ''}`; document.body.append(d); setTimeout(() => d.remove(), lv ? 2100 : 1500);
     if (calm()) return; board(); const [X, Y] = mid(from), c = COL[k]; wave(X, Y, c[0], 120 + lv * 34, 12); wave(X, Y, c[1], 190 + lv * 50, 7, .09); rays(X, Y, c[0], 12, 130 + lv * 24); burst(k, X, Y, 20 + lv * 10, 440 + lv * 90); if (lv >= 2) cannon(k, 16 + lv * 9);
     const [tx, ty] = mid(to), n = Math.min(10, 5 + lv); for (let i = 0; i < n; i++) { const mx = (X + tx) / 2 + (R() - .5) * 260, my = Math.min(Y, ty) - 60 - R() * 130; list.push({ t: -.22 - i * .055, life: .62, step(p) { const u = p.t / p.life, e = u * u * (3 - 2 * u), q = 1 - e; draw('star', '#ffcf3f', q * q * X + 2 * q * e * mx + e * e * tx, q * q * Y + 2 * q * e * my + e * e * ty, 15 - 5 * u, p.t * 9, 1); }, done: i ? null : () => { if (to && to.isConnected) { to.classList.remove('hit'); void to.offsetWidth; to.classList.add('hit'); } wave(tx, ty, '#ffcf3f', 46, 6); } }); } go();
   };
   S.end = (k, great) => { if (calm()) return; board(); cannon(k, great ? 46 : 28); rain(k, great ? 110 : 60); go(); };
   S.buy = (k, e) => { if (calm()) return; board(); const [X, Y] = mid(e); wave(X, Y, '#ffcf3f', 240, 12); rays(X, Y, '#ffe9a8', 14, 260); burst(k, X, Y, 44, 620); go(); };
   /* 숫자가 차오르는 표시 */
-  S.count = (e, to, ms, tick) => { if (calm() || !e) { if (e) e.textContent = to; return; } const t0 = performance.now(); let old = -1; const f = t => { if (!e.isConnected) return; const u = Math.min(1, (t - t0) / ms), v = Math.round(to * (1 - (1 - u) ** 3)); if (v !== old) { e.textContent = v; if (tick && Math.floor(v / 5) !== Math.floor(old / 5)) tick(); old = v; } if (u < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); };
+  S.count = (e, to, ms, tick) => { if (calm() || !e) { if (e) e.textContent = to; return; } const t0 = performance.now(); let old = -1; const f = t => { if (!e.isConnected) return; const u = Math.min(1, (t - t0) / ms), v = Math.round(to * (1 - (1 - u) ** 3)); if (v !== old) { e.textContent = v; if (tick && Math.floor(v * 24 / to) !== Math.floor(old * 24 / to)) tick(); old = v; } if (u < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); };
   S.stop = () => { list = []; const o = document.querySelector('.combo'); if (o) o.remove(); };
   return S;
 })();
