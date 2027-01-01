@@ -80,7 +80,7 @@ for (const [i, g] of games.entries()) {
 }
 // 놀이 기록: 연우로 문제를 풀면 부모님 화면에 나오고, 슈연린팜으로 놀면 늘지 않아야 해요
 for (const [id, want] of [['yeonwoo', 1], ['guest', 1]]) {
-  await run(`localStorage.setItem('pg.who',JSON.stringify({id:'${id}',at:Date.now()}))`);
+  await run(`PGPlay.setPlayer('${id}')`);      // 슈연린팜으로 연 게임에서는 localStorage가 따로라서 이 함수로
   await send('Page.navigate', { url: ORIGIN + '/draw/index.html' }); await wait(9000);
   await run(`PGPlay.quiz(true,'math');PGPlay.mark('시험',7)`); await wait(1000);
   await send('Page.navigate', { url: ORIGIN + '/play/index.html' }); await wait(4000);
