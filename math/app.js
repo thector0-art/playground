@@ -18,6 +18,17 @@ let st; try { st = JSON.parse(localStorage.getItem(KEY)); } catch (e) { } if (!s
 if (!st.set.r10) { st.set.r10 = 1; if (st.set.n.rinwoo < 10) { const o = st.set.n.rinwoo, D = st.kids.rinwoo.day; st.set.n.rinwoo = 10; if (D && D.i < D.list.length && (D.i || D.tries || D.sim)) D.list.push(...sheet('rinwoo', ['n'], 10 - o, (Math.random() * 4294967296) >>> 0, st.set.max).map(x => ({ ...x, max: st.set.max }))); } }
 /* 2026-12-31: 아이마다 자기 사람 캐릭터를 처음 한 번 입혀 준다. 점수와 산 물건은 그대로 두고, 동물은 언제든 다시 고를 수 있다 */
 for (const k of IDS) { const K = st.kids[k]; if (!K.me) { K.me = 1; K.look = { ...K.look, base: k }; K.pic = null; } }
+/* 가져온 기록 파일은 아는 모양만 골라 쓴다. 기록 파일이 아니면 null */
+function clean(f) {
+  if (!f || f.app !== 'mathbook' || !f.data || f.data.v !== 1 || !f.data.kids) return null; const D = f.data, int = (v, a, b, d) => Number.isInteger(v) && v >= a && v <= b ? v : d, arr = v => Array.isArray(v) ? v : [], isDay = v => /^\d{4}-\d\d-\d\d$/.test(v), n = fresh(), S = D.set || {};
+  for (const k of IDS) n.set.n[k] = int((S.n || {})[k], 5, 40, n.set.n[k]); n.set.term = int(S.term, 0, 2, 0); n.set.max = [5, 10, 20].includes(S.max) ? S.max : 10;
+  const qs = (k, q) => q && INFO[q.id] && q.id.startsWith(k + '.') && Number.isInteger(q.seed) ? { id: q.id, seed: q.seed, max: int(q.max, 1, 100, 10) } : null, words = v => arr(v).slice(0, 9).map(x => String(x).replace(/[<>&"']/g, '').slice(0, 60));
+  for (const k of IDS) { const o = D.kids[k], K = n.kids[k]; if (!o) return null; K.me = 1; K.pts = int(o.pts, 0, 1e7, 0); K.look = { base: k };
+    for (const [c, v] of Object.entries(ITEMS)) for (const i in v.list) { if (o.own && o.own[c + '.' + i]) K.own[c + '.' + i] = 1; if (o.look && o.look[c] === i && K.own[c + '.' + i]) K.look[c] = i; } if (o.look && Object.hasOwn(BASES, o.look.base)) K.look.base = o.look.base;
+    K.log = arr(o.log).slice(-3000).filter(l => Array.isArray(l) && isDay(l[0]) && qs(k, { id: l[1], seed: l[2] })).map(l => [l[0], l[1], l[2], int(l[3], 1, 100, 10), int(l[4], 0, 2, 0), words(l[5]), l[6] ? 1 : 0]);
+    const d = o.day; if (d && isDay(d.date)) { const l = arr(d.list).map(q => qs(k, q)); if (l.length && l.length <= 60 && l.every(Boolean)) K.day = { date: d.date, rev: int(d.rev, 0, 9, 2), list: l, i: int(d.i, 0, l.length, 0), tries: int(d.tries, 0, 1, 0), wrong: arr(d.wrong).filter(Number.isInteger), sim: qs(k, d.sim), got: int(d.got, 0, 1e5, 0), first: int(d.first, 0, 60, 0), bonus: d.bonus ? 1 : 0, gave: words(d.gave) }; } }
+  return n;
+}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { for (const k of IDS) st.kids[k].log = st.kids[k].log.slice(-800); try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e2) { } } };
 const unitsOf = k => KIDS[k].units.filter(u => k !== 'yeonwoo' || !st.set.term || !u[2] || u[2] === st.set.term).map(u => u[0]);
 const newSeed = () => (Math.random() * 4294967296) >>> 0;
@@ -37,9 +48,26 @@ const hush = () => { if (syn) syn.cancel(); };
 let shots = null, shotsBad = false;
 function camera() { if (!shots && !shotsBad) { try { shots = new Stage(document.createElement('canvas')); } catch (e) { shotsBad = true; } } return shots; }
 const picKey = k => 'p7' + JSON.stringify(st.kids[k].look);
-function portrait(k) { const K = st.kids[k], key = picKey(k), hu = People.is(K.look.base); if (K.pic && K.pic.key === key) return K.pic.src; const c = camera(); if (!c) return ''; const src = c.shot({ ...K.look, bg: null }, 440, 460, hu ? (e => ({ p: [0, 1.6 + e / 2, 5.9 + e * 2.1], l: [0, 1.32 + e / 2, 0], yaw: .2 }))((({ wizard: .3, party: .2, beanie: .1, crown: .1, straw: .05 })[K.look.hat] || 0) + { siwoo: .1, yeonwoo: -.05, rinwoo: -.05 }[K.look.base]) : { p: [0, 1.75, 7.2], l: [0, 1.36, 0], yaw: .16 }, true); K.pic = { key, src }; save(); return src; }
+const spot = look => { const K = { look }, hu = People.is(look.base); return hu ? (e => ({ p: [0, 1.6 + e / 2, 5.9 + e * 2.1], l: [0, 1.32 + e / 2, 0], yaw: .2 }))((({ wizard: .3, party: .2, beanie: .1, crown: .1, straw: .05 })[K.look.hat] || 0) + { siwoo: .1, yeonwoo: -.05, rinwoo: -.05 }[K.look.base]) : { p: [0, 1.75, 7.2], l: [0, 1.36, 0], yaw: .16 }; };
+function portrait(k) { const K = st.kids[k], key = picKey(k); if (K.pic && K.pic.key === key) return K.pic.src; const c = camera(); if (!c) return ''; const src = c.shot({ ...K.look, bg: null }, 440, 460, spot(K.look), true); K.pic = { key, src }; save(); return src; }
 function fillPics() { app.querySelectorAll('img[data-k]').forEach((im, i) => { const K = st.kids[im.dataset.k]; if (K.pic && K.pic.key === picKey(im.dataset.k)) im.src = K.pic.src; else setTimeout(async () => { try { await Avatar.prep(K.look.base); } catch (e) { return; } if (!im.isConnected) return; const s = portrait(im.dataset.k); if (s) im.src = s; else im.remove(); }, 30 + i * 60); }); }
 const pic = k => `<img data-k="${k}" alt="${KIDS[k].name}의 캐릭터" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">`;
+
+/* ---------- 문제 푸는 화면의 짝꿍: 아이 캐릭터가 옆에서 같이 본다 ---------- */
+let pal = null;
+const SAY = { siwoo: { hi: '오늘도 같이 풀자!', ok: ['정답!', '깔끔하게 풀었네', '좋아, 다음 별로 가자', '역시!'], hint: ['힌트를 보고 다시 해 보자', '천천히 생각해 보자'], no: ['풀이를 같이 보자', '괜찮아, 다시 하면 돼'] }, yeonwoo: { hi: '같이 출발하자!', ok: ['와, 맞았어!', '멋지다!', '부릉, 다음으로 가자!', '최고야!'], hint: ['힌트를 볼까?', '천천히 해도 괜찮아'], no: ['풀이를 같이 보자', '괜찮아, 또 하면 돼'] }, rinwoo: { hi: '같이 풀어 보자!', ok: ['딩동댕!', '우와, 맞았어!', '꽃이 활짝 폈어!', '참 잘했어!'], hint: ['다시 해 볼까?', '천천히 세어 보자'], no: ['같이 볼까?', '괜찮아, 또 해 보자'] } };
+function buddy(k, first) {
+  const box = $('.buddy'), bub = $('.bubble'), look = { ...st.kids[k].look, bg: null }, key = picKey(k); let live = true, tm = 0;
+  try { if (!pal) { const cv = document.createElement('canvas'); pal = { cv, S: new Stage(cv), key: '' }; pal.S.r.shadowMap.enabled = false; cv.addEventListener('webglcontextlost', () => { pal = null; }); } } catch (e) { pal = null; }
+  if (pal) { const { S, cv } = pal; box.append(cv); cv.setAttribute('aria-label', KIDS[k].name + ' 캐릭터'); cv.onclick = () => S.hello(); if (pal.key !== key) { S.show(look); pal.key = key; } S.s.background = null; S.bg.visible = false; S.yaw = box.dataset.yaw ? 0 : .22; const v = spot(look); S.mood = 0;
+    const fit = () => { const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return; S.size(w, h, Math.min(devicePixelRatio || 1, 1.75)); S.c.position.set(...v.p); S.c.lookAt(...v.l); }; const ro = new ResizeObserver(fit); ro.observe(box); fit();
+    let last = performance.now(), acc = 0; const loop = t => { if (!live || !pal) return; requestAnimationFrame(loop); acc += t - last; last = t; if (acc < 31 || document.hidden) return; S.frame(Math.min(.06, acc / 1000)); acc = 0; }; S.frame(0); requestAnimationFrame(loop);
+    const old = stop; stop = () => { live = false; ro.disconnect(); if (old) old(); };
+  } else { box.innerHTML = pic(k); fillPics(); }
+  const talk = t => { bub.textContent = t; bub.classList.remove('on'); void bub.offsetWidth; bub.classList.add('on'); clearTimeout(tm); }, any = l => l[Math.random() * l.length | 0];
+  if (first) { talk(SAY[k].hi); if (pal) pal.S.hello(); tm = setTimeout(() => bub.classList.remove('on'), 4200); }
+  return { ok() { talk(any(SAY[k].ok)); if (pal) { pal.S.mood = 0; pal.S.hello(); } box.insertAdjacentHTML('beforeend', `<span class="bits" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<svg viewBox="0 0 24 24" style="--a:${i * 36 + 10}deg;--d:${90 + i % 3 * 34}px;--s:${(i % 4) * .05}s">${Scene.bits[k]}</svg>`).join('')}</span>`); }, hint() { talk(any(SAY[k].hint)); if (pal) pal.S.mood = 1; }, no() { talk(any(SAY[k].no)); if (pal) pal.S.mood = 1; } };
+}
 
 let stop = null; /* 화면을 떠날 때 할 일 */
 function screen(html, cls) { hush(); if (stop) { stop(); stop = null; } app.className = cls || ''; app.innerHTML = html; scrollTo(0, 0); }
@@ -47,13 +75,13 @@ const topbar = (t, extra) => `<header class="top"><button class="back" aria-labe
 
 /* ---------- 처음 ---------- */
 function home() {
-  screen(`<div class="home">${IDS.map(k => { const d = today(k), n = d.list.length, end = d.i >= n; return `<button class="band ${k}" data-go="${k}"><b>${KIDS[k].name}</b><span class="lv">${KIDS[k].level}</span><span class="pic">${pic(k)}</span><span class="foot">${end ? '오늘 문제를 다 풀었어요' : d.i ? `오늘 ${n}문제 중 ${d.i}문제 풀었어요` : `오늘 ${n}문제`}<span class="bar" style="display:block"><i style="width:${d.i / n * 100}%"></i></span></span></button>`; }).join('')}<button class="par">부모님 화면</button></div>`);
+  screen(`<div class="home">${IDS.map(k => { const d = today(k), n = d.list.length, end = d.i >= n; return `<button class="band ${k}" data-go="${k}">${Scene.of(k)}<b>${KIDS[k].name}</b><span class="lv">${KIDS[k].level}</span><span class="pic">${pic(k)}</span><span class="foot">${end ? '오늘 문제를 다 풀었어요' : d.i ? `오늘 ${n}문제 중 ${d.i}문제 풀었어요` : `오늘 ${n}문제`}<span class="bar" style="display:block"><i style="width:${d.i / n * 100}%"></i></span></span></button>`; }).join('')}<button class="par">부모님 화면</button></div>`);
   on('[data-go]', e => kid(e.dataset.go)); on('.par', () => parent()); fillPics();
 }
 /* ---------- 아이 화면 ---------- */
 function kid(k) {
   const d = today(k), n = d.list.length, end = d.i >= n, K = KIDS[k], us = K.units.filter(u => unitsOf(k).includes(u[0]));
-  screen(topbar(K.name, `<span class="sp"></span><span class="pt">${st.kids[k].pts}점</span>`) + `<div class="kid"><div class="left">${pic(k)}<button class="sub" id="room">캐릭터 꾸미기</button></div><div class="right"><h2>${end ? '오늘 문제를 다 풀었어요' : `오늘의 문제 ${n}개`}</h2><p>${end ? '더 풀고 싶으면 아래에서 골라 보세요.' : d.i ? `${d.i}개 풀었어요. ${n - d.i}개 남았어요.` : '틀려도 괜찮아요. 힌트를 보고 다시 풀 수 있어요.'}</p>${end ? '<button class="go" id="more">5문제 더 풀기</button>' : `<button class="go" id="start">${d.i || d.tries || d.sim ? '이어서 풀기' : '풀기 시작'}</button>`}${us.length > 1 ? `<h3>단원 골라 5문제 풀기</h3><div class="units">${us.map((u, i) => `<button data-u="${u[0]}"><b>${k === 'yeonwoo' ? '' : i + 1}</b><span>${u[1]}</span>${u[2] ? `<em>${u[2]}학기</em>` : ''}</button>`).join('')}</div>` : ''}</div></div>`, k);
+  screen(topbar(K.name, `<span class="sp"></span><span class="pt">${st.kids[k].pts}점</span>`) + `<div class="kid"><div class="left">${Scene.of(k)}${pic(k)}<button class="sub" id="room">캐릭터 꾸미기</button></div><div class="right"><h2>${end ? '오늘 문제를 다 풀었어요' : `오늘의 문제 ${n}개`}</h2><p>${end ? '더 풀고 싶으면 아래에서 골라 보세요.' : d.i ? `${d.i}개 풀었어요. ${n - d.i}개 남았어요.` : '틀려도 괜찮아요. 힌트를 보고 다시 풀 수 있어요.'}</p>${end ? '<button class="go" id="more">5문제 더 풀기</button>' : `<button class="go" id="start">${d.i || d.tries || d.sim ? '이어서 풀기' : '풀기 시작'}</button>`}${us.length > 1 ? `<h3>단원 골라 5문제 풀기</h3><div class="units">${us.map((u, i) => `<button data-u="${u[0]}"><b>${k === 'yeonwoo' ? '' : i + 1}</b><span>${u[1]}</span>${u[2] ? `<em>${u[2]}학기</em>` : ''}</button>`).join('')}</div>` : ''}</div></div>`, k);
   on('.back', home); on('#room', () => room(k)); on('#start', () => solve(k, d, 1)); on('#more', () => solve(k, newSheet(k, unitsOf(k), 5))); on('[data-u]', e => solve(k, newSheet(k, [e.dataset.u], 5))); fillPics();
 }
 
@@ -65,10 +93,11 @@ function solve(k, s, daily) {
   if (s.i >= s.list.length) return finish(k, s, daily);
   const cur = s.sim || s.list[s.i], p = make(cur.id, cur.seed, cur.max), a = p.a;
   let phase = 'ask', val = { w: '', n: '', d: '', v: '' }, f = a.t === 'frac' ? 'n' : 'v', sel = -1;
-  screen(`<div class="solve ${young ? 'young' : ''} ${young && a.t === 'pick' ? 'wide' : ''}"><header class="top"><button class="back" aria-label="그만하고 나가기">${ICO.back}</button><div class="prog" role="progressbar" aria-label="푼 문제" aria-valuemin="0" aria-valuemax="${s.list.length}" aria-valuenow="${s.i}"><i style="width:${s.i / s.list.length * 100}%"></i></div><b>${s.i + 1} / ${s.list.length}</b></header>
+  screen(`<div class="solve ${young ? 'young' : ''} ${young && a.t === 'pick' ? 'wide' : ''}">${Scene.of(k)}<header class="top"><button class="back" aria-label="그만하고 나가기">${ICO.back}</button><div class="prog" role="progressbar" aria-label="푼 문제" aria-valuemin="0" aria-valuemax="${s.list.length}" aria-valuenow="${s.i}"><i style="width:${s.i / s.list.length * 100}%"></i><span class="mk" style="left:${s.i / s.list.length * 100}%">${Scene.mark[k]}</span><span class="goal">${Scene.goal[k]}</span></div><b class="cnt">${s.i + 1} / ${s.list.length}</b></header><div class="buddy"></div><p class="bubble" aria-hidden="true"></p>
 <div class="sheet"><section class="work"><div class="q"><div class="no"><span>${s.i + 1}</span></div><div>${s.sim ? '<span class="simi">비슷한 문제</span>' : ''}<h1 class="qt ${p.e ? 'e' : ''}">${rich(p.q)}</h1></div>${young ? `<button class="hear">${ICO.ear}듣기</button>` : ''}</div>${p.f ? `<div class="fig">${p.f}</div>` : p.hear ? `<div class="fig">${syn ? `<button class="hear" style="font-size:30px;padding:26px 40px">${ICO.ear}소리 듣기</button>` : `<div class="words">${p.hear}</div>`}</div>` : ''}<div id="note" aria-live="polite"></div>${young ? '' : `<div class="pad0"><canvas aria-label="손글씨 풀이칸"></canvas><span class="hintt">여기에 풀이를 써 보세요</span><div class="tools"><button data-t="pen" aria-pressed="true">연필</button><button data-t="era" aria-pressed="false">지우개</button><button data-t="undo">되돌리기</button><button data-t="clear">모두 지우기</button></div></div>`}</section><section class="side" id="side"></section></div></div>`, k);
   const read = () => speak(p.say || p.q.replace('□', '몇'));
   on('.back', () => kid(k)); on('.hear', read); if (!young) stop = scratch($('.pad0'));
+  const pal2 = buddy(k, !s.i && !s.tries && !s.sim);
   const note = () => { $('#note').innerHTML = s.tries ? `<div class="note"><b>힌트를 보고 한 번 더 풀어 보세요</b>${rich(p.hint)}</div>` : ''; };
   const ready = () => a.t === 'pick' ? sel >= 0 : a.t === 'frac' ? val.n !== '' && +val.d > 0 || (val.w !== '' && !val.n && !val.d) : val.v !== '' && val.v !== '.';
   function given() { if (a.t === 'pick') return { t: 'pick', v: sel }; if (a.t === 'frac') { const w = +val.w || 0; return val.n === '' ? { t: 'frac', n: w, d: 1 } : { t: 'frac', n: w * +val.d + +val.n, d: +val.d }; } return { t: a.t, v: parseFloat(val.v) }; }
@@ -88,10 +117,10 @@ function solve(k, s, daily) {
   function log(r) { K.log.push([day(), cur.id, cur.seed, cur.max, r, s.gave || [], s.sim ? 1 : 0]); if (K.log.length > 3000) K.log.splice(0, K.log.length - 3000); s.gave = []; }
   function check() {
     if (phase !== 'ask' || !ready()) return;
-    if (same(given(), a)) { phase = 'end'; const g = s.sim || s.tries ? Math.ceil(PT[k] / 2) : PT[k]; if (!s.sim && !s.tries) s.first++; log(s.tries ? 1 : 0); s.got += g; K.pts += g; next(); $('.no').insertAdjacentHTML('beforeend', CIRCLE); result(1); }
+    if (same(given(), a)) { phase = 'end'; const g = s.sim || s.tries ? Math.ceil(PT[k] / 2) : PT[k]; if (!s.sim && !s.tries) s.first++; log(s.tries ? 1 : 0); s.got += g; K.pts += g; next(); $('.no').insertAdjacentHTML('beforeend', CIRCLE); result(1); pal2.ok(); }
     else { (s.gave = s.gave || []).push(givenText()); if (a.t === 'pick') s.wrong.push(sel);
-      if (!s.tries) { s.tries = 1; save(); val = { w: '', n: '', d: '', v: '' }; f = a.t === 'frac' ? 'n' : 'v'; sel = -1; note(); ask(); $('#note').scrollIntoView({ block: 'nearest' }); if (young) speak('다시 한번 풀어 보세요. ' + p.hint); }
-      else { phase = 'end'; log(2); const wasSim = !!s.sim; if (wasSim) next(); else { let q, t = 0; do { q = { id: cur.id, seed: newSeed(), max: cur.max }; } while (make(q.id, q.seed, q.max).q + (make(q.id, q.seed, q.max).f || '') === p.q + (p.f || '') && ++t < 20); s.sim = q; s.tries = 0; s.wrong = []; } save(); $('.no').insertAdjacentHTML('beforeend', SLASH); result(0, wasSim); } }
+      if (!s.tries) { s.tries = 1; save(); pal2.hint(); val = { w: '', n: '', d: '', v: '' }; f = a.t === 'frac' ? 'n' : 'v'; sel = -1; note(); ask(); $('#note').scrollIntoView({ block: 'nearest' }); if (young) speak('다시 한번 풀어 보세요. ' + p.hint); }
+      else { phase = 'end'; log(2); const wasSim = !!s.sim; if (wasSim) next(); else { let q, t = 0; do { q = { id: cur.id, seed: newSeed(), max: cur.max }; } while (make(q.id, q.seed, q.max).q + (make(q.id, q.seed, q.max).f || '') === p.q + (p.f || '') && ++t < 20); s.sim = q; s.tries = 0; s.wrong = []; } save(); $('.no').insertAdjacentHTML('beforeend', SLASH); result(0, wasSim); pal2.no(); } }
   }
   function next() { s.i++; s.tries = 0; s.wrong = []; s.sim = null; if (daily && s.i >= s.list.length && !s.bonus) { s.bonus = 1; s.got += BONUS; K.pts += BONUS; } save(); }
   function result(ok, wasSim) {
@@ -116,7 +145,7 @@ function scratch(box) {
 }
 /* ---------- 다 풀었을 때 ---------- */
 function finish(k, s, daily) {
-  screen(topbar(KIDS[k].name, `<span class="sp"></span><span class="pt">${st.kids[k].pts}점</span>`) + `<div class="done"><div class="l">${pic(k)}</div><div class="r"><h2>${daily ? '오늘 문제를 다 풀었어요' : `${s.list.length}문제를 다 풀었어요`}</h2><p class="n">${s.list.length}문제 중 ${s.first}문제를 한 번에 맞혔어요.</p><p class="plus">${s.got}점을 모았어요</p><div class="row"><button class="go" id="room">캐릭터 꾸미기</button><button class="sub" id="end">마치기</button></div></div></div>`, k);
+  screen(topbar(KIDS[k].name, `<span class="sp"></span><span class="pt">${st.kids[k].pts}점</span>`) + `<div class="done"><div class="l">${Scene.of(k)}${pic(k)}</div><div class="r"><h2>${daily ? '오늘 문제를 다 풀었어요' : `${s.list.length}문제를 다 풀었어요`}</h2><p class="n">${s.list.length}문제 중 ${s.first}문제를 한 번에 맞혔어요.</p><p class="plus">${s.got}점을 모았어요</p><div class="row"><button class="go" id="room">캐릭터 꾸미기</button><button class="sub" id="end">마치기</button></div></div></div>`, k);
   on('.back,#end', () => kid(k)); on('#room', () => room(k)); fillPics(); if (k !== 'siwoo') speak(`다 풀었어요. ${s.got}점을 모았어요.`);
 }
 /* ---------- 캐릭터 꾸미기 ---------- */
@@ -156,7 +185,13 @@ function parent() {
 <h2>단원별 정답률</h2><div class="ub">${us.map(([t, c, r]) => `<span>${t}</span><div class="t"><i style="width:${pc(r, c)}%"></i></div><em>${c ? `<b>${pc(r, c)}%</b> (${r}/${c})` : '아직 없음'}</em>`).join('')}</div><p class="none">힌트 없이 한 번에 맞힌 비율이에요. 비슷한 문제는 세지 않아요.</p>
 <h2>자주 틀리는 유형</h2>${weak.length ? `<ol class="rank">${weak.map(([id, v]) => `<li><span>${INFO[id][0]}</span><b>${v[0]}번 중 ${v[1]}번</b></li>`).join('')}</ol>` : '<p class="none">아직 틀린 유형이 없어요.</p>'}
 <h2>틀린 문제</h2>${miss.length ? miss.map((l, i) => `<details data-m="${i}"><summary><span>${rich(make(l[1], l[2], l[3]).q)}</span><em>${num(l[0])} · ${l[4] === 1 ? '힌트 보고 맞힘' : '두 번 틀림'}</em></summary><div class="d"></div></details>`).join('') : '<p class="none">아직 틀린 문제가 없어요.</p>'}
-<h2>하루 문제 수와 범위</h2><div class="set">${IDS.map(k => `<span>${KIDS[k].name} 하루 문제 수</span><div class="step"><button data-d="-5" data-k="${k}" aria-label="${KIDS[k].name} 5문제 줄이기">−</button><b>${st.set.n[k]}문제</b><button data-d="5" data-k="${k}" aria-label="${KIDS[k].name} 5문제 늘리기">+</button></div>`).join('')}<span>연우 단원 범위</span><div class="tabs">${[[1, '1학기'], [2, '2학기'], [0, '모두']].map(([v, t]) => `<button data-t="${v}" aria-pressed="${st.set.term === v}">${t}</button>`).join('')}</div><span>린우 숫자 범위</span><div class="tabs">${[5, 10, 20].map(v => `<button data-x="${v}" aria-pressed="${st.set.max === v}">${v}까지</button>`).join('')}</div></div><p class="none">이미 풀기 시작한 날은 다음 날부터 바뀐 내용으로 나와요. 기록은 이 태블릿에만 저장돼요.</p></div>`);
+<h2>하루 문제 수와 범위</h2><div class="set">${IDS.map(k => `<span>${KIDS[k].name} 하루 문제 수</span><div class="step"><button data-d="-5" data-k="${k}" aria-label="${KIDS[k].name} 5문제 줄이기">−</button><b>${st.set.n[k]}문제</b><button data-d="5" data-k="${k}" aria-label="${KIDS[k].name} 5문제 늘리기">+</button></div>`).join('')}<span>연우 단원 범위</span><div class="tabs">${[[1, '1학기'], [2, '2학기'], [0, '모두']].map(([v, t]) => `<button data-t="${v}" aria-pressed="${st.set.term === v}">${t}</button>`).join('')}</div><span>린우 숫자 범위</span><div class="tabs">${[5, 10, 20].map(v => `<button data-x="${v}" aria-pressed="${st.set.max === v}">${v}까지</button>`).join('')}</div></div><p class="none">이미 풀기 시작한 날은 다음 날부터 바뀐 내용으로 나와요. 기록은 이 태블릿에만 저장돼요.</p>
+<h2>기록 옮기기</h2><p class="none">점수, 산 물건, 푼 기록을 파일로 저장해서 다른 태블릿이나 설치한 앱으로 옮길 수 있어요. 파일은 다운로드 폴더에 저장돼요.</p><div class="row"><button class="sub" id="out">파일로 저장하기</button><button class="sub" id="in">파일에서 가져오기</button><input type="file" id="pick" accept=".json,application/json" hidden></div><div id="mv" aria-live="polite"></div></div>`);
+  on('#out', () => { const o = JSON.parse(JSON.stringify(st)), u = URL.createObjectURL(new Blob([JSON.stringify({ app: 'mathbook', saved: day(), data: o }, (x, v) => x === 'pic' ? null : v)], { type: 'application/json' })), l = document.createElement('a'); l.href = u; l.download = `mathbook-${day()}.json`; document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 20000); $('#mv').innerHTML = '<p class="moved">기록 파일을 저장했어요. 옮길 곳의 부모님 화면에서 ‘파일에서 가져오기’를 눌러 주세요.</p>'; });
+  on('#in', () => $('#pick').click()); $('#pick').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; let n = null; try { n = f.size < 2e7 ? clean(JSON.parse(await f.text())) : null; } catch (x) { } if (!$('#mv')) return;
+    if (!n) { $('#mv').innerHTML = '<p class="moved">수학 공책 기록 파일이 아니에요. 다른 파일을 골라 주세요.</p>'; return; }
+    $('#mv').innerHTML = `<div class="moved"><p>가져올 기록: ${IDS.map(k => `${KIDS[k].name} ${n.kids[k].pts}점`).join(', ')}<br>지금 이 기기의 기록(${IDS.map(k => `${KIDS[k].name} ${st.kids[k].pts}점`).join(', ')})은 지워지고 바뀌어요.</p><div class="row"><button class="go" id="yes">가져오기</button><button class="sub" id="nope">그만두기</button></div></div>`; $('#mv').scrollIntoView({ block: 'nearest' });
+    on('#nope', () => { $('#mv').innerHTML = ''; }); on('#yes', () => { st = n; save(); home(); }); });
   const again = () => { const y = scrollY; parent(); scrollTo(0, y); };
   on('.back', home); on('[data-p]', e => { pk = e.dataset.p; parent(); }); on('[data-s]', e => { span = +e.dataset.s; again(); });
   const redo = k => { const d = st.kids[k].day; if (d && !d.i && !d.tries && !d.sim) st.kids[k].day = null; save(); again(); };

@@ -93,3 +93,28 @@ details{border-bottom:1px solid var(--line)}summary{padding:13px 0;cursor:pointe
 .wide .opts.num,.wide .opts.fig2,.wide .opts.text{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:18px}.wide .opts.num button{font-size:70px;min-height:180px}.wide .opts.num button:has(.fr){font-size:50px}.wide .opts.fig2 button{min-height:210px}.wide .opts.fig2 svg{max-height:210px}.wide .opts.text button{min-height:120px}
 .wide .res{flex:none;width:100%;max-width:720px;margin:0 auto}.wide .side .go{max-width:720px;margin:0 auto}
 @media(max-width:600px){.young .qt{font-size:25px}.wide .opts.num,.wide .opts.fig2,.wide .opts.text{grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px}.wide .opts.num button{font-size:56px;min-height:110px}}
+
+/* ---------- 아이마다 다른 배경과 짝꿍 캐릭터 ---------- */
+.siwoo{--on:#fff;--sk:#1b276b}.yeonwoo{--on:#0d4a35;--sk:#a6e0f2}.rinwoo{--on:#8f2d12;--sk:#ffd3d6}
+.scene{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.band{background:var(--sk);color:var(--on)}.band:active{background:var(--sk);filter:brightness(.95)}.band>*{position:relative}.band>.scene{position:absolute;inset:0 0 126px;height:calc(100% - 126px)}.band .foot{color:#fff}
+.kid .left,.done .l{position:relative;background:var(--sk)}.kid .left>:not(.scene),.done .l>:not(.scene){position:relative}.kid .left .sub{border-color:var(--k);box-shadow:0 4px 0 rgba(20,30,60,.18)}
+.solve{overflow:clip;position:relative;background:var(--sk);isolation:isolate}.solve>.scene{position:fixed;z-index:-1}
+.solve .top{border:0;min-height:78px;padding:12px 22px;gap:22px}.solve .back{background:#fff;box-shadow:0 3px 0 rgba(20,30,60,.2)}
+.cnt{background:#fff;color:var(--kd);border-radius:14px;padding:9px 16px;font-size:19px;white-space:nowrap;box-shadow:0 3px 0 rgba(20,30,60,.2)}
+.solve .prog{position:relative;overflow:visible;height:16px;border-radius:8px;background:#ffffffd9;margin:0 34px 0 24px;box-shadow:inset 0 0 0 2px rgba(20,30,60,.1)}.solve .prog i{border-radius:8px}
+.mk,.goal{position:absolute;top:50%;transform:translate(-50%,-54%);line-height:0}.goal{left:100%}.mk{transition:left .5s;z-index:1}.mk svg,.goal svg{overflow:visible;display:block}
+.solve .sheet{margin:0 20px 30px 204px;background:#fff;border-radius:26px;overflow:hidden;box-shadow:0 7px 0 rgba(20,30,60,.16)}.solve.wide .sheet{overflow:auto}
+.buddy{position:absolute;left:-46px;bottom:14px;width:300px;height:min(400px,56vh);z-index:0}.buddy canvas{width:100%;height:100%;display:block;cursor:pointer}.buddy img{width:100%;height:100%;object-fit:contain;object-position:bottom}.solve .sheet,.solve .top{z-index:1}.solve .sheet{position:relative}.solve .top{position:relative}
+.bubble{position:absolute;left:16px;width:176px;bottom:calc(min(400px,56vh) - 4px);background:#fff;color:var(--ink);font-weight:700;font-size:19px;line-height:1.35;text-align:center;border-radius:20px;padding:12px 14px;box-shadow:0 4px 0 rgba(20,30,60,.16);opacity:0;visibility:hidden;z-index:2}
+.band .hi{display:none}.bubble{text-wrap:balance}.kid .left>.scene{transform:scale(1.14);transform-origin:50% 100%}.moved{background:#fff4cf;border-radius:14px;padding:14px 18px;margin-top:14px}.moved .row{margin-top:12px}
+.bubble:after{content:"";position:absolute;left:50%;bottom:-11px;margin-left:-10px;border:10px solid transparent;border-top-color:#fff;border-bottom:0;border-top-width:12px}.bubble.on{opacity:1;visibility:visible;animation:pop .32s cubic-bezier(.3,1.5,.5,1)}@keyframes pop{from{transform:scale(.6)}}
+.bits{position:absolute;left:50%;top:34%;pointer-events:none}.bits svg{position:absolute;width:26px;height:26px;margin:-13px;opacity:0;animation:fly 1s var(--s) ease-out}@keyframes fly{0%{opacity:1;transform:rotate(var(--a)) translateX(20px) scale(.4)}70%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateX(var(--d)) scale(1.1)}}
+.solve .keys button{box-shadow:0 3px 0 rgba(20,30,60,.13)}.solve .keys button:active{transform:translateY(2px);box-shadow:none}.solve .go{box-shadow:0 4px 0 var(--kd)}.solve .go[disabled]{box-shadow:none}
+.young .opts button{border-radius:22px;border-bottom-width:7px}.young .opts button:active{transform:translateY(2px)}.young .opts.num button{color:var(--kd)}
+@media(min-width:901px) and (orientation:landscape){.kid{height:calc(100vh - 71px);height:calc(100dvh - 71px);flex:none}.kid .right{overflow:auto}}
+@media(max-width:900px),(orientation:portrait){
+ .band>.scene{inset:0;height:100%}.band .foot{background:var(--kd);border-radius:18px;padding:14px 20px 18px;margin:auto 0 20px;align-self:end}
+ .solve .sheet{margin:128px 14px 26px}.buddy{left:auto;right:8px;bottom:auto;top:74px;width:240px;height:236px}.bubble{left:auto;right:206px;bottom:auto;top:108px;width:auto;max-width:300px}.bubble:after{left:auto;right:-11px;bottom:50%;margin:0 0 -10px;border:10px solid transparent;border-left-color:#fff;border-right:0;border-left-width:12px}
+}
+@media(max-width:600px){.solve .top{padding:10px 12px;gap:10px}.solve .prog{margin:0 22px 0 14px}.solve .sheet{margin:92px 8px 20px;border-radius:20px}.buddy{width:170px;height:190px;top:62px;right:-6px}.bubble{right:140px;top:86px;font-size:16px;padding:9px 12px}.mk svg,.goal svg{width:44px}.cnt{font-size:16px;padding:8px 10px}}

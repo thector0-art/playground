@@ -1,0 +1,29 @@
+# 수학 공책 앱(app/math.apk)을 가상 태블릿에서 시험하기. 직접 눌렀을 때만 돌아요.
+name: 수학 공책 앱 시험
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: 가상 기기 빠르게
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: 가상 태블릿에서 풀어 보기
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          PLAYGROUND: app/playground.apk
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_tablet
+          disable-animations: true
+          emulator-options: -no-window -gpu guest -no-snapshot -noaudio -no-boot-anim
+          script: node android/tools/try-math.mjs app/math.apk shots

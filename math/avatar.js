@@ -160,7 +160,7 @@ class Stage {
   size(w, h, pr) { this.last = [w, h, pr]; this.r.setPixelRatio(pr || Math.min(devicePixelRatio || 1, 2)); this.r.setSize(w, h, false); this.c.aspect = w / h; const d = this.hu ? Math.max(7.5, 4.6 / Math.min(1, w / h)) : Math.max(7.9, 5.6 / Math.min(1, w / h)); this.c.position.set(0, 1.85, d); this.c.lookAt(0, this.hu ? 1.5 : 1.42, 0); this.c.updateProjectionMatrix(); }
   hello() { this.wave = this.t; }
   frame(dt) { this.t += dt; const t = this.t, A = this.A; if (!A) return; const w = t - this.wave, on = w < 1.8, br = Math.sin(t * 2.1);
-    if (A.human) { A.root.rotation.y = this.yaw; A.root.position.y = on ? Math.abs(Math.sin(w * 5.2)) * .09 * (1 - w / 1.8) : 0; People.move(A, t, w); this.extras(A, t, dt); this.r.render(this.s, this.c); return; }
+    if (A.human) { A.root.rotation.y = this.yaw; A.root.position.y = on ? Math.abs(Math.sin(w * 5.2)) * .09 * (1 - w / 1.8) : 0; People.move(A, t, w); this.m = (this.m || 0) + ((this.mood || 0) - (this.m || 0)) * Math.min(1, dt * 5); if (this.m > .01) { A.head.rotation.z += this.m * .17; A.head.rotation.x += this.m * .06; } this.extras(A, t, dt); this.r.render(this.s, this.c); return; }
     A.root.rotation.y = this.yaw; A.root.position.y = on ? Math.abs(Math.sin(w * 5.2)) * .16 * (1 - w / 1.8) : 0; A.torso.scale.set(1 + br * .006, 1 + br * .012, 1 + br * .006); A.head.rotation.set(Math.sin(t * .9) * .025, Math.sin(t * .55) * .09, Math.sin(t * .8) * .03);
     A.armL.rotation.z = on ? 2.35 + Math.sin(w * 13) * .28 : .62 + br * .03; A.armR.rotation.z = -.62 - br * .03; const bl = (t % 3.7) > 3.56 ? .12 : 1; A.eyes.forEach(e => e.scale.y = bl);
     this.extras(A, t, dt);
