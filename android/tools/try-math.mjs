@@ -2,6 +2,7 @@
 // PLAYGROUND=놀이터 apk 를 주면 두 앱이 함께 깔리는지도 봐요.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import zlib from 'node:zlib';
 const [apk, out] = process.argv.slice(2), PKG = 'io.github.thector0art.mathbook', ACT = `${PKG}/io.github.thector0art.playground.MainActivity`;
 const adb = (...a) => execFileSync('adb', a, { maxBuffer: 1 << 28 }), wait = ms => new Promise(r => setTimeout(r, ms));
 fs.mkdirSync(out, { recursive: true });
@@ -11,7 +12,6 @@ if (process.env.PLAYGROUND) adb('install', process.env.PLAYGROUND);
 adb('install', '-r', apk);
 if (process.env.PLAYGROUND) say(adb('shell', 'pm', 'list', 'packages', 'io.github.thector0art').toString().trim().split('\n').length === 2, '놀이터 앱과 함께 깔림');
 adb('shell', 'settings', 'put', 'secure', 'immersive_mode_confirmations', 'confirmed');
-adb('shell', 'cmd', 'connectivity', 'airplane-mode', 'enable');
 const send = (method, params = {}) => new Promise(r => { waiting.set(++id, r); setTimeout(r, 60000, {}); ws.send(JSON.stringify({ id, method, params })); });
 const run = async js => { const r = await send('Runtime.evaluate', { expression: js, awaitPromise: true, returnByValue: true, userGesture: true }); if (r.exceptionDetails) errors.push('시험 코드: ' + r.exceptionDetails.exception?.description?.slice(0, 200)); return r.result?.value; };
 async function open() {
@@ -25,7 +25,9 @@ async function open() {
   await send('Runtime.enable'); await send('Log.enable'); await send('Page.enable');
 }
 // 화면은 파일로도 남기고, 로그에도 작은 그림(base64)으로 남겨요
-const shot = async n => { fs.writeFileSync(`${out}/${n}.png`, adb('exec-out', 'screencap', '-p')); const r = await send('Page.captureScreenshot', { format: 'jpeg', quality: 45 }); if (r.data) console.log(`그림 ${n} ${r.data}`); };
+const shot = async n => { fs.writeFileSync(`${out}/${n}.png`, adb('exec-out', 'screencap', '-p')); const b = adb('exec-out', 'screencap'), w = b.readUInt32LE(0), h = b.readUInt32LE(4), o = b.length - w * h * 4, k = 3, W = w / k | 0, H = h / k | 0, d = Buffer.alloc((W * 3 + 1) * H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) for (let c = 0; c < 3; c++) { let s = 0; for (let j = 0; j < k; j++) for (let i = 0; i < k; i++) s += b[o + ((y * k + j) * w + x * k + i) * 4 + c]; d[y * (W * 3 + 1) + 1 + x * 3 + c] = (s / 9) & 0xf0; }
+  console.log(`그림 ${n} ${W} ${H} ${zlib.deflateSync(d, { level: 9 }).toString('base64')}`); };
 const answer = (k, right) => run(`(()=>{const s=__mb.st.kids.${k}.day,c=s.sim||s.list[s.i],a=__mb.make(c.id,c.seed,c.max).a,C=x=>document.querySelector(x).click();
   if(a.t==='pick'){let i=a.v;if(!${right})i=[...a.opts.keys()].find(j=>j!==a.v);C('[data-o="'+i+'"]')}
   else if(a.t==='frac'){C('[data-f=n]');for(const d of String(${right}?a.n:1))C('[data-n="'+d+'"]');C('[data-f=d]');for(const d of String(${right}?a.d:997))C('[data-n="'+d+'"]')}
@@ -35,9 +37,10 @@ await open(); await shot('home');
 say(!/INTERNET|RECORD_AUDIO/.test(adb('shell', 'dumpsys', 'package', PKG).toString()), '인터넷, 마이크 권한 없음');
 console.log('목소리: ' + await run('JSON.stringify(speechSynthesis.getVoices().map(v=>v.name))'));
 console.log('읽어 주기: ' + await run(`new Promise(r=>{const u=new SpeechSynthesisUtterance('안녕, 같이 풀자');u.lang='ko-KR';u.onend=()=>r('끝까지 읽음');u.onerror=e=>r('오류 '+e.error);speechSynthesis.speak(u);setTimeout(()=>r('시간 넘음'),20000)})`));
+adb('shell', 'cmd', 'connectivity', 'airplane-mode', 'enable'); await wait(2000);      // 문제 풀기는 인터넷 없이
 for (const k of ['siwoo', 'yeonwoo', 'rinwoo']) {
   await run(`document.querySelector('[data-go=${k}]').click()`); await wait(4000); if (k === 'yeonwoo') await shot('kid');
-  await run(`document.querySelector('#start').click()`); await wait(7000); await shot(k);
+  await run(`document.querySelector('#start').click()`); await wait(7000); await wait(8000); await shot(k);
   say(await run(`!!document.querySelector('.buddy canvas')&&!!document.querySelector('.solve .scene, .scene')&&document.documentElement.scrollWidth<=innerWidth`), `${k} 풀이 화면에 캐릭터와 배경`);
   const fps = await run(`new Promise(r=>{let n=0,t=performance.now();(function f(){n++;performance.now()-t<3000?requestAnimationFrame(f):r(Math.round(n/3))})()})`); console.log(`  1초에 ${fps}번 그림 (가상 기기라 참고만)`);
   const p0 = await run(`__mb.st.kids.${k}.pts`);
@@ -58,8 +61,9 @@ await wait(5000); const yes = await run(`!!document.querySelector('#yes')`); if 
 const back = await run('__mb.st.kids.siwoo.pts'); say(got && yes && back > 0, `기록 파일 다시 가져오기 (시우 ${back}점)`);
 if (!got) { adb('shell', 'input', 'keyevent', 'BACK'); await wait(1500); }
 const before = await run(`JSON.stringify(['siwoo','yeonwoo','rinwoo'].map(k=>[__mb.st.kids[k].pts,__mb.st.kids[k].day.i]))`);
-await wait(3000); ws.close(); adb('shell', 'am', 'force-stop', PKG); await wait(2000); await open();
-const after = await run(`JSON.stringify(['siwoo','yeonwoo','rinwoo'].map(k=>[__mb.st.kids[k].pts,__mb.st.kids[k].day.i]))`); say(before === after, `껐다 켠 뒤 기록 ${before} ${after}`);
+await run(`(async()=>{for(let i=0;i<70;i++){__mb.st.kids.rinwoo.pts++;__mb.save();await new Promise(r=>setTimeout(r,400))}})()`);      // 짧은 사이 여러 번 저장한 바로 뒤에 앱을 끔
+const want = JSON.parse(before); want[2][0] += 70; ws.close(); adb('shell', 'am', 'force-stop', PKG); await wait(2000); await open();
+const after = await run(`JSON.stringify(['siwoo','yeonwoo','rinwoo'].map(k=>[__mb.st.kids[k].pts,__mb.st.kids[k].day.i]))`); say(JSON.stringify(want) === after, `바로 껐다 켠 뒤 기록 ${JSON.stringify(want)} ${after}`);
 adb('shell', 'settings', 'put', 'system', 'accelerometer_rotation', '0'); adb('shell', 'settings', 'put', 'system', 'user_rotation', '1'); await wait(5000);
 await run(`document.querySelector('[data-go=yeonwoo]').click()`); await wait(1000); await run(`document.querySelector('#start').click()`); await wait(6000); await shot('portrait');
 say(await run('innerHeight>innerWidth&&document.documentElement.scrollWidth<=innerWidth'), '세로 화면');

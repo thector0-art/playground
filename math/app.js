@@ -14,10 +14,12 @@ const ICO = { back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 /* ---------- 저장 ---------- */
 const fresh = () => ({ v: 1, set: { n: { siwoo: 20, yeonwoo: 10, rinwoo: 10 }, r10: 1, term: 0, max: 10 }, kids: Object.fromEntries(IDS.map((k, i) => [k, { pts: 0, own: {}, look: { base: ['cat', 'dino', 'rabbit'][i] }, log: [], day: null, pic: null }])) });
 let st; try { st = JSON.parse(localStorage.getItem(KEY)); } catch (e) { } if (!st || st.v !== 1) st = fresh();
+function settle() {
 /* 2026-12-31: 린우 하루 문제를 5개에서 10개로. 예전 분량이 저장된 기기도 한 번 바꾸고, 오늘 풀던 중이면 뒤에 더 붙인다 */
 if (!st.set.r10) { st.set.r10 = 1; if (st.set.n.rinwoo < 10) { const o = st.set.n.rinwoo, D = st.kids.rinwoo.day; st.set.n.rinwoo = 10; if (D && D.i < D.list.length && (D.i || D.tries || D.sim)) D.list.push(...sheet('rinwoo', ['n'], 10 - o, (Math.random() * 4294967296) >>> 0, st.set.max).map(x => ({ ...x, max: st.set.max }))); } }
 /* 2026-12-31: 아이마다 자기 사람 캐릭터를 처음 한 번 입혀 준다. 점수와 산 물건은 그대로 두고, 동물은 언제든 다시 고를 수 있다 */
 for (const k of IDS) { const K = st.kids[k]; if (!K.me) { K.me = 1; K.look = { ...K.look, base: k }; K.pic = null; } }
+}
 /* 가져온 기록 파일은 아는 모양만 골라 쓴다. 기록 파일이 아니면 null */
 function clean(f) {
   if (!f || f.app !== 'mathbook' || !f.data || f.data.v !== 1 || !f.data.kids) return null; const D = f.data, int = (v, a, b, d) => Number.isInteger(v) && v >= a && v <= b ? v : d, arr = v => Array.isArray(v) ? v : [], isDay = v => /^\d{4}-\d\d-\d\d$/.test(v), n = fresh(), S = D.set || {};
@@ -29,7 +31,11 @@ function clean(f) {
     const d = o.day; if (d && isDay(d.date)) { const l = arr(d.list).map(q => qs(k, q)); if (l.length && l.length <= 60 && l.every(Boolean)) K.day = { date: d.date, rev: int(d.rev, 0, 9, 2), list: l, i: int(d.i, 0, l.length, 0), tries: int(d.tries, 0, 1, 0), wrong: arr(d.wrong).filter(Number.isInteger), sim: qs(k, d.sim), got: int(d.got, 0, 1e5, 0), first: int(d.first, 0, 60, 0), bonus: d.bonus ? 1 : 0, gave: words(d.gave) }; } }
   return n;
 }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { for (const k of IDS) st.kids[k].log = st.kids[k].log.slice(-800); try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e2) { } } };
+/* 브라우저는 localStorage를 늦게 디스크에 써서, 앱을 갑자기 끄면 방금 푼 것이 빠질 수 있다. 그래서 IndexedDB에도 바로 적고, 켤 때 더 새로운 쪽을 쓴다 */
+const box = new Promise(ok => { try { const q = indexedDB.open('mathbook', 1); q.onupgradeneeded = () => q.result.createObjectStore('s'); q.onsuccess = () => ok(q.result); q.onerror = q.onblocked = () => ok(null); } catch (e) { ok(null); } });
+const keep = s => box.then(b => { try { if (b) b.transaction('s', 'readwrite').objectStore('s').put(s, KEY); } catch (e) { } });
+const newer = () => Promise.race([new Promise(r => setTimeout(r, 2500)), box.then(b => b && new Promise(ok => { try { const q = b.transaction('s').objectStore('s').get(KEY); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); } catch (e) { ok(null); } }))]).then(s => { try { const o = JSON.parse(s || 'null'); if (o && o.v === 1 && o.at > (st.at || 0)) st = o; } catch (e) { } });
+const save = () => { st.at = Date.now(); keep(JSON.stringify(st)); try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { for (const k of IDS) st.kids[k].log = st.kids[k].log.slice(-800); try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e2) { } } };
 const unitsOf = k => KIDS[k].units.filter(u => k !== 'yeonwoo' || !st.set.term || !u[2] || u[2] === st.set.term).map(u => u[0]);
 const newSeed = () => (Math.random() * 4294967296) >>> 0;
 /* 연우는 여러 단원을 섞을 때 열 문제 중 셋은 곱하기 (둘은 두 자리 × 한 자리, 하나는 2~5단) */
@@ -61,7 +67,7 @@ function buddy(k, first) {
   try { if (!pal) { const cv = document.createElement('canvas'); pal = { cv, S: new Stage(cv), key: '' }; pal.S.r.shadowMap.enabled = false; cv.addEventListener('webglcontextlost', () => { pal = null; }); } } catch (e) { pal = null; }
   if (pal) { const { S, cv } = pal; box.append(cv); cv.setAttribute('aria-label', KIDS[k].name + ' 캐릭터'); cv.onclick = () => S.hello(); if (pal.key !== key) { S.show(look); pal.key = key; } S.s.background = null; S.bg.visible = false; S.yaw = box.dataset.yaw ? 0 : .22; const v = spot(look); S.mood = 0;
     const fit = () => { const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return; S.size(w, h, Math.min(devicePixelRatio || 1, 1.75)); S.c.position.set(...v.p); S.c.lookAt(...v.l); }; const ro = new ResizeObserver(fit); ro.observe(box); fit();
-    let last = performance.now(), acc = 0; const loop = t => { if (!live || !pal) return; requestAnimationFrame(loop); acc += t - last; last = t; if (acc < 31 || document.hidden) return; S.frame(Math.min(.06, acc / 1000)); acc = 0; }; S.frame(0); requestAnimationFrame(loop);
+    let last = performance.now(), acc = 0, slow = 16; /* 느린 기기에서는 캐릭터를 덜 자주 그려 풀이와 펜이 밀리지 않게 */ const loop = t => { if (!live || !pal) return; requestAnimationFrame(loop); slow += (Math.min(400, t - last) - slow) * .1; acc += t - last; last = t; if (acc < (slow > 40 ? Math.min(700, slow * 5) : 31) || document.hidden) return; S.frame(Math.min(.06, acc / 1000)); acc = 0; }; S.frame(0); requestAnimationFrame(loop);
     const old = stop; stop = () => { live = false; ro.disconnect(); if (old) old(); };
   } else { box.innerHTML = pic(k); fillPics(); }
   const talk = t => { bub.textContent = t; bub.classList.remove('on'); void bub.offsetWidth; bub.classList.add('on'); clearTimeout(tm); }, any = l => l[Math.random() * l.length | 0];
@@ -198,6 +204,6 @@ function parent() {
   on('[data-d]', e => { const k = e.dataset.k; st.set.n[k] = Math.min(40, Math.max(5, st.set.n[k] + +e.dataset.d)); redo(k); }); on('[data-t]', e => { st.set.term = +e.dataset.t; redo('yeonwoo'); }); on('[data-x]', e => { st.set.max = +e.dataset.x; redo('rinwoo'); });
   app.querySelectorAll('details').forEach(d => d.addEventListener('toggle', () => { const b = d.querySelector('.d'); if (!d.open || b.innerHTML) return; const l = miss[+d.dataset.m], p = make(l[1], l[2], l[3]); b.innerHTML = `${p.f ? `<div class="fig">${p.f}</div>` : ''}<p>쓴 답 <span class="mine">${l[5].map(rich).join(', ')}</span></p><p>정답 <b>${showAns(p.a)}</b></p>${showAns(p.a) ? '' : p.a.opts[p.a.v]}<ol>${p.s.map(x => `<li>${rich(x)}</li>`).join('')}</ol>`; }));
 }
-home();
-/* 검사용 */ window.__mb = { st, make, solve, save };
+newer().then(() => { settle(); home(); });
+/* 검사용 */ window.__mb = { get st() { return st; }, make, solve, save };
 })();
