@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<script src="../play/play.js" data-game="darts"></script><!-- 놀이 기록 (놀이터 play 폴더) -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#151c19">
 <title>다트 게임</title>
@@ -6551,6 +6552,7 @@ var DART_BODY={"yaw":0.98,"scale":0.0000625,"joints":{"pelvis":[0,0.94,0],"chest
     $('over-title').textContent = solo ? '합계 ' + state.players[0].score + '점' : w.length > 1 ? '공동 승리: ' + names.join(', ') : names[0] + ' 승리'; $('over-reason').textContent = state.reason;
     if (state.solo) { const p = state.players[0], old = keep(state.solo, p.score), d = old ? p.score - old.last : 0; $('over-title').textContent = p.name + ' ' + p.score + '점'; $('over-reason').textContent = !old ? '첫 기록이에요. 다음에는 이 점수를 넘어 보세요' : (p.score > old.best ? '최고 기록을 새로 세웠어요! 전에는 ' + old.best + '점' : '최고 기록은 ' + old.best + '점') + ' · 지난번' + (d ? '보다 ' + Math.abs(d) + '점 ' + (d > 0 ? '올랐어요' : '낮아요') : '과 같아요'); }
     $('over-tbody').replaceChildren(...state.players.map((p, i) => { const r = el('tr', w.includes(i) ? 'is-winner' : ''), n = el('td'), d = el('span', 'over-name-dot'); d.style.background = COLORS[i]; n.append(d, p.name); r.append(n, el('td', '', p.score), el('td', '', up() ? Math.max(0, ...p.turns) : marks(p)), el('td', '', up() ? (p.score / state.rounds).toFixed(1) : (p.darts ? Math.round(p.hits / p.darts * 100) : 0) + '%')); return r; })); $('over-overlay').hidden = false; $('btn-replay').focus();
+    if (!up() && window.PGPlay) state.players.forEach((p, i) => { const k = { 시우: 'siwoo', 연우: 'yeonwoo', 린우: 'rinwoo' }[p.name] || (p.name === '나' ? PGPlay.kid : ''); if (k && p.type === 'human') PGPlay.mark(w.includes(i) ? '크리켓 이김' : '크리켓 한 판', null, k); });
     if (up() && window.PGRank) rankScores();   // 놀이터 등수판
     if (parentOrigin && window.parent !== window) try { window.parent.postMessage({ type: 'dart-practice-result', game: state.game, winners: names, players: state.players.map((p) => ({ name: p.name, score: p.score, marks: marks(p), darts: p.darts, rounds: up() ? p.turns.slice() : undefined })) }, parentOrigin); } catch (e) { /* 받는 쪽 없음 */ }
   }

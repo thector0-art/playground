@@ -51,6 +51,7 @@ const only = (process.env.ONLY || '').split(',').filter(Boolean);
 const games = (await run('GAMES.map(g=>g.url)')).filter(g => !only.length || only.includes(g.split('/')[1]));
 adb('shell', 'cmd', 'connectivity', 'airplane-mode', 'enable'); await wait(3000);     // 게임과 목소리는 인터넷 없이도 돼야 해요
 let bad = 0;
+await run(`localStorage.setItem('pg.who',JSON.stringify({id:'guest',at:Date.now()}))`);      // '누가 놀까요?'가 화면을 가리지 않게 슈연린팜으로
 for (const [i, g] of games.entries()) {
   errors = [];
   await send('Page.navigate', { url: ORIGIN + g });
@@ -64,7 +65,7 @@ for (const [i, g] of games.entries()) {
   const ok = state === 'complete ' + g;
   // 캐릭터 목소리: 이 게임의 대사 하나를 말하게 해서, 만들어 둔 소리로 끝까지 말하는지 봐요 (인터넷을 끈 채로)
   const said = ok ? await run(`(async()=>{
-    const tag=document.querySelector('script[data-game]');if(!tag)return '';
+    const tag=document.querySelector('script[src*="voice.js"][data-game]');if(!tag)return '';
     const out=[];
     for(const m of tag.dataset.game.split(' ').filter(Boolean)){
       const all=Object.keys(await (await fetch(FarmVoice.base+m+'.json')).json()),t=all.find(k=>k.length>5)||all[0],miss=FarmVoice.miss.length;let clip=null;FarmVoice.log=(x,p)=>clip=p[0][0];

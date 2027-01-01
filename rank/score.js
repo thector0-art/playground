@@ -144,9 +144,11 @@ a{background:#ffd95e}.x{background:none;padding:4px 10px;color:#7a6a60}`;
   // 게임이 부르는 함수. who: {kid:'siwoo'} 또는 {name:'시우'}, 모르면 물어본다
   function add(game, score, who = {}) {
     try {
+      if (window.PGPlay && PGPlay.guest) return;   // 슈연린팜으로 놀면 등수에 남기지 않는다
       score = Math.round(score); if (!GAMES.some(g => g.id === game) || !(score > 0)) return;
       if (card) { line.push(() => add(game, score, who)); return; }
       const at = Date.now(), name = String(who.name || '').trim(), p = load().players.find(q => who.kid ? q.kid === who.kid : name && (q.nick === name || KID[q.kid] === name));
+      const k = p ? p.kid : !name || name === '나' ? window.PGPlay && PGPlay.kid : ''; if (k && window.PGPlay) PGPlay.mark('한 판 점수', score, k);   // 놀이 기록(부모님 화면)
       if (p) told(game, score, p, put(game, score, p.key, at), at); else ask(game, score, at);
     } catch (e) { console.warn('점수판', e); }   // 점수판 때문에 게임이 멈추면 안 된다
   }

@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<script src="../play/play.js" data-game="drawing"></script><!-- 놀이 기록 (놀이터 play 폴더) -->
 <title>린우의 그림 꽃밭</title>
 <meta name="description" content="손가락으로 점선을 따라 그리고 색칠하고 꾸미면 그림이 살아나 꽃밭에서 노는 유아용 그림 놀이예요. 음식, 바다, 동물, 탈것, 동화 나라 친구와 숫자 1~10, 한글 자음까지 따라 그릴 그림 일흔두 가지와 꾸미기, 마법 거울 붓, 자유 그림이 있어요. 만든 그림을 한 화면에 모아 함께 세고, 요정의 부탁을 들어주며 색과 수를 익혀요. tracing, coloring, symmetry drawing and counting game for young kids.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
@@ -925,7 +926,7 @@ function scrStudio(dt){desk();const L=lay(),P=G.paper,d=G.doc;paperBack(L);g.sav
  if(!G.cur&&!D){G.idle+=dt;if(G.idle>16){G.idle=0;A.say(d.ops.some(o=>o.k!=='i')?SAY.done:d.t==='friend'?SAY.color:d.t==='mirror'?SAY.mirGo:SAY.decoGo)}}}
 function toolBtn(n,x,y,z){round('t:'+n,TI[n],x,y,z,()=>{G.tool=n;A.pop();A.say(SAY['t_'+n]);G.arm=n==='s'?G.arm:null},{on:G.tool===n?'#ff7fa8':null,arg:n==='c'||n==='p'||n==='b'?COLS[G.col][0]:undefined,z:.72})}
 function setFace(i){const P=G.paper,f=P.face,t=P.tpl&&P.tpl.face;const o=f||(t?{x:t[0],y:t[1],z:t[2]}:{x:500,y:G.doc.t==='mirror'?500:420,z:1.2});P.push({k:'f',n:i,x:Math.round(o.x),y:Math.round(o.y),z:+o.z.toFixed(2)});i<0?A.plop():A.giggle(i);saveDocAny();G.idle=0}
-function finish(){const d=G.doc;if(!d.ops.length){A.tick();return}const was=d.st,qs=questMet(d,G.paper);d.st='live';d.in=1;saveDoc();cap();const s=sprite(d.id);if(!s){d.st=was;saveDoc();A.tick();return}saveDB();s.side=d.tpl&&TPL[d.tpl].side;s.strip=d.t==='mirror'?46:112;G.born={d:{...meta(d.id)},s,t:0,mv:palMove(d),q:qs,cok:qs&&qs.k==='col'&&usedCol(d,qs.c)};if(qs){DB.q=(DB.q||0)+1;const a=GIFTS.filter(x=>x.s<=(DB.stars||0)).length;DB.stars=(DB.stars||0)+1;const b=GIFTS.filter(x=>x.s<=DB.stars).length;if(b>a)G.gift=b-1;saveDB()}G.doc=null;G.paper=null;G.scr='born';A.magic()}
+function finish(){const d=G.doc;if(!d.ops.length){A.tick();return}const was=d.st,qs=questMet(d,G.paper);d.st='live';d.in=1;saveDoc();cap();const s=sprite(d.id);if(!s){d.st=was;saveDoc();A.tick();return}saveDB();window.PGPlay?.mark('그림 완성');s.side=d.tpl&&TPL[d.tpl].side;s.strip=d.t==='mirror'?46:112;G.born={d:{...meta(d.id)},s,t:0,mv:palMove(d),q:qs,cok:qs&&qs.k==='col'&&usedCol(d,qs.c)};if(qs){DB.q=(DB.q||0)+1;const a=GIFTS.filter(x=>x.s<=(DB.stars||0)).length;DB.stars=(DB.stars||0)+1;const b=GIFTS.filter(x=>x.s<=DB.stars).length;if(b>a)G.gift=b-1;saveDB()}G.doc=null;G.paper=null;G.scr='born';A.magic()}
 // ===== 살아나는 순간
 function scrBorn(dt){const B=G.born,W=G.W,H=G.H;B.t+=dt;const q=g.createLinearGradient(0,0,0,H);q.addColorStop(0,'#8f7bea');q.addColorStop(1,'#ffb0cd');g.fillStyle=q;g.fillRect(0,0,W,H);g.save();g.translate(W/2,H*.46);g.rotate(G.t*.15);g.globalAlpha=.16;g.fillStyle='#fff';for(let i=0;i<12;i++){g.beginPath();g.moveTo(0,0);g.arc(0,0,W+H,i*PI2/12,i*PI2/12+.26);g.fill()}g.restore();
  const s=B.s,m=Math.min(W*.8/s.w,H*.6/s.h),wk=B.t>1.15;if(wk&&!B.w){B.w=1;A.fan();const t=B.d.tpl&&TPL[B.d.tpl],W0=[bornLine(B.d)];if(t&&t.num)for(let i=1;i<=t.num;i++)W0.push(DIGN[i]+'!');if(t&&t.han)W0.push(hanLine(t));if(B.q){if(B.cok)W0.push(SAY.col);W0.push(SAY.star)}A.say(...W0);for(let i=0;i<60;i++)spark(W/2+(Math.random()-.5)*W*.5,H*.3,1,{k:'conf',v:420,up:260,r:15,c:COLS[i%10][0]});}

@@ -50,7 +50,7 @@
     <div class="stage"><i class="side l"></i><i class="side r"></i><h1>삼남매<br>피아노 타자 극장</h1><p>글자 연습도 하고, 피아노도 치고, 악보도 봐요</p>
     <div class="kids">${Object.entries(KIDS).map(([k, v]) => `<button class="kid" data-k="${k}" style="--c:${v.c}"><span class="face">${v.f}</span><b>${v.n}</b><small>${v.s}</small><span class="keys">${[0, 1, 2, 3, 4, 5].map(i => `<i class="${i % 2 ? '' : 'on'}"></i>`).join('')}</span></button>`).join('')}</div></div>
     <div class="seats"><h3>관객석 · 새로운 곡을 끝까지 연주하면 관객이 한 명 와요 (${Math.min(n, ZOO.length)}/${ZOO.length})</h3><div>${ZOO.map((z, i) => i < n ? `<span>${z}</span>` : '<span class="no"></span>').join('')}</div></div>`);
-    on('.kid', b => { S.init(); cur.kid = b.dataset.k; cur.input = 'touch'; cur.speed = 1; cur.stage = null; inRow = 0; if (cur.kid !== 'siwoo') say('무엇을 할지 고르고, 노래를 골라요.'); lobby(); });
+    on('.kid', b => { S.init(); cur.kid = b.dataset.k; window.PGPlay?.who(cur.kid); cur.input = 'touch'; cur.speed = 1; cur.stage = null; inRow = 0; if (cur.kid !== 'siwoo') say('무엇을 할지 고르고, 노래를 골라요.'); lobby(); });
     on('#b-snd', () => { db.sound = !db.sound; S.on = db.sound; save(); home(); }); on('#b-talk', () => { db.talk = !db.talk; save(); home(); }); on('#b-parent', parents);
   }
 
@@ -206,7 +206,7 @@
     if (G.pos >= G.end) finish();
   }
   function finish() {
-    G.done = true; const acc = G.hit / Math.max(1, G.hit + G.wrong + G.miss), [a, b] = G.K.star, stars = acc >= a ? 3 : acc >= b ? 2 : 1, r = rec(cur.kid), min = (G.t1 - G.t0) / 60000, cpm = !G.touch && min > .05 ? Math.round((G.hit - 1) / min) : 0, fresh = !cur.song.my && !db.heard[cur.song.id], was = enOpen(set()), pb = cpm && cpm > (r.cpm[set()] || 0);
+    G.done = true; const acc = G.hit / Math.max(1, G.hit + G.wrong + G.miss); window.PGPlay?.mark('한 곡 연주', acc * 100); const [a, b] = G.K.star, stars = acc >= a ? 3 : acc >= b ? 2 : 1, r = rec(cur.kid), min = (G.t1 - G.t0) / 60000, cpm = !G.touch && min > .05 ? Math.round((G.hit - 1) / min) : 0, fresh = !cur.song.my && !db.heard[cur.song.id], was = enOpen(set()), pb = cpm && cpm > (r.cpm[set()] || 0);
     if (!G.solo) r.stage[G.stage.id] = Math.max(r.stage[G.stage.id] || 0, stars); r.song[cur.song.id] = Math.max(r.song[cur.song.id] || 0, stars); if (pb) r.cpm[set()] = cpm; if (!cur.song.my) db.heard[cur.song.id] = 1; const d = new Date(); r.log.push({ d: `${d.getMonth() + 1}/${d.getDate()}`, s: cur.song.t, g: G.stage.t + ' · ' + LV[lvOf()], a: Math.round(acc * 100), c: cpm }); r.log = r.log.slice(-40); save(); S.clap(); inRow++;
     const who = Object.keys(db.heard).length, zoo = fresh && who <= ZOO.length ? ZOO[who - 1] : '', opened = !was && enOpen(set()), weak = {}; if (!G.solo) G.taps.forEach(n => { for (const k of (n.wrong || n.st === 2 ? [G.calc ? n.it.lab : n.it.k] : [])) weak[k] = (weak[k] || 0) + 1; }); const wk = Object.entries(weak).sort((x, y) => y[1] - x[1]).slice(0, 4), rest = low() && inRow >= 3;
     if (low()) say(rest ? '참 잘했어요. 이제 손을 쉬어요.' : opened ? '참 잘했어요. 영어가 열렸어요.' : '참 잘했어요.');

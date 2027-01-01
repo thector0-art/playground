@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<script src="../play/play.js" data-game="tidy"></script><!-- 놀이 기록 (놀이터 play 폴더) -->
 <script src="../voice/voice.js" data-game="tidy2"></script><!-- 캐릭터 목소리 (놀이터 voice 폴더). 없으면 기기 음성 -->
 <title>우리집 정리 대작전</title>
 <meta name="claude:search" content="아이 캐릭터가 하나로 이어진 3D 집을 걸어 다니며 물건을 제자리에 넣고, 사탕과 선물을 받으며 정리하는 법을 배우는 아이용 놀이예요. 가구도 옮길 수 있어요. 거실, 복도, 현관, 아이 방, 식탁 다섯 곳이 있고, 아이 셋의 난이도가 달라요. 같은 그림 통에 넣기, 모은 물건 세기, 수납 퍼즐, 방 배치 퍼즐, 도장 책이 있는 밝은 그림책 화면의 정리정돈 게임, tidy up game.">
@@ -5340,7 +5341,7 @@ function Scene2(kd,r,st){const R=rec(kd,r),g={scr:'scene',kd,r,st};let items,hom
  function drop(a,x,y,fx,fy){const h=findHome(x,y,24)||findHome(fx,fy,34);if(h){if(a.h.includes(h))put(a,h);else wrong(a,h);return}
   const M=ROOMS[r].mess[L?'L':'P'];if(y>M[1]-10){a.x=clamp(x,60,W-60);a.y=clamp(y,M[1]+20,H-50);a.ox=a.x;a.oy=a.y;a.s=a.os}else back(a);if(little)sel=null}
  function openQuiz(h,n,last){const R2=rng(R.seed+n*3+st),o=new Set([n]);while(o.size<3){const v=n+Math.floor(R2()*5)-2;if(v>0&&v<8)o.add(v)}q={h,n,last,opt:[...o].sort((a,b)=>a-b),list:by[h].filter(b=>b.st===st),t:now,cnt:-1,bad:0,ok:0};say(SAY.quiz)}
- function answer(v){if(q.ok||q.cnt>=0)return;if(v===q.n){q.ok=v;SFX.star();say(SAY.yes);sparkle(W/2,H/2,24);const l=q.last;later(1300,()=>{q=null;if(l)finish()})}else{q.bad++;SFX.no();say(SAY.again);const Q=q;later(1500,()=>{for(let i=0;i<Q.n;i++)later(i*750,()=>{Q.cnt=i;tone(N(i*2+7),0,.3,.12);say(COUNT[i+1])});later(Q.n*750+300,()=>say(SAY.other));later(Q.n*750+2300,()=>{if(q===Q){reQuiz(Q,items);say(SAY.quiz)}})})}}
+ function answer(v){if(q.ok||q.cnt>=0)return;if(v===q.n){window.PGPlay?.quiz(true,'num');q.ok=v;SFX.star();say(SAY.yes);sparkle(W/2,H/2,24);const l=q.last;later(1300,()=>{q=null;if(l)finish()})}else{window.PGPlay?.quiz(false,'num');q.bad++;SFX.no();say(SAY.again);const Q=q;later(1500,()=>{for(let i=0;i<Q.n;i++)later(i*750,()=>{Q.cnt=i;tone(N(i*2+7),0,.3,.12);say(COUNT[i+1])});later(Q.n*750+300,()=>say(SAY.other));later(Q.n*750+2300,()=>{if(q===Q){reQuiz(Q,items);say(SAY.quiz)}})})}}
  function finish(){if(g.fin)return;g.fin=1;sel=null;R.st=Math.max(R.st,st+1);if(big)R.clean=Math.max(R.clean||0,clean);save();SFX.star();confetti();g.cele=now;if(big){say(PRAISE[1])}else if(st<2)say(V(PRAISE,st),SAY.step);else say(SAY.done)}
  g.turn=()=>{build();homes=[...used].sort((a,b)=>hp(r,a,L)[1]-hp(r,b,L)[1])};
  g.enter=()=>{say(text())};
@@ -5401,7 +5402,7 @@ const mIcon=(m,x,y,s)=>at(x,y,s,0,()=>{
  else{p('M-24-2V30H24V-2L0-24Z','#fff6e6',4,'#c9803a');p('M-36 2L0-32 36 2',null,8,'#e58a5b');heart(0,9,14,'#f6909f',3)}});
 const check=(x,y,s)=>at(x,y,s,0,()=>{el(0,0,17,17,'#5fbf86',3,'#fff');p('M-7 0L-2 6 8-6',null,5,'#fff')});
 // 미션을 처음 깨면 1을 돌려준다
-function winMission(kd,r,m){const was=mdone(kd,r,m),R=rec(kd,r);if(m==='cl')R.cl=1;else if(m==='fd')R.fd=3;else R[m]=(R[m]||0)+1;save();return was?0:1}
+function winMission(kd,r,m){window.PGPlay?.mark({cl:'방 정리',fd:'물건 찾기',ins:'칸 정리'}[m]||'정리 미션');const was=mdone(kd,r,m),R=rec(kd,r);if(m==='cl')R.cl=1;else if(m==='fd')R.fd=3;else R[m]=(R[m]||0)+1;save();return was?0:1}
 const winLine=(r,m)=>`미션 성공! ${jo(prizeOf(r,m),'을','를')} 받았어요!`;
 // 미션을 깼을 때 잠깐 뜨는 띠
 function prizeBar(g){const w0=g.rw;if(!w0||now-w0.t>5200)return 0;const u=EB(clamp((now-w0.t)/420,0,1)),w=L?860:900,h=128;at(W/2,H-(L?96:120),u,0,()=>{rr(-w/2,-h/2+7,w,h,40,'#7a5a3a44',0);rr(-w/2,-h/2,w,h,40,'#fff3c4',6,'#ffc21f');mIcon(w0.m,-w/2+76,0,1);check(-w/2+112,30,1);txt('미션 성공!',-w/2+150,-24,40,{a:'left',f:'#c9803a'});txt(`${jo(prizeOf(w0.r,w0.m),'을','를')} 받았어요. 방을 꾸며 봐요!`,-w/2+150,26,33,{a:'left',f:'#5a3d2b',w:w-190})});return 1}
@@ -5556,7 +5557,7 @@ function Scene3(kd,r,st,o1){const R=rec(kd,r),g={scr:'scene',kd,r,st};let items,
  function drop(a,x,y,fx,fy){const h=aim(a,x,y,fx,fy);if(h){if(a.h.includes(h))put(a,h);else wrong(a,h);return}
   const p=floorAt(fx,fy,V3.y),m=V3.mess[L?'L':'P'],G=messSpots(r,1,1),dx=p.x-m[0]*PX,dz=p.z-m[1]*PX,u=dx*G.R[0]+dz*G.R[1],v=dx*G.F[0]+dz*G.F[1];if(Math.abs(u)<m[2]/2+.12&&Math.abs(v)<m[3]/2+.1){const w=rest3(a.k,a.o.s,V3.y);a.o={...a.o,x:p.x,z:p.z,y:w.y};a.fly=1;tween(a,{...a.o},220,()=>{a.fly=0;G3.shadow=1},EO)}else back(a);if(little)sel=null}
  function openQuiz(h,n,last){if(g.fin)return;if(q){later(300,()=>openQuiz(h,n,last));return}const R2=rng(R.seed+n*3+st),o=new Set([n]);while(o.size<3){const v=n+Math.floor(R2()*5)-2;if(v>0&&v<8)o.add(v)}q={h,n,last,opt:[...o].sort((a,b)=>a-b),list:by[h].filter(b=>b.st===st),t:now,cnt:-1,bad:0,ok:0};say(SAY.quiz)}
- function answer(v){if(q.ok||q.cnt>=0)return;if(v===q.n){q.ok=v;SFX.star();say(SAY.yes);sparkle(W/2,H/2,24);const l=q.last;later(1300,()=>{q=null;if(l)finish()})}else{q.bad++;SFX.no();say(SAY.again);const Q=q;later(1500,()=>{for(let i=0;i<Q.n;i++)later(i*750,()=>{Q.cnt=i;tone(N(i*2+7),0,.3,.12);say(COUNT[i+1])});later(Q.n*750+300,()=>say(SAY.other));later(Q.n*750+2300,()=>{if(q===Q){reQuiz(Q,items);say(SAY.quiz)}})})}}
+ function answer(v){if(q.ok||q.cnt>=0)return;if(v===q.n){window.PGPlay?.quiz(true,'num');q.ok=v;SFX.star();say(SAY.yes);sparkle(W/2,H/2,24);const l=q.last;later(1300,()=>{q=null;if(l)finish()})}else{window.PGPlay?.quiz(false,'num');q.bad++;SFX.no();say(SAY.again);const Q=q;later(1500,()=>{for(let i=0;i<Q.n;i++)later(i*750,()=>{Q.cnt=i;tone(N(i*2+7),0,.3,.12);say(COUNT[i+1])});later(Q.n*750+300,()=>say(SAY.other));later(Q.n*750+2300,()=>{if(q===Q){reQuiz(Q,items);say(SAY.quiz)}})})}}
  function finish(){if(g.fin)return;if(q){later(300,finish);return}if(DAYR){g.fin=1;sel=null;dayTidied();return}g.fin=1;sel=null;if(zm>1)zoomTo(1);R.st=Math.max(R.st,st+1);if(big)R.clean=Math.max(R.clean||0,clean);if(big||st===2)if(winMission(kd,r,'cl'))g.rw={r,m:'cl',t:now+1500};if(big||st<2){K._c++;candy(2)}else R.done++;want=null;save();SFX.star();confetti();g.cele=now;const wl=g.rw&&g.rw.m==='cl'?winLine(r,'cl'):'';if(big){say(PRAISE[1],wl)}else if(st<2)say(V(PRAISE,st),SAY.step);else say(SAY.before,wl)}
  g.turn=()=>{yaw=0;zm=1;zx=zy=0;items.forEach(a=>a.o=0);build()};g.fit=()=>{const s=yaw;view();yaw=s;items.forEach(sync)};g.re3=()=>{view();items.forEach(sync);G3.shadow=1};
  g.enter=()=>{if(R.fd==null)R.fd=0;nextWant();say(text(),want&&!big?wline():'')};
@@ -5870,7 +5871,7 @@ function giftBox(){if(giftBoxM)return giftBoxM;const g=new T3.Group,a=partMesh(b
 
 let walkMem=null; // 걷기 모드로 놀고 있는 아이
 const icD=(x,y)=>at(x,y,.62,0,()=>{el(-14,-6,24,24,'#ffd84f',5,'#e0a63c');for(let i=0;i<8;i++){const a=i/8*TAU;ln(`M${-14+Math.cos(a)*31} ${-6+Math.sin(a)*31}L${-14+Math.cos(a)*39} ${-6+Math.sin(a)*39}`,'#e0a63c',5)}el(28,16,22,22,'#7f8fc8',5,'#5a6aa0');el(36,9,17,17,'#fffdf7',0)});
-function House(kd,o={}){const walk=o.walk||walkMem===kd;if(!walk)walkMem=null;const g={scr:'house',kd},big=kd==='siwoo',little=!big,K=kidInit(kd);
+function House(kd,o={}){window.PGPlay?.who(kd);const walk=o.walk||walkMem===kd;if(!walk)walkMem=null;const g={scr:'house',kd},big=kd==='siwoo',little=!big,K=kidInit(kd);
  let cur=o.r||ORDER.find(r=>{const s=rec(kd,r).st;return s>0&&s<3})||ORDER.find(r=>rec(kd,r).st<3)||'living';
  const RM={};let M,ch={x:RCEN.hall[0]*PX,z:RCEN.hall[1]*PX,a:0,ph:0,path:null,then:null,mode:'idle',v:0},carry=null,sel=null,glow=null,miss=0,q=null,cele=null,fm=null,shelf=0,dragI=null,toast=null,ty=0,zr=null,cam={near:0,n:0,c:0},base=null,last=now,idleD=0,trail=[],undo=null,quiet=0;
  const all=()=>ORDER.flatMap(r=>RM[r].items),R=r=>rec(kd,r);
@@ -5916,7 +5917,7 @@ function House(kd,o={}){const walk=o.walk||walkMem===kd;if(!walk)walkMem=null;co
  function tryHome(Kh){if(now-(g.pk||0)<420)return;const a=carry||(dragI&&dragI.a);if(!a)return;if(okHome(a,Kh)){if(carry)goPut(a,Kh);else goPick(a,()=>later(260,()=>carry===a&&goPut(a,Kh)));return}
   miss++;SFX.no();ch.no=now+700;const t=physOf(a.r,a.h[0]);if(little||miss>1){glow=t}if(little)say(SAY.wrong,hintLine(a.r,a.k,a.h[0]));else tell(miss>1?hintLine(a.r,a.k,a.h[0]):'음, 여기는 아닌 것 같아요. 설명을 다시 읽어 봐요.')}
  function openQuiz(a,Kh,n,lastOne){if(q){later(300,()=>openQuiz(a,Kh,n,lastOne));return}const R2=rng(R(a.r).seed+n*3+a.st),o=new Set([n]);while(o.size<3){const v=n+Math.floor(R2()*5)-2;if(v>0&&v<8)o.add(v)}q={r:a.r,n,last:lastOne,opt:[...o].sort((x,y)=>x-y),list:RM[a.r].items.filter(b=>b.st===a.st&&b.in===Kh),cnt:-1,bad:0,ok:0};say(SAY.quiz)}
- function answer(v){if(q.ok||q.cnt>=0)return;if(v===q.n){q.ok=v;SFX.star();say(SAY.yes);sparkle(W/2,H/2,24);const l=q.last,r=q.r;later(1300,()=>{q=null;if(l)stepDone(r)})}else{q.bad++;SFX.no();say(SAY.again);const Q=q;later(1500,()=>{for(let i=0;i<Q.n;i++)later(i*750,()=>{Q.cnt=i;tone(N(i*2+7),0,.3,.12);say(COUNT[i+1])});later(Q.n*750+300,()=>say(SAY.other));later(Q.n*750+2300,()=>{if(q===Q){reQuiz(Q,RM[Q.r].items);say(SAY.quiz)}})})}}
+ function answer(v){if(q.ok||q.cnt>=0)return;if(v===q.n){window.PGPlay?.quiz(true,'num');q.ok=v;SFX.star();say(SAY.yes);sparkle(W/2,H/2,24);const l=q.last,r=q.r;later(1300,()=>{q=null;if(l)stepDone(r)})}else{window.PGPlay?.quiz(false,'num');q.bad++;SFX.no();say(SAY.again);const Q=q;later(1500,()=>{for(let i=0;i<Q.n;i++)later(i*750,()=>{Q.cnt=i;tone(N(i*2+7),0,.3,.12);say(COUNT[i+1])});later(Q.n*750+300,()=>say(SAY.other));later(Q.n*750+2300,()=>{if(q===Q){reQuiz(Q,RM[Q.r].items);say(SAY.quiz)}})})}}
  // ---- 미션 완료와 선물 ----
  let CF=[];
  const candyFly=n=>{for(let i=0;i<n;i++)CF.push({t:now+i*180,n:i})};
@@ -6189,7 +6190,7 @@ function Title(){walkMem=null;const g={scr:'title'};if(G3.on){g.gl=()=>{if(G3.ro
  g.enter=()=>{};return g}
 
 const topBar=(g,t,back)=>{const X=L?30:20;btn('back',X,22,96,92,back,icoBack,{pad:8});btn('snd',W-X-96,22,96,92,()=>{SV.voice=SV.sfx=SV.voice?0:1;if(!SV.voice)hush();save()},icoSnd(SV.voice),{pad:8});txt(t,W/2,70,L?52:46,{f:'#6b452c',o:12,w:W-300})};
-function HouseMap2(kd){const g={scr:'map',kd};g.enter=()=>{say(SAY.map)};
+function HouseMap2(kd){window.PGPlay?.who(kd);const g={scr:'map',kd};g.enter=()=>{say(SAY.map)};
  g.draw=()=>{const cols=L?4:2,rows=L?2:4,gw=L?1400:720,gx=(W-gw)/2,cw=gw/cols,pw=cw-26,ph=pw*.625,ch=ph+78,gy=L?208:330;
   blit(layer('map',kd,()=>{bgSoft(lt(KIDS[kd].f,.72));DOTS();c.fillStyle='#d5e8c4';c.fillRect(-900,gy+rows*ch-6,W+1800,900);p(L?`M${gx-90} ${gy-14}L${W/2} 96 ${gx+gw+90} ${gy-14}Z`:`M${gx-40} ${gy-14}L${W/2} 140 ${gx+gw+40} ${gy-14}Z`,'#f3a183',6);rr(gx-20,gy-16,gw+40,rows*ch+26,12,'#fffaf0',6,'#dcbf95')}));
   topBar(g,`${KIDS[kd].n}네 집`,()=>go(Title()));
@@ -6426,7 +6427,7 @@ PREP.light=()=>{const kd=DY.kd;let cu=0,bl=0,off=0;const U=t=>t?clamp((now-t)/70
    const ring=(x,y,r)=>{const k=.5+.5*Math.sin(now/220);el(x,y,r+10*k,r+10*k,null,7,'#ffc21f')};if(!cu)ring(wx+ww/2,wy+wh/2,80);else if(!bl)ring(lx+110,by+10,90);else if(!off)ring(sx,sy,78);
    btn('cur',wx-20,wy-20,ww+40,wh+60,()=>{if(cu)return;cu=now;SFX.put();later(700,()=>say(need()))},()=>{});btn('blk',bx,by-150,bw,300,()=>{if(bl)return;if(!cu){SFX.no();say(need());return}bl=now;SFX.put();later(700,()=>say(need()))},()=>{});btn('sw',sx-80,sy-90,160,180,()=>{if(off)return;if(!cu||!bl){SFX.no();say(need());return}off=now;tone(300,0,.12,.1,'sine');say('잘 자요, 좋은 꿈 꿔요!');later(2800,()=>g.win('오늘도 참 잘했어요!'))},()=>{})}})};
 // 상황 하나를 마치면 별을 받는다. 시우는 제시간에 마치면 하나 더
-function DayEnd(){const g={scr:'dayEnd',nohud:1},{kd}=DY,K=kidInit(kd),k=DY.list[DY.i],s=SIT[k],big=isBig(kd),ok=!DY.lim||DY.t<=DY.lim,m=DY.lim?dayMin():0,lastOne=DY.i>=DY.list.length-1,full=lastOne&&DY.list.length>1;DY.end=1;const S=[['정리',1],['준비',1],...(big?[['제시간',ok]]:[])],n=S.filter(q=>q[1]).length;K._d=K._d||{};const D=K._d[k]=K._d[k]||{n:0,b:0};D.n++;D.b=Math.max(D.b,n);K._c+=n+(full?3:0);if(full)K._dd=(K._dd||0)+1;save();
+function DayEnd(){window.PGPlay?.mark('하루 놀이 한 번');const g={scr:'dayEnd',nohud:1},{kd}=DY,K=kidInit(kd),k=DY.list[DY.i],s=SIT[k],big=isBig(kd),ok=!DY.lim||DY.t<=DY.lim,m=DY.lim?dayMin():0,lastOne=DY.i>=DY.list.length-1,full=lastOne&&DY.list.length>1;DY.end=1;const S=[['정리',1],['준비',1],...(big?[['제시간',ok]]:[])],n=S.filter(q=>q[1]).length;K._d=K._d||{};const D=K._d[k]=K._d[k]||{n:0,b:0};D.n++;D.b=Math.max(D.b,n);K._c+=n+(full?3:0);if(full)K._dd=(K._dd||0)+1;save();
  g.enter=()=>{confetti();SFX.stamp();say(`${s.n} 성공!`,big?ok?'제시간에 끝냈어요!':'조금 늦었지만 끝까지 해냈어요!':'스스로 참 잘했어요!',full?'하루를 멋지게 보냈어요!':'')};
  g.draw=()=>{skyBg(s.sky[0],s.sky[1])();DOTS();const y=L?70:170,w=L?1000:900,h=L?830:1130;rr(W/2-w/2,y+10,w,h,56,'#7a5a3a33',0);rr(W/2-w/2,y,w,h,56,'#fffdf7',6,'#ffc21f');txt(full?'하루를 멋지게 보냈어요!':`${s.n} 성공!`,W/2,y+90,L?66:62,{f:'#6b452c',w:w-60});kidPic(kd,W/2-(L?300:0),y+(L?370:380)+Math.sin(now/400)*4,L?400:460);
   S.forEach(([t,q],i)=>{const u=EB(clamp((now-g.t0-400-i*350)/400,0,1)),x=L?W/2+20+i*160+(big?0:80):W/2+(i-(S.length-1)/2)*230,Y=y+(L?300:740);at(x,Y,u,0,()=>{star(0,0,64,q?SUN:'#eee5d6',5,q?null:'#d8c4a0');txt(t,0,92,36,{f:'#6b452c'})})});
