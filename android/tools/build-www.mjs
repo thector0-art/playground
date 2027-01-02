@@ -32,6 +32,7 @@ fs.cpSync(path.join(android, 'web'), out, { recursive: true });
 
 copy(path.join(root, 'rank'), path.join(out, 'rank'));   // 이번 주 등수
 copy(path.join(root, 'play'), path.join(out, 'play'));   // 놀이 기록과 부모님 화면
+copy(path.join(root, 'link'), path.join(out, 'link'));   // 태블릿 연결
 
 // 캐릭터 목소리: 앱이 너무 커지지 않게(GitHub 파일 하나 100MB까지) 소리를 더 작은 ogg로 바꿔 앱 안에 넣어요.
 // ffmpeg가 없으면 소리는 넣지 않고, 앱이 인터넷에서 받아 말해요(인터넷이 없으면 기기 음성).
@@ -83,7 +84,7 @@ const inApp = s => s
   .replace(/<link[^>]*rel="manifest"[^>]*>/g, '');
 
 const problems = [];
-for (const d of ['', 'rank', 'voice', 'play', ...dirs]) {
+for (const d of ['', 'rank', 'voice', 'play', 'link', ...dirs]) {
   for (const f of fs.readdirSync(path.join(out, d))) {
     if (!/\.(html|js|css)$/.test(f) || f === 'app-bridge.js' || /^three/.test(f)) continue;
     const file = path.join(out, d, f);
