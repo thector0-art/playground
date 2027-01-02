@@ -3,7 +3,7 @@
    - 바인딩: D1 데이터베이스, 이름 DB
    - 비밀 값: PARENT_PASS (부모님 비밀번호, 8자 이상). 우리 집 기기를 연결하거나 친척을 초대할 때 써요.
    진짜 이름, 연락처, 접속 주소(IP)는 저장하지 않아요. */
-const MAX = { darts: 1440, darts50: 1440, jump: 4000, pipes: 200000, gecko: 2000, tidy: 300 };   // 게임마다 나올 수 있는 가장 큰 점수
+const MAX = { darts: 1440, darts50: 1440, jump: 4000, pipes: 200000, gecko: 2000, tidy: 300, science: 2100 };   // 게임마다 나올 수 있는 가장 큰 점수
 const HOUR = 3600e3, DAY = 24 * HOUR, WEEK = 7 * DAY;
 const CODE_DAYS = 3, MAX_HOUSES = 20, MAX_PLAYERS = 8, MAX_FAILS = 10, LATE_DAYS = 28;
 

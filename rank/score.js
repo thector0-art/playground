@@ -15,7 +15,8 @@
     { id: 'darts', name: '다트', emoji: '🎯', unit: '카운트업 8라운드 합계예요.' },
     { id: 'darts50', name: '다트 (불 50점)', emoji: '🎯', unit: '불을 모두 50점으로 바꾼 카운트업 합계예요.', extra: true },
     { id: 'gecko', name: '게코와 불씨', emoji: '🦎', unit: '한 곡의 정확도 점수예요. 보통은 1.5배, 어려움은 2배로 쳐요.' },
-    { id: 'tidy', name: '정리 대작전 별', emoji: '🧹', unit: '이번 주에 모은 별이에요. 방 미션으로 하루 10개, 잠잘 준비로 하루 22개까지 받아서 매일 하면 높아요.', sum: true }   // sum: 태블릿마다 모은 것을 더한다
+    { id: 'tidy', name: '정리 대작전 별', emoji: '🧹', unit: '이번 주에 모은 별이에요. 방 미션으로 하루 10개, 잠잘 준비로 하루 22개까지 받아서 매일 하면 높아요.', sum: true },   // sum: 태블릿마다 모은 것을 더한다
+    { id: 'science', name: '과학 실험섬 포인트', emoji: '🧪', unit: '이번 주에 모은 과학 포인트예요. 하루 300까지 받고, 새로 배우거나 복습하면 많이 받아요.', sum: true }
   ];
   // 처음에는 삼남매 자리 셋. 서버에는 별명만 가고, kid(어느 아이인지)는 이 기기에만 남아요
   const FIRST = [{ key: 'k1', nick: '우주대장', face: '🚀', kid: 'siwoo' }, { key: 'k2', nick: '로봇대장', face: '🤖', kid: 'yeonwoo' }, { key: 'k3', nick: '꽃대장', face: '🌸', kid: 'rinwoo' }];
