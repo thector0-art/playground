@@ -1,0 +1,8 @@
+{
+  "name": "playground-link",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  // 방을 맡는 작은 저장 공간이에요. Deploy 버튼이 알아서 만들어요.
+  "durable_objects": { "bindings": [{ "name": "HUB", "class_name": "Hub" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Hub"] }]
+}
