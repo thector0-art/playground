@@ -27,7 +27,7 @@ addEventListener('resize', size);
 const keys = {}, pads = {}, KM = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowDown: 'down', KeyS: 'down', Space: 'jump', ArrowUp: 'jump', KeyW: 'jump', KeyZ: 'jump', KeyX: 'fire', KeyF: 'fire', ShiftLeft: 'fire', ShiftRight: 'fire' };
 addEventListener('keydown', e => {
   Snd.init(); const k = KM[e.code]; if (G.mode === 'play' && !G.paused) { if (k) { keys[e.code] = k; e.preventDefault(); if (touch) { touch = false; padShow(); } } if (e.code === 'Escape' || e.code === 'KeyP') pause(); }
-  else if (e.code === 'Escape' && G.paused && G.mode === 'play') resume(); else if (G.mode === 'quiz' && /^Digit[1-4]$/.test(e.code)) { const b = $('qCh').children[+e.code.slice(5) - 1]; if (b) b.click(); }
+  else if (e.code === 'Escape' && G.paused && G.mode === 'play' && !G.link) resume(); else if (G.mode === 'quiz' && /^Digit[1-4]$/.test(e.code)) { const b = $('qCh').children[+e.code.slice(5) - 1]; if (b) b.click(); }
 });
 addEventListener('keyup', e => { delete keys[e.code]; }); addEventListener('blur', () => { for (const k in keys) delete keys[k]; });
 const touches = new Map();
@@ -72,14 +72,14 @@ const themeSong = th => th === 'icecave' ? 'under' : th;
 function song() { const w = G.w, th = w.zones[w.zone].theme; Snd.speed(w.time && w.time <= 60 ? 1.25 : 1); Snd.play(w.p.star ? 'star' : w.ents.some(e => e.boss && e.awake && !e.dead) ? 'boss' : themeSong(th)); }
 const hv = {}; function put(id, v) { if (hv[id] !== v) { hv[id] = v; $(id).textContent = v; } }
 function hud() { const w = G.w, l = L[G.stage]; put('hName', KID[save.kid].name); put('hLife', lives() ? '♥ ' + G.lives : '♥ ∞'); put('hScore', String(w.score).padStart(6, '0')); put('hCoin', '× ' + w.coins); put('hWorld', l.world + '-' + l.sub); $('hTimeBox').hidden = safeKid() || !E.DIFF[w.diff].time; put('hTime', String(w.time)); if (!$('pad').hidden) { $('bFire').classList.toggle('off', w.p.power < 2); const d = !E.pipeUnder(w) ; if ($('bDown').hidden !== (d || !!w.arena)) $('bDown').hidden = d || !!w.arena; } }
-function keep() { const w = G.w; if (G.mode !== 'play' || !safeKid() || w.zone || !['play', 'bubble'].includes(w.state)) return; prog().at = [G.stage, Math.floor((w.p.safeX + 6) / 16), Math.round(w.p.safeY / 16), w.cp]; store(); }
-function pause() { if (G.mode !== 'play' || G.paused) return; G.paused = true; keep(); clearIn(); Snd.pause(true); menu('잠깐 쉬는 중', '', '계속하기'); }
+function keep() { const w = G.w; if (G.link || G.mode !== 'play' || !safeKid() || w.zone || !['play', 'bubble'].includes(w.state)) return; prog().at = [G.stage, Math.floor((w.p.safeX + 6) / 16), Math.round(w.p.safeY / 16), w.cp]; store(); }
+function pause() { if (G.link) return G.link.quit(); if (G.mode !== 'play' || G.paused) return; G.paused = true; keep(); clearIn(); Snd.pause(true); menu('잠깐 쉬는 중', '', '계속하기'); }
 function menu(t, p, go) { $('menuT').textContent = t; $('menuP').textContent = p; $('mGo').textContent = go; $('mRe').hidden = !G.paused; $('mSound').textContent = save.sound ? '🔊 소리 켜짐' : '🔇 소리 꺼짐'; show('menu'); }
 function resume() { Snd.pause(false); if (G.mode === 'over') { newRun(); map(); return; } G.paused = false; G.last = 0; show(''); }
 $('bPause').onclick = pause; $('mGo').onclick = resume; $('mRe').onclick = () => { Snd.pause(false); G.cp = 0; delete prog().at; begin(G.stage); }; $('mMap').onclick = () => { Snd.pause(false); if (G.mode === 'over') newRun(); map(); };
 $('mSound').onclick = () => { save.sound = !save.sound; store(); Snd.set(save.sound); Q.sound = save.sound; $('mSound').textContent = save.sound ? '🔊 소리 켜짐' : '🔇 소리 꺼짐'; };
 $('bStart').onclick = () => { Snd.init(); Snd.fx('ok'); newRun(); map(); }; $('bBack').onclick = title; $('eGo').onclick = map;
-document.addEventListener('visibilitychange', () => { if (document.hidden) { Q.stop(); if (G.mode === 'play') pause(); else Snd.pause(true); } else if (!G.paused) Snd.pause(false); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { Q.stop(); if (G.mode === 'play' && !G.link) pause(); else Snd.pause(true); } else if (!G.paused || G.link) Snd.pause(false); });
 
 // ---- 사건: 소리와 효과 ----
 function onEvent(e) {
@@ -91,7 +91,8 @@ function onEvent(e) {
     case 'hurry': msg('시간이 얼마 없어요!'); break;
     case 'across': msg('방울이 건너편으로 데려다 줄게요!'); break;
     case 'roar': if (w.arena && !G.roared) { G.roared = true; msg({ bosspotato: '왕감자가 나타났다!', bossmole: '두더지 대장이 나타났다!', bosscrow: '까마귀 대장이 나타났다!', bossboar: '멧돼지 대왕이 나타났다!' }[L[G.stage].ents.find(q => /^boss/.test(q.t)).t] + `<br>${L[G.stage].world === 4 ? '네' : '세'} 번 밟거나, 뒤쪽 종을 울리자!`, 3200); } break;
-    case 'die': case 'bell': case 'flag': Snd.play(''); break;
+    case 'flag': if (G.link) G.link.solved(0, performance.now() - LK.t0); Snd.play(''); break;
+    case 'die': case 'bell': Snd.play(''); break;
     case 'free': msg(ANAME[L[G.stage].world - 1] + (L[G.stage].world === 3 ? '을' : '를') + ' 구했다! 고마워!', 2600); Snd.play(''); break;
     case 'dead': G.power = 0; G.score = w.score; G.coins = w.coins; G.cp = w.cp; G.lives--; if (G.lives <= 0) { G.mode = 'over'; Snd.fx('over'); prog().best = Math.max(prog().best, w.score); store(); menu('게임 끝!', `점수 ${w.score.toLocaleString()}점. 연 스테이지는 그대로 남아 있어요.`, '다시 도전'); } else begin(G.stage); return true;
     case 'enter': clear(); return true;
@@ -100,6 +101,7 @@ function onEvent(e) {
 // ---- 스테이지 끝: 점수 정산과 문제 ----
 let q = null, tries = 0;
 function clear() {
+  if (G.link) return;   // 경주는 linkOver가 끝낸다
   const w = G.w; w.score += w.time * 50; G.score = w.score; G.power = w.p.power; G.coins = w.coins; G.cp = 0; G.mode = 'quiz'; Snd.speed(1); Snd.play(''); Snd.fx('clear'); hud(); msg(w.time ? `시간 보너스 +${w.time * 50}` : '도착!', 1700); show('');
   setTimeout(() => { if (G.mode === 'quiz') ask(); }, 1900);
 }
@@ -121,11 +123,38 @@ $('qRead').onclick = () => { if (q) { const d = q.done; q.done = false; Q.read(q
 $('qNext').onclick = () => { Q.stop(); if (G.stage < 15) begin(G.stage + 1); else ending(); };
 function ending() { G.mode = 'end'; Snd.play('title'); const c = $('endC').getContext('2d'); c.setTransform(4, 0, 0, 4, 0, 0); c.clearRect(0, 0, 220, 70); window.Scene.draw(c, 'spring', 300, 220, 0); for (let i = 0; i < 14; i++) { const q = window.HD.tiles('spring').top[''][i % 4]; c.drawImage(q, i * 16, 53, 16, 20); } Object.keys(KID).forEach((k, i) => c.drawImage(SP.S.kids[k][1].cheer.r, 66 + i * 28, 27, 24, 32)); ANIMALS.forEach((a, i) => { const s = SP.S[a][0]; c.drawImage(s, [8, 34, 156, 186][i], 59 - s.lh, s.lw, s.lh); }); $('endP').textContent = `${KID[save.kid].name}, 대단해요! 점수 ${G.score.toLocaleString()}점, 별 ${Object.keys(prog().star).length}개를 모았어요. 별 16개에 도전해 볼까요?`; show('end'); }
 
+// ---- 태블릿 두 대 경주: 같은 스테이지를 각자 달리고, 서로는 그림자로 보인다. 아무도 죽지 않는다 (연결은 놀이터 link 폴더) ----
+let LK = null;
+async function linkStart(M) {
+  const i = Math.max(0, Math.min(15, +M.pick || 0)), l = L[i]; G.link = M; LK = { t0: 0, me: 0, foe: { kid: M.foeKid, name: M.foe, z: 0, dir: 1, pw: 0, pose: 'stand', p: 0 } };
+  G.stage = i; G.score = G.coins = G.power = G.cp = 0; G.lives = lives(); clearIn(); Snd.play(''); Snd.prep(themeSong(l.theme)); window.Scene.get(l.theme);
+  G.w = E.create(l, { diff: diff(), safe: true, viewW }); G.w.foe = LK.foe; E.camera(G.w, true); R.reset(); G.mode = 'play'; G.paused = true; G.last = 0; show(''); hud(); $('bPause').hidden = true;
+  await M.sync(true); if (G.link !== M) return; G.paused = false; G.last = 0; LK.t0 = performance.now(); song(); msg('출발!', 900);
+}
+const along = (w, x) => Math.max(0, Math.min(1, x / (w.goal * 16)));
+function linkTick(w) {
+  const p = w.p, f = LK.foe; if (!w.zone) LK.me = along(w, p.x);
+  if (w.t % 9 === 0) G.link.fast([Math.round(p.x), Math.round(p.y + p.h), w.zone, R.pose(w), p.dir, p.power, Math.round(LK.me * 1000) / 1000]);
+  if (f.tx !== undefined) { if (f.x === undefined || Math.abs(f.tx - f.x) > 130 || Math.abs(f.ty - f.y) > 130) { f.x = f.tx; f.y = f.ty; } else { f.x += (f.tx - f.x) * 0.16; f.y += (f.ty - f.y) * 0.2; } }
+  if (w.t % 15 === 0) G.link.bar({ p: LK.me, t: Math.round(LK.me * 100) + '%' }, { p: f.p, t: Math.round(f.p * 100) + '%' });
+}
+function linkOver(r, who) {
+  const M = G.link; if (!M) return; if (who === 'foe') { G.paused = true; clearIn(); Snd.play(''); Snd.fx('over'); } else Snd.fx('clear'); M.bar({ p: who === 'foe' ? LK.me : 1, t: who === 'foe' ? Math.round(LK.me * 100) + '%' : '도착!' }, { p: who === 'me' ? LK.foe.p : 1, t: who === 'me' ? Math.round(LK.foe.p * 100) + '%' : '도착!' });
+  msg(who === 'me' ? '내가 먼저 도착!' : who === 'foe' ? `${M.jo(M.foe, '이가')} 먼저 도착했어요` : '똑같이 도착!', 2600); setTimeout(() => { if (G.link === M) M.end(who, `월드 ${L[G.stage].world}-${L[G.stage].sub}`); }, 2600);
+}
+const lobby = window.PGLobby && PGLobby({
+  game: 'pipes', title: '토관 경주', button: $('bLink'), kid: () => save.kid, mute: () => !save.sound, beep: () => Snd.fx('tap'), place: { top: 'calc(max(8px, env(safe-area-inset-top)) + 56px)' },
+  modes: [{ id: 'race', i: '🏁', n: '토관 경주', s: '깃발에 먼저 닿으면 이겨요', ask: '어디에서 달릴까요?', picks: () => L.map((l, i) => ({ id: i, i: WORLDS[l.world - 1].emoji, n: `${l.world}-${l.sub}`, s: `${WORLDS[l.world - 1].name} ${SUBS[l.sub]}`, c: WORLDS[l.world - 1].color })).filter(q => !L[q.id].arena) }],
+  start: linkStart, round: linkOver,
+  fast(d) { if (!LK || !Array.isArray(d) || d.length < 7) return; const f = LK.foe, n = k => (Number.isFinite(d[k]) ? d[k] : 0); f.tx = n(0); f.ty = n(1); if (f.z !== n(2)) { f.z = n(2); f.x = f.tx; f.y = f.ty; } f.pose = String(d[3]); f.dir = n(4); f.pw = n(5); f.p = Math.max(0, Math.min(1, n(6))); },
+  stop(more) { G.link = LK = null; G.paused = false; $('bPause').hidden = false; clearIn(); Snd.play(''); if (!more) { newRun(); title(); } }
+});
+
 // ---- 1초 60번 ----
 let acc = 0; const DT = 1000 / 60;
 function tick() {
   const w = G.w; if (!w) return;
-  if (G.mode === 'play' && !G.paused) { E.step(w, input()); for (const e of w.ev.slice()) if (onEvent(e)) break; if (G.mode === 'play' && w.state === 'play' && w.t % 10 === 0) song(); if (w.t < 3) G.roared = false; if (w.t % 120 === 0) keep(); hud(); }
+  if (G.mode === 'play' && !G.paused) { E.step(w, input()); for (const e of w.ev.slice()) if (onEvent(e)) break; if (G.mode === 'play' && w.state === 'play' && w.t % 10 === 0) song(); if (w.t < 3) G.roared = false; if (w.t % 120 === 0) keep(); hud(); if (G.link) linkTick(w); }
   else if (G.mode === 'title' || G.mode === 'map') { w.t++; w.camX = (Math.sin(G.demo++ / 2400 - Math.PI / 2) + 1) / 2 * (L[0].main * 16 - viewW); }
   else w.t++;
   R.tick();

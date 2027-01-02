@@ -1240,6 +1240,7 @@ html, body { overscroll-behavior: none; touch-action: manipulation; -webkit-touc
       </div>
 
       <button id="btn-start" type="button" class="btn-primary btn-start">게임 시작</button>
+      <button id="btn-link" type="button" class="btn-util btn-large" style="width:100%;margin-top:10px" hidden>🤝 다른 태블릿과 겨루기</button>
     </div>
   </section>
 
@@ -6435,6 +6436,7 @@ var DART_BODY={"yaw":0.98,"scale":0.0000625,"joints":{"pelvis":[0,0.94,0],"chest
 })(window);
 
 </script>
+<script src="../link/link.js"></script><script src="../link/lobby.js"></script><!-- 태블릿 두 대 겨루기 (놀이터 link 폴더) -->
 <script>
 // 화면·입력·진행. 한 판은 play() 하나가 처음부터 끝까지 이끌고, 새 판·처음으로는 token을 올려 이전 흐름을 끝낸다.
 (function () {
@@ -6518,29 +6520,46 @@ var DART_BODY={"yaw":0.98,"scale":0.0000625,"joints":{"pelvis":[0,0.94,0],"chest
   function land(info) { // 꽂히는 순간 한 번만
     if (!info || info.res) return; const r = info.res = C.applyDart(state, info.x, info.y), h = r.hit, wall = Math.hypot(info.x, info.y) > 339; sfx.thud(wall); if (r.counted && (h.mult === 3 || h.n === 25)) sfx.good(h.n === 25);
     let t = h.n ? h.label.replace('D-BULL', '안쪽 불').replace('BULL', '불') : '빗나감'; if (up()) { if (h.n) t += ' · ' + r.points + '점'; } else if (r.marksAdded) t += ' · ' + r.marksAdded + '마크' + (r.closedNow ? ' 닫음' : ''); else if (r.pointsTo.length) t += ' · 점수'; else if (h.n) t += ' · 무효';
-    popup(t, up() ? (state.dart === 3 ? '이번 라운드 ' + state.players[state.turn].turns[state.round - 1] + '점' : '') : r.pointsTo.map((p) => state.players[p.player].name + ' +' + p.points).join('  '), info.note || ''); board(); if (state.players[state.turn].type === 'human') scene.setHighlight(open()); scene.setSpare(2 - state.dart);
+    linkBar(); popup(t, up() ? (state.dart === 3 ? '이번 라운드 ' + state.players[state.turn].turns[state.round - 1] + '점' : '') : r.pointsTo.map((p) => state.players[p.player].name + ' +' + p.points).join('  '), info.note || ''); board(); if (state.players[state.turn].type === 'human') scene.setHighlight(open()); scene.setSpare(2 - state.dart);
   }
   const open = () => up() ? [] : C.TARGETS.filter((n) => state.players[state.turn].marks[n] < 3);
   async function toss(my, x, y, speed, note, fast) { const info = pending = { x, y, note }; sfx.whoosh(); await scene.throwDart({ x, y }, { speed, color: COLORS[state.turn], fast }); if (my !== token) return false; land(info); pending = null; return true; }
 
   async function play() {
-    const my = ++token, on = () => my === token; audio(); const alone = set.game === 'solo', game = alone ? 'countup' : set.game; state = C.newGame((alone ? [['human', myName()]] : set.slots).map((s, i) => (s[0] === 'empty' ? null : { name: s[1].trim() || (s[0] === 'human' ? '사람' : '컴퓨터') + (i + 1), type: s[0] === 'human' ? 'human' : 'ai', level: s[0].slice(3) || 'mid' })).filter(Boolean), { game: game, fatBull: set.fat, rounds: ROUNDS[game] }); if (alone) { state.solo = recKey(); state.old = record(state.solo); }
+    const my = ++token, on = () => my === token; audio(); const alone = set.game === 'solo', game = alone ? 'countup' : set.game; state = link ? linkGame() : C.newGame((alone ? [['human', myName()]] : set.slots).map((s, i) => (s[0] === 'empty' ? null : { name: s[1].trim() || (s[0] === 'human' ? '사람' : '컴퓨터') + (i + 1), type: s[0] === 'human' ? 'human' : 'ai', level: s[0].slice(3) || 'mid' })).filter(Boolean), { game: game, fatBull: set.fat, rounds: ROUNDS[game] }); if (alone && !link) { state.solo = recKey(); state.old = record(state.solo); }
     const humans = state.players.filter((p) => p.type === 'human').length; let lastHuman = -1; thrown = 0; reset(); mode = 'between'; $('menu-overlay').hidden = $('over-overlay').hidden = true; $('hud').hidden = false; power(0); board(); inset();
     while (!state.over) {
-      const i = state.turn, p = state.players[i], ai = p.type === 'ai', watch = ai && !set.fast; scene.clearDarts(); scene.setThrower({ shirt: COLORS[i], hair: HAIR[i], dart: COLORS[i] }); scene.setSpare(2); scene.setAim(null); scene.setHighlight(ai ? [] : open()); scene.setView(watch ? 'watch' : 'aim'); board();
+      const i = state.turn, p = state.players[i], ai = p.type === 'ai', fast = set.fast && !link, watch = ai && !fast; scene.clearDarts(); scene.setThrower({ shirt: COLORS[i], hair: HAIR[i], dart: COLORS[i] }); scene.setSpare(2); scene.setAim(null); scene.setHighlight(ai ? [] : open()); scene.setView(watch ? 'watch' : 'aim'); board();
       if (!ai && humans > 1 && lastHuman !== i) { mode = 'pass'; $('pass-text').textContent = p.name + ' 차례'; $('pass-overlay').hidden = false; $('btn-pass-start').focus(); await new Promise((r) => { passing = r; }); if (!on()) return; passing = null; $('pass-overlay').hidden = true; }
       if (!ai) lastHuman = i;
       while (state.dart < 3 && !state.over) {
         if (ai) {
-          mode = 'ai'; hint();  const s = C.aiThrow(state, i, Math.random); scene.setAim(s.aim); await wait(set.fast ? 130 : state.dart ? 380 : 750); if (!on()) return; scene.setPull(1); await wait(set.fast ? 120 : 420); if (!on()) return; const go = toss(my, s.x, s.y, 1, '', set.fast); scene.setPull(0); if (!(await go)) return;
+          mode = 'ai'; hint();  const s = link ? await foeDart() : C.aiThrow(state, i, Math.random); if (!on()) return; scene.setAim(s.aim); await wait(fast ? 130 : link ? 200 : state.dart ? 380 : 750); if (!on()) return; scene.setPull(1); await wait(fast ? 120 : link ? 260 : 420); if (!on()) return; const go = toss(my, s.x, s.y, s.ratio || 1, '', fast); scene.setPull(0); if (!(await go)) return;
         } else {
-          mode = 'aim'; hint(); const s = await new Promise((r) => { onSwipe = r; }); if (!on()) return; mode = 'throwing'; thrown++; power(s.ratio); hint(); if (!(await toss(my, s.x, s.y, s.ratio, s.note, false))) return;
+          mode = 'aim'; hint(); const s = await new Promise((r) => { onSwipe = r; }); if (!on()) return; if (link) { s.x = Math.round(s.x * 10) / 10; s.y = Math.round(s.y * 10) / 10; link.send([s.x, s.y, Math.round(s.ratio * 100) / 100]); } mode = 'throwing'; thrown++; power(s.ratio); hint(); if (!(await toss(my, s.x, s.y, s.ratio, s.note, false))) return;
         }
       }
-      mode = 'between'; scene.setAim(null); await wait(state.over ? 500 : ai && set.fast ? 420 : 750); if (!on()) return; C.nextTurn(state);
+      mode = 'between'; scene.setAim(null); await wait(state.over ? 500 : ai && fast ? 420 : 750); if (!on()) return; C.nextTurn(state);
     }
     finish();
   }
+  // ───── 태블릿 두 대: 내 다트는 상대에게 보내고, 상대 다트는 받아서 똑같이 꽂는다 ─────
+  let link = null, foeQ = [], foeR = null;
+  function linkGame() {
+    const me = link.first === link.seat ? 0 : 1, ps = [0, 1].map((i) => ({ name: i === me ? link.nick : link.foe, type: i === me ? 'human' : 'ai' }));
+    const g = C.newGame(ps, { game: link.mode, rounds: link.mode === 'countup' ? 8 : 10 }); g.me = me; return g;
+  }
+  const foeDart = () => new Promise((r) => { foeR = r; if (foeQ.length) gotDart(); });
+  function gotDart() { const r = foeR, d = foeQ.shift(); foeR = null; r({ x: d[0], y: d[1], ratio: d[2], aim: { x: d[0], y: d[1] } }); }
+  function linkBar() { if (!link || !state) return; const a = state.players[state.me], b = state.players[1 - state.me], top = Math.max(1, a.score, b.score), q = (p) => ({ p: up() ? p.score / top : marks(p) / 21, t: p.score + '점' }); link.bar(q(a), q(b)); }
+  const lobby = window.PGLobby && PGLobby({
+    game: 'darts', title: '다트 겨루기', button: $('btn-link'), mute: () => set.mute, small: true, place: { left: '12px', transform: 'none' },
+    modes: [{ id: 'countup', i: '🎯', n: '카운트업', s: '점수를 많이 모으면 이겨요' }, { id: 'cutthroat', i: '🏏', n: '크리켓', s: '일곱 칸을 먼저 닫아요' }],
+    start(M) { link = M; foeQ = []; foeR = null; play(); linkBar(); },
+    msg(d) { if (!Array.isArray(d) || d.length < 3 || !d.every(Number.isFinite)) return; foeQ.push([clamp(d[0], -900, 900), clamp(d[1], -900, 900), clamp(d[2], 0.3, 2)]); if (foeR) gotDart(); },
+    stop(more) { link = null; foeR = null; foeQ = []; if (more) { token++; reset(); } else menu(); }
+  });
+  function linkEnd() { const w = state.winners, a = state.players[state.me].score, b = state.players[1 - state.me].score, L = link; if (up() && window.PGRank && window.PGPlay) PGRank.add('darts', a, { kid: PGPlay.kid }); setTimeout(() => L.end(w.length > 1 ? 'draw' : w[0] === state.me ? 'me' : 'foe', '나 ' + a + '점, 친구 ' + b + '점' + (up() ? '' : ' (점수가 낮아야 이겨요)')), 1900); }
   function reset() { onSwipe = null; drop(); $('pass-overlay').hidden = true; if (passing) { const r = passing; passing = null; r(); } pending = null; clearTimeout(popT); $('impact-popup').hidden = true; scene.clearDarts(); scene.setAim(null); scene.setHighlight([]); }
   function menu() { token++; mode = 'menu'; reset(); state = null; scene.setView('aim'); scene.setSpare(2); $('hud').hidden = $('over-overlay').hidden = true; $('menu-overlay').hidden = false; inset(); slots(); gameUi(); $('btn-start').focus(); }
   const marks = (p) => C.TARGETS.reduce((s, n) => s + p.marks[n], 0);
@@ -6548,6 +6567,7 @@ var DART_BODY={"yaw":0.98,"scale":0.0000625,"joints":{"pelvis":[0,0.94,0],"chest
   function rankScores() { state.players.filter((q) => q.type === 'human').forEach((p) => window.PGRank.add(set.fat ? 'darts50' : 'darts', p.score, { name: p.name })); }
   function finish() {
     mode = 'over'; const w = state.winners, names = w.map((i) => state.players[i].name); scene.clearDarts(); scene.setAim(null); scene.setHighlight([]); scene.setSpare(0); scene.setThrower({ shirt: COLORS[w[0]], hair: HAIR[w[0]], dart: COLORS[w[0]] }); scene.setView('watch'); scene.celebrate(); inset(); board(); sfx.win(); $('hint-line').hidden = true;
+    if (link) { linkEnd(); return; }
     const solo = up() && state.players.length === 1, head = document.querySelectorAll('.over-table th'); head[2].textContent = up() ? '최고 라운드' : '마크 합'; head[3].textContent = up() ? '라운드 평균' : '유효 명중률';
     $('over-title').textContent = solo ? '합계 ' + state.players[0].score + '점' : w.length > 1 ? '공동 승리: ' + names.join(', ') : names[0] + ' 승리'; $('over-reason').textContent = state.reason;
     if (state.solo) { const p = state.players[0], old = keep(state.solo, p.score), d = old ? p.score - old.last : 0; $('over-title').textContent = p.name + ' ' + p.score + '점'; $('over-reason').textContent = !old ? '첫 기록이에요. 다음에는 이 점수를 넘어 보세요' : (p.score > old.best ? '최고 기록을 새로 세웠어요! 전에는 ' + old.best + '점' : '최고 기록은 ' + old.best + '점') + ' · 지난번' + (d ? '보다 ' + Math.abs(d) + '점 ' + (d > 0 ? '올랐어요' : '낮아요') : '과 같아요'); }
@@ -6597,7 +6617,7 @@ var DART_BODY={"yaw":0.98,"scale":0.0000625,"joints":{"pelvis":[0,0.94,0],"chest
   const gameUi = () => { const s = set.game === 'solo', q = s && record(recKey()); $('row-fat').hidden = set.game === 'cutthroat'; $('solo-section').hidden = !s; $('slots-section').hidden = $('row-fast').hidden = s; $('solo-note').textContent = q ? myName() + ' 최고 기록 ' + q.best + '점 · 지난번 ' + q.last + '점' : '3발씩 8라운드를 혼자 던지고 최고 기록에 도전해요'; check(); };
   if (!set.me && set.slots[0][0] === 'human') set.me = set.slots[0][1]; $('solo-name').value = set.me; $('solo-name').oninput = (e) => { set.me = e.target.value; gameUi(); save(); };
   document.querySelectorAll('input[name=game]').forEach((r) => { r.checked = r.value === set.game; r.onchange = () => { set.game = r.value; gameUi(); save(); }; }); $('chk-fat').checked = set.fat; $('chk-fat').onchange = (e) => { set.fat = e.target.checked; gameUi(); save(); };
-  $('btn-start').onclick = $('btn-replay').onclick = () => play(); $('btn-home').onclick = $('btn-over-home').onclick = menu; $('btn-sound').onclick = flip; $('btn-pass-start').onclick = () => { audio(); if (passing) passing(); };
+  $('btn-start').onclick = $('btn-replay').onclick = () => play(); $('btn-home').onclick = $('btn-over-home').onclick = () => (link ? link.quit() : menu()); $('btn-sound').onclick = flip; $('btn-pass-start').onclick = () => { audio(); if (passing) passing(); };
   $('btn-toggle-sb').onclick = () => { const c = $('scoreboard').classList.toggle('is-collapsed'); $('btn-toggle-sb').textContent = c ? '펼치기' : '접기'; $('btn-toggle-sb').setAttribute('aria-expanded', String(!c)); };
   $('btn-help').onclick = $('btn-menu-help').onclick = () => { drop(); $('help-dialog').showModal(); }; $('btn-help-close').onclick = () => $('help-dialog').close(); $('help-dialog').onclick = (e) => { if (e.target === $('help-dialog')) $('help-dialog').close(); };
   document.querySelectorAll('input[name=assist]').forEach((r) => { r.checked = r.value === set.assist; r.onchange = () => { set.assist = r.value; save(); }; }); $('chk-fast-ai').checked = set.fast; $('chk-fast-ai').onchange = (e) => { set.fast = e.target.checked; save(); };

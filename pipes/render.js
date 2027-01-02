@@ -70,6 +70,7 @@ R.draw = (g, w, kid, o = {}) => {
   for (const q of w.plats) if (!q.gone && q.x + q.w > cam - 8 && q.x < cam + W + 8) { const X = sn(q.x - cam), Y = sn(q.y + (q.fall > 0 && q.fall < 28 ? Math.sin(t * 1.6) * 0.7 : 0)), c = q.kind === 'fall' ? '#f0805a' : q.kind === 'lift' ? '#4fa8e0' : '#f0b02e'; rr(g, X - 0.6, Y - 0.4, q.w + 1.2, 9.6, 3); g.fillStyle = OUT; g.fill(); rr(g, X, Y + 0.2, q.w, 8.4, 2.6); g.fillStyle = lg(g, 0, Y, 0, Y + 9, [[0, shade(c, 1.35)], [0.35, c], [1, shade(c, 0.62)]]); g.fill(); g.fillStyle = 'rgba(255,255,255,.5)'; rr(g, X + 2, Y + 1, q.w - 4, 1.1, 0.5); g.fill(); for (let i = 7; i < q.w; i += q.w / 3) { el(g, X + i, Y + 5.2, 1.3, 1.3, shade(c, 0.55)); el(g, X + i - 0.3, Y + 4.9, 0.6, 0.6, shade(c, 1.4)); } }
   // 적과 물건
   for (const e of w.ents) { if (e.rise || (e.t === 'mole' && !e.dead) || e.x > cam + W + 40 || e.x + e.w < cam - 40) continue; ent(g, w, e, im, t, cam); }
+  if (w.foe) ghost(g, w, cam);
   if (!behind && w.state !== 'done') player(g, w, kid, cam);
   for (const q of parts) { g.globalAlpha = Math.min(1, q.t / 10); g.fillStyle = q.c; if (q.s >= 5) { g.save(); g.translate(q.x - cam, q.y); g.rotate(q.t / 5); rr(g, -3.4, -2.6, 6.8, 5.2, 1); g.fill(); g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(-2.6, -2.2, 5, 0.8); g.restore(); } else { g.beginPath(); g.arc(q.x - cam, q.y, q.s * 0.62, 0, 7); g.fill(); } } g.globalAlpha = 1;
   for (const q of pops) { if (q.coin) im(S.coin[(q.t >> 1) & 3], q.x - 7, q.y - 8 - Math.sin(q.t / 28 * Math.PI) * 34); else if (q.heart) im(S.heart, q.x - 9, q.y - 20 - q.t * 0.6); else num(g, q.n, q.x - cam, q.y - 8 - q.t * 0.6, '#fffbe0'); }
@@ -101,6 +102,12 @@ function ent(g, w, e, im, t, cam) {
 }
 const b2 = (e, t) => e.t === 'bosscrow' ? (e.y < FLOOR * T - e.h - 6 ? (t >> 3) & 1 : 0) : (t >> 4) & 1;
 function pose(w) { const p = w.p; if (w.state === 'die' || w.state === 'bubble') return 'ouch'; if (w.state === 'flag' && w.st < 70) return 'slide'; if (w.state === 'rescue' && !p.vx) return 'cheer'; if (p.fire > 4) return 'throw'; if (!p.ground && w.state === 'play') return 'jump'; if (p.skid) return 'skid'; if (Math.abs(p.vx) > 0.12) return ['w1', 'w2', 'w3', 'w2'][Math.floor(p.walk / 7) % 4]; return 'stand'; }
+// 태블릿 경주: 다른 태블릿 친구는 반투명한 그림자로
+function ghost(g, w, cam) {
+  const f = w.foe; if (f.z !== w.zone || f.x === undefined) return; const k = S.kids[f.kid] || S.kids.siwoo, sp = (k[f.pw] || k[1])[f.pose] || k[1].stand, c = sp[f.dir > 0 ? 'r' : 'l'], x = f.x + 6 - cam, y = f.y; if (x < -30 || x > w.viewW + 30) return;
+  g.save(); g.globalAlpha = 0.5; g.drawImage(c, x - 12, y - 31, 24, 32); g.globalAlpha = 0.9; g.font = '700 8px system-ui, sans-serif'; g.textAlign = 'center'; g.lineWidth = 2.5; g.strokeStyle = '#26324a'; g.fillStyle = '#fff'; g.strokeText(f.name, x, y - 34); g.fillText(f.name, x, y - 34); g.restore();
+}
+R.pose = pose;
 function player(g, w, kid, cam) {
   const p = w.p, t = w.t; if (p.inv && w.state === 'play' && (t & 4)) return; const sp = S.kids[kid][p.power][pose(w)], c = sp[p.dir > 0 ? 'r' : 'l'], x = Math.round((p.x + p.w / 2 - cam) * R.scale) / R.scale - 12, y = Math.round((p.y + p.h) * R.scale) / R.scale - 31; if (p.ground && w.state !== 'pipein' && w.state !== 'pipeout') shadow(g, x + 12, y + 31, 7);
   if (p.star && w.state === 'play') { const q = starC; const h = ['#ffd23f', '#ff7fb0', '#6fd3ff', '#8be36b'][(t >> 2) & 3]; const s = q.getContext('2d'); s.clearRect(0, 0, 96, 128); s.globalCompositeOperation = 'source-over'; s.drawImage(c, 0, 0); s.globalCompositeOperation = 'source-atop'; s.globalAlpha = p.star < 120 && (t & 8) ? 0 : 0.5; s.fillStyle = h; s.fillRect(0, 0, 96, 128); s.globalAlpha = 1; g.drawImage(q, x, y, 24, 32); glow(x + 12, y + 18, 54, 6, 1); if (t % 3 === 0) parts.push({ x: p.x + Math.random() * 12, y: p.y + Math.random() * p.h, vx: 0, vy: -0.4, g: 0, c: h, t: 16, s: 2 }); }

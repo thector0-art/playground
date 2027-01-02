@@ -55,3 +55,8 @@ h1 { font-size: clamp(42px, 8.4vmin, 78px); line-height: 1.06; font-weight: 900;
 }
 @media (max-width: 560px) { #top { grid-template-columns: auto 1fr; } #steps { grid-column: 1 / -1; grid-row: 2; justify-self: center; min-height: 36px; } #toast { bottom: 140px; } }
 @media (max-height: 520px) and (orientation: landscape) { #home { gap: 8px; } #menu { gap: 6px; } .tile { padding: 5px 12px; border-width: 3px; } .tile i { font-size: 22px; } .tile b { font-size: 18px; } h1 { font-size: 30px; } h1 br { display: none; } #panel { bottom: 66px; max-height: calc(100dvh - 134px); padding: 13px; gap: 8px; } #panel p { font-size: 16px; line-height: 1.45; } .btn { min-height: 42px; } #tools { flex-wrap: nowrap; } }
+/* 태블릿 두 대 겨루기 */
+.purple { background: #6a3fb5; }
+.linked #top { top: calc(max(8px, env(safe-area-inset-top)) + 74px); } .linked #b-exit { visibility: hidden; }
+@media (max-height: 740px) { #home { gap: 10px; } #menu { gap: 8px; } #menu .tile { padding: 8px 16px; } h1 { font-size: clamp(34px, 7vmin, 60px); } }
+@media (max-height: 520px) { #menu .tile { padding: 3px 14px; } #menu .tile small { display: none; } }

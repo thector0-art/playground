@@ -31,12 +31,12 @@ function layout() {   // 설명 칸을 피해 큐브를 놓을 자리
   const w = innerWidth, h = innerHeight, wide = w > h, P = $('panel'), r = !P.hidden && P.getBoundingClientRect();
   if (mode === 'home') return B.frame(wide ? { x: .42, y: .02, w: .57, h: .96 } : (() => { const a = $('home').querySelector('h1').getBoundingClientRect().bottom / h, z = $('menu').getBoundingClientRect().top / h; return { x: 0, y: a, w: 1, h: Math.max(.2, z - a) }; })());
   if (mode === 'lessons') return B.frame({ x: 0, y: 0, w: 1, h: 1 });
-  const top = 66 / h, low = r ? 12 / h : ($('tools').offsetHeight + 14) / h;
+  const top = (mode === 'link' ? 142 : 66) / h, low = r ? 12 / h : ($('tools').offsetHeight + 14) / h;
   if (!r) return B.frame({ x: 0, y: top, w: 1, h: 1 - top - low });
   B.frame(wide ? { x: 0, y: top, w: r.left / w, h: 1 - top - ($('tools').hidden ? 12 / h : low + .1) } : { x: 0, y: top, w: 1, h: r.top / h - top });
 }
 addEventListener('resize', layout);
-function show(m) { mode = m; shown++; guide = []; B.cancel(); B.point(null); B.mark(null); B.mask(null); B.spin(m === 'home'); B.locked = m === 'home' || m === 'lessons'; $('home').hidden = m !== 'home'; $('lessons').hidden = m !== 'lessons'; $('hud').hidden = m === 'home' || m === 'lessons'; $('panel').hidden = true; $('cv').classList.toggle('dim', m === 'lessons'); closeModal(); layout(); }
+function show(m) { mode = m; shown++; guide = []; B.cancel(); B.point(null); B.mark(null); B.mask(null); B.spin(m === 'home'); B.locked = m === 'home' || m === 'lessons'; $('home').hidden = m !== 'home'; $('lessons').hidden = m !== 'lessons'; $('hud').hidden = m === 'home' || m === 'lessons'; $('b-new').hidden = m === 'link'; document.body.classList.toggle('linked', m === 'link'); $('panel').hidden = true; $('cv').classList.toggle('dim', m === 'lessons'); closeModal(); layout(); }
 
 // ---------- 공식 글자와 화살표 안내 ----------
 const WORD = { R: ['오른쪽', '위로', '아래로'], L: ['왼쪽', '아래로', '위로'], U: ['윗층', '왼쪽으로', '오른쪽으로'], D: ['아래층', '오른쪽으로', '왼쪽으로'], F: ['앞면', '시계 방향', '반대 방향'], B: ['뒷면', '시계 방향', '반대 방향'] };
@@ -60,7 +60,8 @@ function home() {
   $('menu').replaceChildren(
     item('orange', '🧩', D.play ? '이어서 맞추기' : '큐브 맞추기', D.play ? `지금까지 ${D.play.turns}번 돌렸어요` : '다 섞인 3×3 큐브에 도전', () => play(D.play)),
     item('green', '📘', '배우기', D.learned.length ? `${L.length}칸 중 ${D.learned.length}칸을 배웠어요` : '규칙부터 맞추는 순서까지', lessons),
-    item(D.solves ? 'blue' : 'lock', D.solves ? '⏱️' : '🔒', '시간 기록', D.solves ? (best ? `가장 빠른 기록 ${clock(best.ms)}` : '얼마나 빨리 맞출 수 있을까?') : '큐브를 한 번 맞추면 열려요', () => D.solves ? race() : toast('큐브를 한 번 끝까지 맞추면 시간 기록이 열려요')));
+    item(D.solves ? 'blue' : 'lock', D.solves ? '⏱️' : '🔒', '시간 기록', D.solves ? (best ? `가장 빠른 기록 ${clock(best.ms)}` : '얼마나 빨리 맞출 수 있을까?') : '큐브를 한 번 맞추면 열려요', () => D.solves ? race() : toast('큐브를 한 번 끝까지 맞추면 시간 기록이 열려요')),
+    ...(window.PGLink && PGLink.ready && lobby ? [item('purple', '🤝', '친구랑 겨루기', '태블릿 두 대로 누가 먼저?', lobby.open)] : []));
   $('record').replaceChildren(el('span', { textContent: D.solves ? `완성 ${D.solves}번 · 최고 ${'★'.repeat(D.stars)}${'☆'.repeat(3 - D.stars)} · 가장 적게 ${D.turns}번` : '' }), btn(D.sound ? '🔊 소리 켜짐' : '🔇 소리 꺼짐', e => { D.sound = Quiz.sound = !D.sound; if (!D.sound) Quiz.stop(); e.currentTarget.textContent = D.sound ? '🔊 소리 켜짐' : '🔇 소리 꺼짐'; save(); }));
   layout();
 }
@@ -117,6 +118,7 @@ function lessonTurn(m) {
 
 // ---------- 맞추기와 시간 기록 ----------
 function hud() {
+  if (mode === 'link') return linkHud();
   const k = stage(B.at); $('steps').replaceChildren(...C.ORDER.map((s, i) => el('i', { className: i < k ? 'on' : i === k ? 'now' : '', title: C.STEPS[s] })), el('b', { textContent: k < 7 ? C.STEPS[C.ORDER[k]] : '완성!' }));
   if (mode === 'play') $('count').textContent = `${G.turns}번 · 💡${G.hints}`;
 }
@@ -132,15 +134,15 @@ async function race() {
   show('time'); $('tools').hidden = false; $('b-hint').hidden = true; G = { turns: 0, undo: [], ms: 0, from: 0 }; layout(); B.look({ yaw: -.62, pitch: .5, hold: C.GRIPS[0] }); $('steps').replaceChildren(el('b', { textContent: '시간 기록' })); $('count').textContent = '0:00.0';
   if (!await mix()) return; toast('천천히 살펴보고, 첫 층을 돌리는 순간 시계가 가요');
 }
-setInterval(() => { if (mode === 'time' && G && G.from && !G.over) $('count').textContent = clock(performance.now() - G.from); }, 100);
+setInterval(() => { if ((mode === 'time' || mode === 'link') && G && G.from && !G.over) $('count').textContent = clock(performance.now() - G.from); }, 100);
 B.onGrab = () => { if (mode === 'time' && G && !G.from && !G.over) G.from = performance.now(); };
 B.onTurn = m => {
   if (mode === 'lesson') return lessonTurn(m); if (!G || G.over) return;
-  G.turns++; G.undo.push(m); const had = guide.length; step(m); after(had && !guide.length);
+  G.turns++; G.undo.push(m); walked(m); const had = guide.length; step(m); after(had && !guide.length);
 };
 function after(hintDone) {
-  if (C.solved(B.at)) return win(); if (mode !== 'play') return; hud(); const k = stage(B.at);
-  if (k > G.top) { G.top = k; SFX.step(); toast(`‘${C.STEPS[C.ORDER[k - 1]]}’ 완성!`); } else if (hintDone) toast('힌트대로 잘 돌렸어요!');
+  if (C.solved(B.at)) return mode === 'link' ? linkSolved() : win(); if (mode !== 'play' && mode !== 'link') return; hud(); const k = stage(B.at);
+  if (k > G.top && !(mode === 'link' && LK.quick)) { G.top = k; SFX.step(); toast(`‘${C.STEPS[C.ORDER[k - 1]]}’ 완성!`); } else if (hintDone) toast('힌트대로 잘 돌렸어요!');
   if (hintDone) endHint(); keep();
 }
 function endHint() { guide = []; B.point(null); B.mark(null); $('panel').hidden = true; layout(); }
@@ -159,8 +161,8 @@ async function win() {
 // ---------- 힌트: 문제를 맞혔을 때만 ----------
 const wrongNote = q => el('p', { className: 'note', innerHTML: `정답은 <b>${q.ans}</b>였어요. ${q.why || ''}` });
 function askHint() {
-  if (!G || G.over || B.busy() || B.locked) return; if (guide.length) return toast('지금 화살표부터 돌려 보세요');
-  modal(el('h2', { textContent: '어떤 힌트를 받을까요?' }), el('p', { textContent: '문제를 맞히면 힌트가 나와요. 틀리면 다른 문제가 나와요.' }), el('div', { className: 'two' },
+  if (!G || G.over || B.busy() || B.locked) return; if (mode === 'link' && LK.quick && (PGPlayKid() !== 'siwoo' || guide.length)) return arrow(); if (guide.length) return toast('지금 화살표부터 돌려 보세요');
+  modal(el('h2', { textContent: '어떤 힌트를 받을까요?' }), el('p', { textContent: '문제를 맞히면 힌트가 나와요. 틀리면 다른 문제가 나와요.' + (mode === 'link' ? ' 시계는 계속 가요!' : '') }), el('div', { className: 'two' },
     el('button', { className: 'tile green', onclick: () => ask(false) }, el('i', { textContent: '👉' }), el('span', {}, el('b', { textContent: '쉬운 문제' }), el('small', { textContent: '다음에 돌릴 곳 한 번 보기' }))),
     el('button', { className: 'tile orange', onclick: () => ask(true) }, el('i', { textContent: '🧠' }), el('span', {}, el('b', { textContent: '어려운 문제' }), el('small', { textContent: '이번 조각 푸는 법을 모두 보기' })))), el('div', { className: 'row' }, btn('그냥 혼자 할래요', closeModal)));
 }
@@ -172,6 +174,7 @@ function ask(hard, before) {
   modal(el('div', { className: 'qh' }, el('span', { textContent: `${Quiz.SUBJ_NAME[q.subj]} · ${hard ? '어려운 문제' : '쉬운 문제'}` }), Quiz.canSpeak ? btn('🔊 읽어 주기', () => Quiz.read(q)) : null), before ? el('p', { className: 'note', textContent: '다른 문제예요. 이번에는 맞혀 봐요!' }) : null, text, ch, msg, el('div', { className: 'row' }, btn('힌트 안 볼래요', closeModal)));
 }
 function give(hard) {
+  if (mode === 'link' && LK.quick) return arrow();
   const c = C.plan(B.at)[0]; if (!c) return; G.hints++; const k = C.ORDER.indexOf(c.step), le = L[STEP_LESSON[k]], names = c.moves.map(m => C.nameOf(m, c.hold)), id = shown;
   B.look({ hold: c.hold, yaw: -.62, pitch: k === 0 ? -.25 : k > 2 && k < 5 ? .75 : .5 }); B.mark(c.piece === undefined ? null : [c.piece]); hud(); keep();
   if (!hard) { panel(el('h3', { textContent: '이렇게 한 번 돌려요' }), chips(names.slice(0, 1))); return follow(c.moves.slice(0, 1)); }
@@ -181,12 +184,44 @@ function give(hard) {
   setTimeout(demo, 900);
 }
 
+// ---------- 태블릿 두 대: 똑같이 섞인 큐브를 누가 먼저 맞출까 ----------
+// quick: 살짝 섞은 큐브 다섯 판(먼저 세 번), full: 다 섞인 큐브 한 판. 연결은 놀이터 link 폴더
+let LK = null; const QUICK = [1, 2, 2, 3, 3], PGPlayKid = () => (window.PGPlay && PGPlay.kid) || 'siwoo';
+const shuffled = (M, n) => { const out = []; let was = -1; while (out.length < n) { const a = Math.floor(M.rand() * 3), l = M.rand() < .5 ? -1 : 1, q = 1 + Math.floor(M.rand() * 3); if (a === was) continue; was = a; out.push({ a, l, q }); } return out; };
+// 지금까지 돌린 길: 거꾸로 돌리면 다 맞은 모양 (살짝 섞기의 힌트)
+function walked(m) { if (mode !== 'link') return; const p = LK.path, z = p[p.length - 1]; if (z && z.a === m.a && z.l === m.l) { z.q = (z.q + m.q) % 4; if (!z.q) p.pop(); } else p.push({ a: m.a, l: m.l, q: m.q }); }
+function arrow() { const z = LK.path[LK.path.length - 1]; if (!z || guide.length) return toast('분홍 화살표 쪽으로 층을 밀어요'); G.hints++; follow([C.inverse(z)]); toast('분홍 화살표 쪽으로 층을 밀어요'); }
+function linkHud() {
+  const k = stage(B.at), L = LK; if (L.quick) $('steps').replaceChildren(el('b', { textContent: `${L.r + 1}번째 큐브 · 살짝 섞기` })); else $('steps').replaceChildren(...C.ORDER.map((s, i) => el('i', { className: i < k ? 'on' : i === k ? 'now' : '', title: C.STEPS[s] })), el('b', { textContent: k < 7 ? C.STEPS[C.ORDER[k]] : '완성!' }));
+  if (!L.quick && L.at[0] !== k) { L.at[0] = k; L.M.send({ k }); } linkBar();
+}
+function linkBar() { const L = LK, q = i => L.quick ? { p: L.win[i] / 3, t: L.win[i] + '승' } : { p: L.at[i] / 7, t: `${L.at[i]}/7` }; L.M.bar(q(0), q(1)); }
+async function linkRound(r) {
+  const L = LK, M = L.M, moves = L.sets[r]; L.r = r; L.path = moves.map(m => ({ ...m })); show('link'); const id = shown; G = { turns: 0, hints: 0, undo: [], ms: 0, from: 0, top: 0 }; $('tools').hidden = false; $('tools').classList.add('off'); $('b-hint').hidden = false; $('count').textContent = '0:00.0';
+  B.setAt(moves.reduce((a, m) => C.apply(a, m), C.fresh())); B.locked = true; B.look({ yaw: -.62, pitch: .5, hold: C.GRIPS[0], now: true }); G.top = stage(B.at); layout(); hud();
+  await M.sync(true); if (id !== shown || LK !== L) return; B.locked = false; $('tools').classList.remove('off'); G.from = performance.now(); toast(L.quick ? `${moves.length}번만 돌리면 맞아요!` : '시작! 여섯 면을 맞춰 보세요');
+}
+function linkSolved() { const ms = performance.now() - G.from; G.over = true; B.locked = true; endHint(); $('tools').classList.add('off'); $('count').textContent = clock(ms); SFX.win(); B.spin(true); hud(); LK.ms = ms; LK.M.solved(LK.r, ms); }
+function linkOver(r, who, foeMs) {
+  const L = LK; if (!L || r !== L.r) return; const mine = G.over; G.over = true; B.locked = true; closeModal(); endHint(); $('tools').classList.add('off');
+  if (who !== 'foe') L.win[0]++; if (who !== 'me') L.win[1]++; if (!mine) SFX.step(); linkBar(); toast(who === 'me' ? '내가 먼저 맞췄어요!' : who === 'foe' ? `${L.M.jo(L.M.foe, '이가')} 먼저 맞췄어요` : '똑같이 맞췄어요!');
+  const [a, b] = L.win, done = !L.quick || r + 1 >= QUICK.length || (Math.max(a, b) >= 3 && a !== b);
+  setTimeout(() => { if (LK !== L) return; if (!done) return linkRound(r + 1); L.M.end(a === b ? 'draw' : a > b ? 'me' : 'foe', L.quick ? `${a} 대 ${b}` : who === 'foe' ? `친구 시간 ${clock(foeMs)}` : `내 시간 ${clock(L.ms || 0)}`); }, 2300);
+}
+const lobby = window.PGLobby && PGLobby({
+  game: 'cube', title: '큐브 겨루기', mute: () => !D.sound, beep: i => tone(523, 0, .12),
+  modes: [{ id: 'quick', i: '⚡', n: '살짝 섞기', s: '한두 번만 돌리면 돼요. 세 번 먼저 이기기' }, { id: 'full', i: '🧩', n: '다 섞인 큐브', s: '여섯 면을 먼저 맞추면 이겨요' }],
+  start(M) { LK = { M, quick: M.mode === 'quick', r: 0, win: [0, 0], at: [-1, 0], path: [], sets: M.mode === 'quick' ? QUICK.map(n => shuffled(M, n)) : [shuffled(M, 25)] }; linkRound(0); },
+  msg(d) { if (LK && d && Number.isInteger(d.k)) { LK.at[1] = Math.max(0, Math.min(7, d.k)); linkBar(); } },
+  round: linkOver, stop(more) { LK = null; if (!more) home(); }
+});
+
 // ---------- 버튼 ----------
 $('b-back').onclick = home;
-$('b-exit').onclick = () => { if (mode === 'lesson') return lessons(); keep(); home(); };
+$('b-exit').onclick = () => { if (mode === 'link') return lobby.quit(); if (mode === 'lesson') return lessons(); keep(); home(); };
 $('b-hint').onclick = askHint;
 $('b-flip').onclick = () => B.look({ pitch: B.view.pitch > 0 ? -.6 : .5 });
-$('b-undo').onclick = async () => { if (!G || G.over || B.busy() || B.locked) return; const m = G.undo.pop(); if (!m) return toast('되돌릴 것이 없어요'); const v = C.inverse(m); if (!await B.turn(v, 200)) { G.undo.push(m); return; } const had = guide.length; step(v); after(had && !guide.length); };
+$('b-undo').onclick = async () => { if (!G || G.over || B.busy() || B.locked) return; const m = G.undo.pop(); if (!m) return toast('되돌릴 것이 없어요'); const v = C.inverse(m); if (!await B.turn(v, 200)) { G.undo.push(m); return; } walked(v); const had = guide.length; step(v); after(had && !guide.length); };
 $('b-new').onclick = () => { if (B.busy()) return; const go = () => { closeModal(); if (mode === 'time') race(); else { D.play = null; save(); play(null); } }; if (mode === 'time' || !G.turns) return go(); modal(el('h2', { textContent: '새로 섞을까요?' }), el('p', { textContent: '지금까지 맞춘 큐브가 사라져요.' }), el('div', { className: 'row' }, btn('계속 맞출래요', closeModal), btn('새로 섞기', go, 'go'))); };
 addEventListener('pagehide', keep); document.addEventListener('visibilitychange', () => { if (document.hidden) { keep(); Quiz.stop(); } });
 window.CubeGame = { B, home, state: () => ({ mode, G, guide, lesson, D }) };
