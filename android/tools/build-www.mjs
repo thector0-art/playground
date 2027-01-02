@@ -102,8 +102,10 @@ for (const d of ['', 'rank', 'voice', 'play', 'link', ...dirs]) {
       s = /<head[^>]*>/i.test(s)
         ? s.replace(/<head[^>]*>/i, m => m + '\n<script src="/app-bridge.js"></script>')
         : s.replace(/<!doctype html>/i, m => m + '\n<script src="/app-bridge.js"></script>');
-      s = s.replace(/href="\/"/g, 'href="/index.html"');
     }
+    // 메인으로 가는 주소는 앱 안에서 '/'만으로는 열리지 않아요(404). 자바스크립트로 만든 단추까지 모두 파일 이름을 붙여요.
+    s = s.replace(/\bhref(\s*[=:,]\s*)(["'`])\/\2/g, 'href$1$2/index.html$2');
+    if (/\b(href|location|assign|open)\b.{0,12}["'`]\/["'`]/.test(s)) problems.push(`${d}/${f}: 앱에서 열리지 않는 메인 주소 '/'가 남음`);
     if (f === 'games.js' && d === '') s = s.replace(/url: '([^']*)\/'/g, "url: '$1/index.html'");
     if (d === 'voice' && f === 'voice.js') {
       const ext = "base + f + '.mp3'";
