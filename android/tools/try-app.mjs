@@ -59,6 +59,7 @@ const magic = await run(`(async()=>{const d=document.createElement('div');d.inne
   d.remove();return [!!f,got].join()})()`);
 if (magic !== 'true,200') bad++;
 note('그림책 그림 마법 다리: ' + magic);
+await send('Page.navigate', { url: ORIGIN + '/index.html' }); await wait(5000);
 
 const only = (process.env.ONLY || '').split(',').filter(Boolean);
 const games = (await run('GAMES.map(g=>g.url)')).filter(g => !only.length || only.includes(g.split('/')[1]));
