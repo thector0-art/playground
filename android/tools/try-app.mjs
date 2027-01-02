@@ -61,6 +61,13 @@ if (magic !== 'true,200') bad++;
 note('그림책 그림 마법 다리: ' + magic);
 await send('Page.navigate', { url: ORIGIN + '/index.html' }); await wait(5000);
 
+// 태블릿 연결: 앱 안에서 방을 만들고 들어가 말을 주고받기 (진짜 서버)
+await send('Page.navigate', { url: ORIGIN + '/Pokemon/index.html' }); await wait(12000);
+const linked = await run(`new Promise(ok=>{setTimeout(()=>ok('시간 넘음'),25000);if(!window.PGLink||!PGLink.ready)return ok('연결 코드 없음');
+  let b;const a=PGLink.open({game:'test',on(t,d){if(t==='room'&&!d.seat&&!b){b=PGLink.open({game:'test',on(t,d){if(t==='msg'){ok(d+' '+!document.getElementById('linkBtn').classList.contains('hidden'));a.bye()}if(t==='no')ok('들어가기 '+d)}});b.join(d.code)}if(t==='peer'&&d)a.send('안녕');if(t==='no')ok('만들기 '+d)}});a.make()})`);
+if (linked !== '안녕 true') bad++;
+note('태블릿 연결: ' + linked);
+
 const only = (process.env.ONLY || '').split(',').filter(Boolean);
 const games = (await run('GAMES.map(g=>g.url)')).filter(g => !only.length || only.includes(g.split('/')[1]));
 adb('shell', 'cmd', 'connectivity', 'airplane-mode', 'enable'); await wait(3000);     // 게임과 목소리는 인터넷 없이도 돼야 해요
