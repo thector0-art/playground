@@ -7,7 +7,7 @@
 // 아이 이름이나 아이가 쓴 글은 보내지 않아요.
 (function () {
   'use strict';
-  const SERVER = '';   // 서버를 켜면 여기에 주소를 넣어요 (예: 'wss://playground-link.○○○.workers.dev'). 비어 있으면 게임에 연결 버튼이 안 보여요
+  const SERVER = 'wss://playground-link.thector0.workers.dev';   // 연결 서버 주소. 비우면 게임에 연결 버튼이 안 보여요
   const server = () => { try { return localStorage.getItem('pg.link.server') || SERVER; } catch (e) { return SERVER; } };
   function open({ game, on }) {
     let ws = null, room = null, first = null, done = false, tries = 0, beat = 0, again = 0, lastPong = 0;
