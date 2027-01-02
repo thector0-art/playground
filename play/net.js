@@ -73,6 +73,12 @@ window.PGNet = (() => {
   S.push = k => { if (!c) return; c.todo[`k${IDS.indexOf(k) + 1}-${month()}`] = Math.random(); keep(); later(onlySend ? 90000 : 1500); };   // 노는 동안에는 1분 반에 한 번만
   const pushAll = () => { IDS.forEach((k, i) => new Set(source(k).map(x => x.t.slice(0, 7))).forEach(m => { c.todo[`k${i + 1}-${m}`] = Math.random(); })); keep(); };
   S.on = f => { subs.add(f); return () => subs.delete(f); }; S.linked = () => !!c; S.adopted = () => !!c && c.from === 'math';
+  /* 온 가족이 함께 쓰는 설정: p/family/이름.json. 값을 주면 올리고, 안 주면 받는다(없으면 null, 못 하면 오류) */
+  S.shared = async (name, val) => {
+    if (!c) throw Error('off'); const path = `/contents/p/family/${name}.json`, g = await call(path); if (!g.ok && g.status !== 404) throw Error(why(g));
+    const old = g.ok ? await g.json() : null; if (val === undefined) return old && JSON.parse(un64(old.content.replace(/\s/g, '')));
+    const r = await call(path, { method: 'PUT', body: JSON.stringify({ message: '함께 쓰는 설정', content: b64(JSON.stringify(val)), ...(old ? { sha: old.sha } : {}) }) }); if (!r.ok) throw Error(why(r));
+  };
   S.start = async (src, tidy, sendOnly) => {
     source = src; clean = tidy; onlySend = !!sendOnly; c = raw.get(KEY); const m = raw.get(MATH); if (c && c.off) c = null;
     else if (m && m.token && m.repo && (!c || (c.from === 'math' && c.token !== m.token))) { c = fresh(m.repo, m.token, 'math'); pushAll(); }   // 수학 공책과 같은 연결

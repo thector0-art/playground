@@ -47,10 +47,22 @@ await run(`(()=>{const c=document.createElement('canvas');c.width=c.height=64;c.
 await wait(2000);
 note('사진 저장: ' + adb('shell', 'ls', '-R', '/sdcard/Pictures').toString().replace(/\s+/g, ' '));
 
+let bad = 0;
+// 그림책의 그림 마법: 어른 설정에 칸이 보이고, 웹의 relay.html을 거쳐 바깥에 부탁할 수 있어야 해요 (Worker 대신 아무나 읽는 주소로)
+await run(`localStorage.setItem('pg.who',JSON.stringify({id:'guest',at:Date.now()}))`);
+await send('Page.navigate', { url: ORIGIN + '/makePictureBook/index.html' }); await wait(9000);
+const magic = await run(`(async()=>{const d=document.createElement('div');d.innerHTML=App.magic.settingsHtml();document.body.append(d);App.magic.settingsBind(d);
+  d.querySelector('#s-ai-url').value='https://api.github.com/zen';d.querySelector('#s-ai-test').click();const out=d.querySelector('#s-ai-res');
+  for(let i=0;i<80&&/확인 중/.test(out.textContent);i++)await new Promise(r=>setTimeout(r,500));
+  const f=document.querySelector('iframe[src$="relay.html"]');
+  const got=f?await new Promise(ok=>{addEventListener('message',e=>{if(e.data.id===9999)ok(e.data.status||'실패')});f.contentWindow.postMessage({id:9999,url:'https://api.github.com/zen'},'*');setTimeout(()=>ok('시간 넘음'),20000)}):'다리 없음';
+  d.remove();return [!!f,got].join()})()`);
+if (magic !== 'true,200') bad++;
+note('그림책 그림 마법 다리: ' + magic);
+
 const only = (process.env.ONLY || '').split(',').filter(Boolean);
 const games = (await run('GAMES.map(g=>g.url)')).filter(g => !only.length || only.includes(g.split('/')[1]));
 adb('shell', 'cmd', 'connectivity', 'airplane-mode', 'enable'); await wait(3000);     // 게임과 목소리는 인터넷 없이도 돼야 해요
-let bad = 0;
 await run(`localStorage.setItem('pg.who',JSON.stringify({id:'guest',at:Date.now()}))`);      // '누가 놀까요?'가 화면을 가리지 않게 슈연린팜으로
 for (const [i, g] of games.entries()) {
   errors = [];
